@@ -2,6 +2,11 @@
 const actor=new T.Group(),body=new T.Group(),limbs=[];
 const velvet=0x273352,teal=0x176375,band=0xb8403d,skin=0xffbc8d,hair=0x672f2e;
 actor.add(body);scene.add(actor);
+// Walking turns around Y only. XYZ can fold a half turn into two extra
+// half turns on X and Z when a mounted pose is converted from a quaternion.
+function faceTraveller(root,heading){
+ root.rotation.set(0,heading,0,'YXZ')
+}
 const coat=batch('旅人',()=>{
  cyl(0,1.17,0,.238,.178,.49,teal,flat,12);
  cyl(0,.83,0,.18,.301,.42,velvet,flat);

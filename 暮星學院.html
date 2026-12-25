@@ -1433,6 +1433,11 @@ function floatBooks(t){
 const actor=new T.Group(),body=new T.Group(),limbs=[];
 const velvet=0x273352,teal=0x176375,band=0xb8403d,skin=0xffbc8d,hair=0x672f2e;
 actor.add(body);scene.add(actor);
+// Walking turns around Y only. XYZ can fold a half turn into two extra
+// half turns on X and Z when a mounted pose is converted from a quaternion.
+function faceTraveller(root,heading){
+ root.rotation.set(0,heading,0,'YXZ')
+}
 const coat=batch('旅人',()=>{
  cyl(0,1.17,0,.238,.178,.49,teal,flat,12);
  cyl(0,.83,0,.18,.301,.42,velvet,flat);
@@ -2410,8 +2415,7 @@ function endRide(reset=true){
  if(!riding)return;
  riding.end?.();
  if(reset){player.copy(riding.origin);yaw=riding.yaw;pitch=riding.pitch}
- actor.rotation.set(0,-yaw,0);actor.scale.setScalar(1);
- actor.quaternion.setFromEuler(actor.rotation);
+ faceTraveller(actor,-yaw);actor.scale.setScalar(1);
  camera.fov=62;camera.updateProjectionMatrix();
  riding=null;document.body.classList.remove('riding');el('rideTip').hidden=true;
  stop()
@@ -17515,7 +17519,7 @@ function cloudKeepsakes(api){
  mini.name='星紗衣櫥・旅人小像';mini.position.set(-ax,1.293,az);mini.visible=true;mini.scale.setScalar(.809);
  scene.add(mini);actor.traverse(obj=>parts.push(obj));mini.traverse(obj=>copies.push(obj));
  api.tick(t=>{
-  mini.rotation.y=.329*Math.cos(t*.895);
+  faceTraveller(mini,.329*Math.cos(t*.895));
   for(let j=1;j<parts.length;j++){
    const o=parts[j],d=copies[j];d.visible=o.visible;d.position.copy(o.position);d.quaternion.copy(o.quaternion)
   }
@@ -36165,7 +36169,7 @@ function go(place,stay=false){
  if(!stay && (active!==campus||!campus.ready))activateZone('campus');
  stop();const [,x,z,y,p]=place;player.set(x,terrain(x,z),z);
  if(active===campus)memories.update(player);else el('memory').hidden=true;
- yaw=y;pitch=p;actor.rotation.y=-y;phase=0;run=0;camDist=thirdDistance;lastMap=-1;
+ yaw=y;pitch=p;faceTraveller(actor,-y);phase=0;run=0;camDist=thirdDistance;lastMap=-1;
  el('atlas').hidden=true;el('controls').hidden=true;
  if(showScene)photograph();
  clearTrail();lastMap=-1;el('toast').hidden=true;
@@ -36204,7 +36208,7 @@ function step(dt){
  run+=(Math.min(1,travel/Math.max(.0001,dt*4.5))-run)*blend;phase+=travel*2.8;
  if((f||s)&&travel>.00001){
   const a=Math.atan2(-speed.x,-speed.z)-actor.rotation.y;
-  actor.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*blend
+  faceTraveller(actor,actor.rotation.y+Math.atan2(Math.sin(a),Math.cos(a))*blend)
  }
  const ground=terrain(player.x,player.z);
  playerJump.tick(dt,ground);

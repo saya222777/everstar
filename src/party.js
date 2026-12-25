@@ -97,7 +97,7 @@ function makeSchoolParty(){
   // Only this render faces the lens. Nobody's movement or live camera is changed.
   const cast=[local,...friends.map(m=>m.avatar.root)],allCats=elixirClass.isCat()&&friends.every(m=>m.row.cat);
   const view=camera.position.clone(),direction=camera.quaternion.clone();
-  const snapshots=cast.map(o=>[o,o.quaternion.clone(),o.visible]);
+  const snapshots=cast.map(o=>[o,o.rotation.clone(),o.visible]);
   const center=cast.reduce((sum,o)=>sum.add(o.position),V()).divideScalar(cast.length);
   const tall=allCats?1.28:2.38;
   center.y+=tall*.424;
@@ -137,7 +137,7 @@ function makeSchoolParty(){
    }
    postcard()
   }finally{
-   for(const [o,q,visible] of snapshots){o.quaternion.copy(q);o.visible=visible}
+   for(const [o,rotation,visible] of snapshots){o.rotation.copy(rotation);o.visible=visible}
    camera.position.copy(view);camera.quaternion.copy(direction);camera.updateMatrixWorld()
   }
  }
@@ -236,7 +236,7 @@ function makeSchoolParty(){
    p.y=terrain(p.x,p.z)+m.jump;
    a.visible=camera.position.distanceToSquared(waypoint.set(p.x,p.y+(r.cat?.66:1.5),p.z))>.34;
    const turn=r.a-a.rotation.y;
-   a.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*f;
+   faceTraveller(a,a.rotation.y+Math.atan2(Math.sin(turn),Math.cos(turn))*f);
    m.walk+=(r.run-m.walk)*f;
    m.avatar.update({...r,run:m.walk,jump:m.jump},dt,time);
    if(!m.visible||r.wave>.1&&!m.saluting)sparks(p.x,p.y+(r.cat?.89:1.76),p.z,0x9effec);

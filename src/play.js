@@ -24,7 +24,7 @@ function go(place,stay=false){
  if(!stay && (active!==campus||!campus.ready))activateZone('campus');
  stop();const [,x,z,y,p]=place;player.set(x,terrain(x,z),z);
  if(active===campus)memories.update(player);else el('memory').hidden=true;
- yaw=y;pitch=p;actor.rotation.y=-y;phase=0;run=0;camDist=thirdDistance;lastMap=-1;
+ yaw=y;pitch=p;faceTraveller(actor,-y);phase=0;run=0;camDist=thirdDistance;lastMap=-1;
  el('atlas').hidden=true;el('controls').hidden=true;
  if(showScene)photograph();
  clearTrail();lastMap=-1;el('toast').hidden=true;
@@ -63,7 +63,7 @@ function step(dt){
  run+=(Math.min(1,travel/Math.max(.0001,dt*4.5))-run)*blend;phase+=travel*2.8;
  if((f||s)&&travel>.00001){
   const a=Math.atan2(-speed.x,-speed.z)-actor.rotation.y;
-  actor.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*blend
+  faceTraveller(actor,actor.rotation.y+Math.atan2(Math.sin(a),Math.cos(a))*blend)
  }
  const ground=terrain(player.x,player.z);
  playerJump.tick(dt,ground);

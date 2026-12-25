@@ -97,7 +97,16 @@ const click=(p,s)=>p.locator(s).click({timeout:10000});
    const file=await photo;await file.saveAs(path.join(dir,name+'.png'))
   };
   await g.keyboard.press('i');await g.locator('#fabrics button').nth(1).click();await g.keyboard.press('Escape');
+  // A half turn is the case where restoring an XYZ quaternion used to
+  // reverse the next step, for both the photographer and the other avatar.
+  await Promise.all(pages.map(p=>p.evaluate(()=>{actor.rotation.set(0,Math.PI,0)})));
+  await wait(h,()=>Math.cos(scene.getObjectByName('同行旅人').rotation.y)<-.99);
   await g.keyboard.press('2');await h.waitForTimeout(1400);await groupPhoto('together');
+  assert(await h.evaluate(()=>[actor,scene.getObjectByName('同行旅人')].every(o=>
+   Math.cos(o.rotation.y)<-.99&&Math.abs(o.rotation.x)<.001&&Math.abs(o.rotation.z)<.001
+  )),'The portrait changed a walking heading');
+  await h.evaluate(()=>{keys.add('KeyW');for(let i=0;i<24;i++)step(1/60);stop()});
+  assert(await h.evaluate(()=>V(0,0,-1).applyQuaternion(actor.quaternion).z<-.99),'Walking backwards after the portrait');
   await g.keyboard.down('w');await g.waitForTimeout(730);await g.keyboard.up('w');
   await wait(h,()=>scene.getObjectByName('同行旅人').position.z<35);
   await g.waitForTimeout(1250);

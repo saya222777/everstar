@@ -89,7 +89,7 @@ function cloudKeepsakes(api){
  mini.name='星紗衣櫥・旅人小像';mini.position.set(-ax,1.293,az);mini.visible=true;mini.scale.setScalar(.809);
  scene.add(mini);actor.traverse(obj=>parts.push(obj));mini.traverse(obj=>copies.push(obj));
  api.tick(t=>{
-  mini.rotation.y=.329*Math.cos(t*.895);
+  faceTraveller(mini,.329*Math.cos(t*.895));
   for(let j=1;j<parts.length;j++){
    const o=parts[j],d=copies[j];d.visible=o.visible;d.position.copy(o.position);d.quaternion.copy(o.quaternion)
   }

@@ -188,8 +188,7 @@ function endRide(reset=true){
  if(!riding)return;
  riding.end?.();
  if(reset){player.copy(riding.origin);yaw=riding.yaw;pitch=riding.pitch}
- actor.rotation.set(0,-yaw,0);actor.scale.setScalar(1);
- actor.quaternion.setFromEuler(actor.rotation);
+ faceTraveller(actor,-yaw);actor.scale.setScalar(1);
  camera.fov=62;camera.updateProjectionMatrix();
  riding=null;document.body.classList.remove('riding');el('rideTip').hidden=true;
  stop()
