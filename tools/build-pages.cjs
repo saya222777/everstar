@@ -14,6 +14,7 @@ try{
   'art/atlas.png','art/glasshouse.jpg','art/lagoon.jpg','art/orrery.jpg','art/lines.jpg']){
   fs.cpSync(path.join(root,name),path.join(temp,name),{recursive:true})
  }
+ require('./build-touch.cjs')(temp);
  for(const script of ['build','build-party']){
   execFileSync(process.execPath,[path.join(temp,'tools',script+'.cjs')],{cwd:temp,stdio:'inherit'})
  }
@@ -24,8 +25,9 @@ try{
  fs.rmSync(temp,{recursive:true,force:true})
 }
 const base='https://saya222777.github.io/everstar/';
-const caption='在映月長橋和朋友會合。一起探索 20 個場景、向同伴揮手、拍下合照。請使用電腦版瀏覽器與鍵盤。';
+const caption='用手機或電腦走進暮星學院。獨自探索 20 個場景，或邀朋友在映月長橋會合、揮手與合照。';
 const head=[
+ '<style>'+['touch','touch-panels'].map(name=>fs.readFileSync(path.join(root,'src',name+'.css'),'utf8')).join('\n')+'</style>',
  '<meta name="description" content="'+caption+'">',
  '<meta name="referrer" content="no-referrer">',
  '<link rel="canonical" href="'+base+'">',

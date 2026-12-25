@@ -1,0 +1,336 @@
+/* Touch layout for the atlas, correspondence and confectionery counter.
+   The game canvas owns the open world. Each sheet owns its own scroll area. */
+html.touch {
+ --tp-top:env(safe-area-inset-top,0px);
+ --tp-bottom:env(safe-area-inset-bottom,0px);
+ --tp-left:env(safe-area-inset-left,0px);
+ --tp-right:env(safe-area-inset-right,0px);
+ --tp-height:calc(100dvh - var(--tp-top) - var(--tp-bottom));
+ --tp-width:calc(100vw - var(--tp-left) - var(--tp-right));
+ --tp-gutter:clamp(9px,2vw,19px)
+}
+html.touch :is(#atlas,#partyDialog,#manualParty,#goodnight,#cakeStudio){
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:auto
+}
+html.touch :is(#atlas,#partyDialog,#manualParty,#goodnight,#cakeStudio) button{
+ touch-action:manipulation;min-height:44px;-webkit-tap-highlight-color:#f8d68432
+}
+html.touch :is(#partyDialog,#manualParty,#goodnight,#cakeStudio) :is(input:not([type=checkbox]),textarea){
+ font-size:16px;min-height:44px;user-select:text;-webkit-user-select:text;scroll-margin-block:12px
+}
+html.touch :is(#folio,#hiddenPaths,#rail,#kit,#controls,#partyDialog,#manualParty,#goodnight),
+html.touch #cakeStudio section{
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bfa06b #111d3744;
+ -webkit-overflow-scrolling:touch
+}
+
+/* Keep the tab strip and campus shortcuts separate from the scrolling pages. */
+html.touch #atlas{
+ display:block;position:fixed;inset:0;height:100dvh;
+ padding:var(--tp-top) var(--tp-right) var(--tp-bottom) var(--tp-left);
+ background:#10172af0;letter-spacing:.055em
+}
+html.touch #atlas>section{
+ width:100%;height:100%;max-height:none;max-width:1300px;margin:auto;overflow:hidden;
+ display:grid;grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);
+ border:0;outline:0;padding-inline:var(--tp-gutter);padding-block:0;font-size:15px
+}
+html.touch #atlas header{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 44px repeat(2,minmax(0,1fr)) 44px;
+ align-items:center;gap:1px;margin:0;padding:5px 0;border-bottom:1px solid #f6cd8a70
+}
+html.touch #atlas .heading,html.touch #moreKeys,html.touch #shortcuts>span{display:none}
+html.touch #atlas header button{
+ font:600 clamp(12px,3.72vw,16px)/1.2 var(--serif);letter-spacing:.025em;
+ padding:0;min-width:0;white-space:nowrap;border-radius:4px
+}
+html.touch #atlas #close{
+ margin:0;justify-self:end;width:44px;padding:0;line-height:1;font:28px/1 Georgia;
+ border-radius:50%;color:#ffe1aa;background:#08132966;border:1px solid #e8be7566
+}
+html.touch #atlas :is(#folio,#hiddenPaths,#rail,#kit){
+ grid-area:2/1;min-height:0;min-width:0;padding:12px 0 15px;scroll-padding-block:12px;
+ overflow-x:hidden;align-content:start
+}
+html.touch #shortcuts{grid-area:3/1;padding:6px 0;gap:10px;margin:0;min-width:0}
+html.touch #places{
+ min-width:0;flex:1;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:5px;
+ scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none
+}
+html.touch #places::-webkit-scrollbar{display:none}
+html.touch #places button{
+ flex:1 0 76px;padding:3px 5px;letter-spacing:.025em;font-size:14px;
+ white-space:nowrap;scroll-snap-align:start;border-radius:4px
+}
+html.touch #places button:last-child{scroll-snap-align:end}
+html.touch #controls{
+ position:absolute;align-content:start;inset:0;gap:8px;padding:12px;font-size:14px;line-height:1.65
+}
+html.touch #controls kbd{margin-right:.8em}
+html.touch #controls strong{margin:0;padding:8px 0}
+html.touch #controls strong:last-child{position:sticky;bottom:-12px;background:#0e1728f5;font-size:16px}
+
+/* Region plates and the current area's guide. */
+html.touch #folio{display:block}
+html.touch #folio :is(#chart,#local){width:100%;max-width:780px;margin-inline:auto}
+html.touch #pins button{
+ padding:0 .3em;font-size:clamp(13px,2.8vw,16px);letter-spacing:.035em;min-width:0;
+ width:clamp(76px,22vw,114px);min-height:44px;border-radius:4px
+}
+html.touch #pins button[data-zone="dungeon"]{left:auto!important;right:1.4%;transform:translateY(-50%)}
+html.touch #pins button[data-zone="forest"]{top:auto!important;bottom:1.4%;transform:translateX(-50%)}
+html.touch #atlas aside{display:block;min-width:0;padding:14px 2px 0}
+html.touch #atlas aside :is(#chapter,#saveInfo){display:block;font-size:13px}
+html.touch #atlas aside #saveInfo{min-height:0}
+html.touch #atlas #areaTitle{margin:.22em 0 .33em;font-size:24px}
+html.touch #atlas aside p{font-size:15px;line-height:1.65}
+html.touch #clue{margin:10px 0 12px;padding:8px 10px}
+html.touch #travel{width:100%;border-radius:3px;min-height:46px}
+html.touch #stampHeader{display:flex;margin-top:14px;padding-top:12px}
+html.touch #badges{margin:9px auto 11px;gap:3px;max-width:none}
+html.touch #badges button{
+ width:auto;flex:0 1 45px;min-width:0;min-height:44px;border-radius:50%;padding:0
+}
+html.touch #local{
+ display:grid;aspect-ratio:auto;grid-template-columns:minmax(0,1fr);
+ align-items:stretch;background:#21344c
+}
+html.touch #routeBox{
+ align-self:center;width:min(100%,max(240px,42dvh));margin-inline:auto;aspect-ratio:1
+}
+html.touch #legend{
+ font-size:12px;letter-spacing:0;bottom:1%;pointer-events:none;
+ left:50%;right:auto;transform:translateX(-50%);width:max-content;white-space:nowrap;letter-spacing:-.04em
+}
+html.touch #indexBox{height:auto;min-height:0;min-width:0;border:0;border-top:1px solid var(--line)}
+html.touch #indexBox h3{margin:.55em .75em 0;padding:0 0 .45em;font-size:15px}
+html.touch #fieldIndex{flex:auto;min-height:0;max-height:clamp(180px,32dvh,350px);padding:2px 8px}
+html.touch #fieldIndex button{min-height:44px;font-size:14px;letter-spacing:.025em;padding:6px 5px}
+html.touch #fieldIndex button span+span{white-space:normal;line-height:1.5}
+html.touch #secretCards{gap:14px;grid-template-columns:1fr}
+html.touch #secretCards .info{padding:14px}
+html.touch #secretCards .info p{min-height:0;font-size:14px;line-height:1.6}
+html.touch #secretCards .info p+p{margin-top:6px}
+html.touch #secretCards .info h2{font-size:23px;margin:6px 0 10px}
+html.touch #secretCards .info button{font-size:14px;letter-spacing:.04em}
+html.touch #secretNote{margin-top:14px;line-height:1.7;font-size:14px}
+html.touch #departures{grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:9px}
+html.touch #departures button{border-radius:5px;font-size:15px}
+html.touch #departures button b{bottom:6px;left:8px;letter-spacing:.06em}
+html.touch #departures button small{
+ top:6px;right:6px;bottom:auto;font-size:12px;line-height:1.45;background:#10132bbc;
+ padding:1px 5px;border-radius:3px
+}
+html.touch #departures button i{top:6px;left:6px;font-size:13px;padding:1px 6px}
+html.touch .railHeading{font-size:14px;padding:0 0 10px}
+
+/* The fitting mirror accepts a horizontal turn and a vertical page swipe. */
+html.touch #kit{grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+html.touch #atlas #kit{padding-inline:5px}
+html.touch #kit .mirror{min-height:0;height:clamp(210px,35dvh,360px);border-radius:5px}
+html.touch #mirror{touch-action:pan-y pinch-zoom;top:0;height:calc(100% - 41px)}
+html.touch #kit .turn{bottom:3px;gap:1em}
+html.touch #kit .turn button{min-width:48px;padding:0;font-size:24px;border:1px solid var(--line);border-radius:4px;background:#0b153788}
+html.touch #kit .turn span{font-size:14px}
+html.touch #kit :is(#closet,#errands){min-width:0;padding:0;display:block}
+html.touch #kit #closet h2{font-size:24px;margin:5px 0}
+html.touch #kit p{font-size:14px;line-height:1.65}
+html.touch #hemline{min-height:0}
+html.touch #kit :is(#fabrics,#dyes){gap:7px;justify-content:space-between}
+html.touch #kit #fabrics{margin:14px 0}
+html.touch #kit :is(#fabrics,#dyes) button{flex:0 1 44px;min-width:0;width:44px;padding:0}
+html.touch #kit #dyes{flex:1}
+html.touch #kit #haircare{gap:12px}
+html.touch #kit #looks{margin:14px 0}
+html.touch #kit :is(#looks,#gifts) button{font-size:14px}
+html.touch #kit #gifts button{padding:6px 3px;gap:6px;letter-spacing:.025em;line-height:1.5;text-align:left}
+html.touch #gifts button span:first-child{flex-shrink:0}
+html.touch #gifts button span+span{text-align:right}
+html.touch #kit #relics{padding:13px 0 6px}
+html.touch #kit #errands{grid-column:1/-1;border-left:none;border-top:1px solid var(--line);padding-top:14px}
+html.touch #activities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px;margin-top:10px}
+html.touch #errands article{padding:12px;border:1px solid var(--line);background:#101a2e80;margin:0}
+html.touch #errands article h3{font-size:17px;letter-spacing:.045em}
+html.touch #errands article button{padding:4px 0;font-size:14px}
+html.touch #archiveTools{margin:0;gap:12px;line-height:1.65;flex-wrap:wrap}
+html.touch #carry{font-size:14px}
+
+@media(max-width:560px){
+ html.touch #pins button::before{padding-right:.15em}
+ html.touch #partyDialog .pt-options>div{padding:10px}
+}
+@media(max-width:339px){
+ html.touch #badges{display:grid;grid-template-columns:repeat(4,44px);justify-content:center;gap:6px 14px}
+ html.touch #kit #fabrics{gap:5px}
+}
+@media(max-width:390px){
+ html.touch #pins button:before{display:none}
+ html.touch #atlas header button{letter-spacing:0}
+}
+@media(min-width:600px){
+ html.touch #atlas header{display:flex;gap:5px}
+ html.touch #atlas header button{padding:0 12px}
+ html.touch #atlas #close{margin-left:auto}
+ html.touch #local{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  height:clamp(235px,calc(var(--tp-height) - 138px),420px)
+ }
+ html.touch #routeBox{width:min(100%,clamp(230px,calc(var(--tp-height) - 142px),418px))}
+ html.touch #indexBox{border-top:0;border-left:1px solid var(--line)}
+ html.touch #fieldIndex{max-height:none}
+ html.touch #secretCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html.touch #kit{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+ html.touch #kit .mirror{
+  height:clamp(218px,calc(var(--tp-height) - 140px),475px);position:sticky;top:0;
+  grid-row:1 / span 3;grid-column:1
+ }
+ html.touch #kit #errands,html.touch #kit #archiveTools{grid-column:2/-1}
+}
+@media(min-width:740px){
+ html.touch #folio:has(#chart:not([hidden])){
+  display:grid;grid-template-columns:clamp(322px,calc((var(--tp-height) - 139px)*1.5),54%) minmax(0,1fr);align-items:start;gap:16px
+ }
+ html.touch #folio:has(#chart:not([hidden])) aside{padding-top:0}
+ html.touch #folio #chart{align-self:start;position:sticky;top:0}
+ html.touch #pins button{font-size:14px;width:94px}
+ html.touch #badges{gap:1px}
+ html.touch #secretCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html.touch #kit{grid-template-columns:minmax(0,1fr) minmax(325px,1.05fr)}
+}
+@media(min-width:1000px){
+ html.touch #atlas .heading{display:block}
+ html.touch #atlas header{gap:10px}
+ html.touch #atlas header button{padding:0 20px}
+ html.touch #departures{grid-template-columns:repeat(5,minmax(0,1fr))}
+ html.touch #shortcuts>span{display:inline}
+ html.touch #folio:has(#local:not([hidden])){display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+ html.touch #folio:has(#local:not([hidden])) aside{padding-top:0}
+ html.touch #kit{grid-template-columns:minmax(0,1fr) minmax(320px,1fr) minmax(0,1fr)}
+ html.touch #kit #errands{grid-column:3;margin-left:8px;border-top:none;padding-top:0}
+}
+
+/* Native dialogs are centered inside the safe area. A sticky header keeps the
+   close control reachable even for six members or a long invitation letter. */
+html.touch :is(#partyDialog,#manualParty,#goodnight){
+ position:fixed;inset:var(--tp-top) var(--tp-right) var(--tp-bottom) var(--tp-left);margin:auto;
+ max-width:calc(var(--tp-width) - 22px);max-height:calc(var(--tp-height) - 22px);
+ scroll-padding-block:88px 12px
+}
+html.touch #partyDialog{width:662px}
+html.touch #partyDialog .pt-banner{
+ position:sticky;top:0;z-index:2;min-height:78px;padding-block:7px;background-color:#16223c
+}
+html.touch #partyDialog .pt-emblem{max-width:51px}
+html.touch #partyDialog .pt-night{right:-6px;mask-image:linear-gradient(90deg,transparent 15%,#000 54%)}
+html.touch #partyDialog #partyClose{width:44px;height:44px;top:50%;transform:translateY(-50%);right:10px}
+html.touch #partyDialog #partyCode{font-size:16px;letter-spacing:.015em;min-height:44px;padding:4px}
+html.touch #partyDialog :is(#partyPlayers button,#partyCopy,#partyName){min-height:44px}
+html.touch #partyDialog #partyManual{padding-inline:5px}
+html.touch #partyRoomCode{-webkit-user-select:all}
+html.touch #partyDialog .pt-content{padding:12px clamp(12px,3.4vw,24px) 14px}
+html.touch #partyDialog .pt-foot{gap:6px}
+html.touch #partyDialog .pt-person{line-height:1.5}
+html.touch #partyDialog #partyPlayers li{gap:5px}
+html.touch #manualParty{padding-top:0;width:610px}
+html.touch #manualParty .mpHead{
+ position:sticky;top:0;z-index:2;padding:12px 0 8px;gap:10px;background:#162941
+}
+html.touch #manualParty #mpClose{width:44px;height:44px;flex-shrink:0}
+html.touch #manualParty #mpMail textarea{font-size:16px;min-height:76px}
+html.touch #manualParty #mpStun{width:21px;height:21px;margin-top:0}
+html.touch #manualParty .mpNote,html.touch #manualParty .mpBottom{font-size:13px}
+html.touch #goodnight{width:490px;padding:0 clamp(15px,4vw,30px);scroll-padding-block:12px 76px}
+html.touch #goodnight form{padding-top:18px}
+html.touch #goodnight h2{font-size:23px;letter-spacing:.08em;margin:6px 0 10px}
+html.touch #goodnight textarea{font-size:18px;line-height:1.5;min-height:104px}
+html.touch #goodnight p{font-size:14px;line-height:1.6;margin:10px 0}
+html.touch #goodnight form div{
+ position:sticky;bottom:0;margin:0;padding:10px 0 14px;background:#151f39;gap:10px
+}
+html.touch #goodnight form div button{padding:6px 18px}
+@media(max-height:510px){
+ html.touch #partyDialog .pt-banner,html.touch #manualParty .mpHead{padding-block:5px;min-height:55px}
+ html.touch #partyDialog .pt-emblem,html.touch #manualParty .mpSeal{width:40px}
+ html.touch #partyDialog .pt-night{right:25px;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 82%,transparent)}
+ html.touch #partyDialog .pt-emblem+div,html.touch #manualParty .mpSeal+div{display:flex;align-items:center;gap:15px}
+ html.touch #partyDialog h2,html.touch #manualParty h2{font-size:20px;margin:0}
+ html.touch #partyDialog #partyStatus{margin-top:0}
+ html.touch :is(#partyDialog,#manualParty){scroll-padding-top:60px}
+ html.touch #partyDialog .pt-content{padding-block:10px}
+ html.touch #manualParty #mpHint,html.touch #manualParty .mpBottom{margin-block:8px}
+ html.touch #goodnight form{padding-top:12px}
+ html.touch #goodnight h2{display:inline;font-size:18px;margin-left:15px}
+ html.touch #goodnight textarea{margin-top:10px}
+}
+@media(max-width:370px){
+ html.touch #partyDialog .pt-options>div{
+  display:grid;grid-template-rows:auto;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center
+ }
+ html.touch #partyDialog .pt-options p br{display:block}
+ html.touch #partyDialog .pt-foot button{padding-inline:5px}
+ html.touch #partyDialog .pt-options button{padding-inline:7px}
+ html.touch #partyDialog #partyCode{letter-spacing:0;padding:3px}
+ html.touch #partyDialog .pt-person small{margin-left:4px}
+}
+
+/* Keep the rotating cake unobstructed. The existing camera uses the stage
+   width for horizontal framing, so phones in portrait use a full-width stage. */
+html.touch #cakeStudio{font-size:15px}
+html.touch #cakeStudio[open]{
+ padding:calc(var(--tp-top) + 10px) calc(var(--tp-right) + 12px) calc(var(--tp-bottom) + 10px) 0
+}
+html.touch #cakeStudio section{
+ width:clamp(296px,48vw,450px);max-width:calc(var(--tp-width) - 150px);max-height:100%;
+ padding:0 12px 14px;margin:0;scroll-padding-block:54px 12px;touch-action:pan-y pinch-zoom
+}
+html.touch #cakeStudio section::before{display:none}
+html.touch #cakeStudio .fold{
+ float:right;position:sticky;z-index:4;top:4px;right:auto;width:44px;height:44px;
+ padding:0;line-height:1;background:#fff9dc;border:1px solid #a35850;border-radius:50%;margin-top:4px
+}
+html.touch #cakeStudio section>small{
+ display:block;position:sticky;z-index:3;top:0;line-height:46px;min-height:52px;
+ margin:0 -12px 7px;padding:0 12px;background:linear-gradient(#fff7dc,#ffedcf);
+ border-bottom:1px solid #cea472;font-size:13px;letter-spacing:.085em
+}
+html.touch #cakeStudio section>small:before{
+ content:"";display:block;height:6px;margin-inline:-12px;
+ background:repeating-linear-gradient(110deg,#a22c44 0 10px,#fff1d0 10px 20px)
+}
+html.touch #cakeStudio h2{font-size:21px;margin:7px 0 6px}
+html.touch #cakeStudio .request{line-height:1.55;font-size:14px;padding:7px 0;margin:0 0 10px}
+html.touch #cakeStudio :is(.mixRow,.inscribe){gap:5px;margin:0 0 10px}
+html.touch #cakeStudio .mixRow button,html.touch #cakeStudio #lightCake{
+ min-width:0;min-height:44px;font-size:14px;padding:5px 0
+}
+html.touch #cakeStudio #lightCake{min-width:76px}
+html.touch #cakeStudio #icingText{font-size:16px;min-width:0;padding:7px}
+html.touch #cakeStudio :is(strong,label){font-size:14px;letter-spacing:.025em;margin-right:0}
+html.touch #cakeStudio .checkCake{margin:10px 0;font-size:14px;line-height:1.45}
+html.touch #cakeStudio .explain{font-size:13px;line-height:1.5;margin:9px 0 0}
+html.touch #spinCake .spinGuide{
+ bottom:6px;left:calc(50% + var(--tp-left)/2);gap:7px;font-size:0;
+ padding:1px 5px;background:#23162cd9;border:1px solid #efcb9477;border-radius:24px
+}
+html.touch #spinCake .spinGuide::before{content:"拖曳旋轉";font-size:13px;letter-spacing:.05em}
+html.touch #spinCake .spinGuide button{font-size:27px;width:44px;height:44px;padding:0}
+html.touch #spinCake .spinGuide button:first-child{order:-1}
+@media(orientation:portrait){
+ html.touch body:has(#cakeStudio[open]) #view{translate:0 -20dvh}
+ html.touch #cakeStudio[open]{
+  flex-direction:column;background:linear-gradient(transparent 53%,#27182f 82%);
+  padding-inline:0;overflow:hidden
+ }
+ html.touch #cakeStudio section{
+  width:min(calc(var(--tp-width) - 24px),560px);margin-left:calc(var(--tp-left) - var(--tp-right));
+  max-width:none;height:43%;max-height:43%
+ }
+ html.touch #spinCake{width:100%;min-height:0}
+ html.touch #spinCake .spinGuide{top:0;bottom:auto;left:50%}
+}
+@media(max-width:665px) and (orientation:landscape){
+ html.touch #cakeStudio section{width:295px;padding-inline:9px}
+ html.touch #cakeStudio section>small{margin-inline:-9px}
+ html.touch #cakeStudio .mixRow{gap:3px}
+ html.touch #spinCake .spinGuide{gap:2px}
+}

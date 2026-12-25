@@ -31,7 +31,7 @@
   }catch{
    if(!stillOpen())return;
    fallback.value=link.href;fallback.hidden=false;fallback.focus();fallback.select();
-   status.textContent='請按 Ctrl+C 或 ⌘C 複製下方連結，再私訊給好友。'
+   status.textContent=touchTravel.enabled?'請長按下方連結並複製，再私訊給好友。':'請按 Ctrl+C 或 ⌘C 複製下方連結，再私訊給好友。'
   }
  });
  function invite(){
@@ -45,7 +45,7 @@
   code.value=valid.test(id)?id:'';
   code.dispatchEvent(new Event('input'));
   get('partyMessage').textContent=code.value?'已填入好友的房號。取個暱稱，按「加入房間」就能會合。':'邀請連結中的房號不完整，請向朋友索取新連結。';
-  get('partyName').focus({preventScroll:true})
+  if(!touchTravel.enabled)get('partyName').focus({preventScroll:true})
  }
  window.addEventListener('hashchange',invite);
  invite()

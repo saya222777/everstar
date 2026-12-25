@@ -1,0 +1,140 @@
+/* The game surface handles gestures. Native scrolling belongs to the sheets. */
+html.touch{
+ --pad:clamp(112px,31vmin,150px);--radar:clamp(75px,22vmin,112px);
+ --left:calc(env(safe-area-inset-left,0px) + clamp(12px,4vmin,28px));
+ --right:calc(env(safe-area-inset-right,0px) + clamp(12px,4vmin,28px));
+ --top:calc(env(safe-area-inset-top,0px) + 10px);
+ --foot:calc(env(safe-area-inset-bottom,0px) + clamp(15px,5vmin,36px));
+ --float:calc(var(--foot) + var(--pad) + 21px);
+ --hud-fill:linear-gradient(135deg,#1b314af2,#15172ed9);
+ --brass:#ebc785c9;
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none
+}
+html.touch body{touch-action:auto;overscroll-behavior:none;-webkit-user-select:none}
+html.touch #view{width:100%;height:100%;touch-action:none;-webkit-touch-callout:none}
+html.touch button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.touch #hud footer,html.touch #hud :is(kbd,#book,#tools){display:none}
+html.touch #loc{left:var(--left);top:var(--top);gap:7px}
+html.touch #loc svg{width:39px}
+html.touch #zone{font-size:19px;margin:2px 0 0;letter-spacing:.12em}
+html.touch #loc small{font-size:11px;letter-spacing:.35em}
+html.touch #nav{width:var(--radar);right:var(--right);top:var(--top)}
+html.touch #nav span{font:12px var(--serif);padding:2px 9px;white-space:nowrap;letter-spacing:.11em}
+html.touch #partyTools{left:var(--left);top:calc(var(--top) + 54px);gap:6px;max-width:none;flex-wrap:nowrap}
+html.touch #partyTools button,#touchControls button{
+ display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;
+ padding:0 10px;min-height:42px;letter-spacing:.055em;
+ border:1px solid var(--brass);border-radius:22px;background:var(--hud-fill);
+ color:#fff0cc;box-shadow:0 2px 6px #120c2545;text-shadow:0 1px 3px #130d26
+}
+html.touch #partyTools #book{display:none}
+html.touch #partyTools svg{display:block}
+html.touch :is(#hud,#touchControls,#journeyMenu) button:active{filter:brightness(1.45)}
+html.touch #toast,html.touch #action,html.touch #touchHint,html.touch #memory{
+ max-width:92vw;font-size:14px;letter-spacing:.06em;line-height:1.5;padding:9px 20px
+}
+html.touch #toast{top:calc(var(--top) + 108px);background:#141831e0;border-radius:6px}
+html.touch #action,html.touch #memory{bottom:var(--float);min-height:44px}
+html.touch #action{background:#171e35e3;border:1px solid #ffdf97b8;border-radius:22px}
+html.touch #action::before{content:'✦';color:#ffda8a;margin-right:.65em}
+html.touch #memory{padding:0}
+html.touch #lesson{bottom:calc(var(--float) + 62px);left:var(--left);padding:7px 10px;max-width:calc(100vw - var(--left) - var(--right));font-size:12px}
+html.touch #sealNotice{top:32%;font-size:13px}
+html.touch .partyNameplate{max-width:34vw;padding-inline:6px;font-size:12px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.35}
+html.touch #cover p{max-width:88vw;line-height:1.8}
+html.touch #passage{font-size:21px;letter-spacing:.21em}
+html.touch #rideTip{bottom:calc(var(--foot) + 8px);font-size:12px;width:86vw;padding:8px}
+html.touch #rideTip span{display:none}
+html.touch #aim{top:calc(var(--top) + 52px);font-size:15px;letter-spacing:.07em;width:92vw;padding:8px;text-align:center}
+html.touch .gliding #rideTip{bottom:var(--foot);width:calc(100vw - 2 * var(--pad) - 46px)}
+html.touch .gliding #rideTip strong{font-size:13px}
+html.touch .gliding #rideTip::after{content:'左右轉向 · 前後變速';font-size:12px;letter-spacing:.02em}
+#touchControls{position:absolute;inset:0;pointer-events:none;z-index:2}
+#touchControls button,#walkPad{position:absolute;pointer-events:auto;-webkit-touch-callout:none}
+#touchControls svg{width:22px;color:#ffdf99;pointer-events:none}
+#touchMenu{top:var(--top);right:calc(var(--right) + var(--radar) + 10px)}
+#walkPad{
+ left:var(--left);bottom:var(--foot);width:var(--pad);height:var(--pad);
+ touch-action:none;border-radius:50%;color:#ffeca9;display:grid;place-items:center;
+ background:radial-gradient(circle,#16244591 0%,#17274564 48%,#09142f99 50%,#1b193476 68%);
+ border:1px solid #ffe0a6b3;box-shadow:0 2px 12px #251b3655,inset 0 0 22px #fff0c221
+}
+#walkPad>svg{position:absolute;width:100%;height:100%;opacity:.87}
+#walkPad span{
+ width:40%;height:40%;border-radius:50%;display:grid;place-items:center;pointer-events:none;
+ background:radial-gradient(circle at 34% 33%,#50808e,#174059eb 73%);
+ border:1.5px solid #fce3a5;box-shadow:0 1px 7px #1514248c,inset 0 0 0 3px #e4cd9024
+}
+#walkPad:not(.pressed) span{transition:transform .13s}
+#walkPad span svg{width:65%}
+#touchControls :is(#touchInteract,#touchView,#touchGuide){
+ border-radius:50%;flex-direction:column;gap:0;min-height:0;padding:0;
+ width:calc(var(--pad) * .44);height:calc(var(--pad) * .44);font-size:12px
+}
+#touchControls #touchInteract{
+ bottom:var(--foot);right:var(--right);width:calc(var(--pad) * .59);height:calc(var(--pad) * .59);
+ font-size:15px;letter-spacing:.12em;background:radial-gradient(circle at 40% 13%,#396580,#102947eb);
+ outline:1px solid #ffe09bba;outline-offset:3px;border-color:#ffdfa0
+}
+#touchControls #touchInteract svg{width:29px}
+#touchGuide{bottom:var(--foot);right:calc(var(--right) + var(--pad) * .74)}
+#touchView{bottom:calc(var(--foot) + var(--pad) * .72);right:var(--right)}
+#touchHint{
+ position:absolute;left:50%;transform:translateX(-50%);bottom:var(--float);
+ width:max-content;color:#ffeabf;background:#101a30d9;border-radius:24px
+}
+#touchControls :is(#touchReturn,#touchShot){display:none;top:var(--top)}
+#touchReturn{left:var(--left)}
+#touchShot{right:var(--right)}
+html.touch body:has(#cakeStudio[open]) #touchControls{display:none}
+html.touch #spinCake #touchCakeShot{
+ position:absolute;right:var(--right);top:0;font-size:14px;padding:0 12px;
+ background:var(--hud-fill);color:#fff0cc;border-radius:24px;border:1px solid var(--brass)
+}
+@media(orientation:landscape){
+ html.touch #spinCake #touchCakeShot{right:8px}
+}
+#atlas:not([hidden])~#touchControls,#controls:not([hidden])~#touchControls,
+#hud:has(:is(#action,#memory,#toast):not([hidden]))~#touchControls #touchHint,
+:is(body.riding,body.landscape) #touchControls :is(#touchGuide,#touchInteract,#touchMenu,#touchHint),
+body.riding:not(.gliding) #walkPad,body.landscape #touchControls :is(#walkPad,#touchView),
+#hud.off~#touchControls :is(#walkPad,#touchGuide,#touchInteract,#touchView,#touchMenu,#touchHint){display:none}
+:is(body.riding,body.landscape) #touchControls :is(#touchReturn,#touchShot),
+#hud.off~#touchControls #touchReturn{display:flex}
+#journeyMenu{
+ width:min(92vw,470px);max-height:calc(100dvh - var(--top) - var(--foot));color:#ffefcb;
+ padding:0 16px 16px;border:1px solid var(--brass);border-radius:12px;
+ background:radial-gradient(ellipse at top,#273e55,#15192f 75%);
+ overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 60px #090e22ac
+}
+#journeyMenu::backdrop{background:#090c20ae}
+#journeyMenu header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:#20334a;color:#ffdf9a;border-bottom:1px solid #e3c6865c}
+#journeyMenu h2{font-size:18px;margin:0;letter-spacing:.15em}
+#journeyMenu h2::before{content:'✧';padding-right:8px}
+#journeyClose{width:46px;height:48px;font-size:26px}
+#journeyMenu p{font-size:13px;line-height:1.8;color:#e1d0b1;margin:12px 0}
+#journeyMenu>div{display:grid;gap:7px;grid-template-columns:repeat(3,1fr)}
+#journeyMenu>div button{border:1px solid #f7d59859;border-radius:5px;padding:4px 0;min-height:46px;font-size:14px;background:#10172b80}
+#journeyMenu>div button:nth-child(-n+3){background:#2b485d;color:#ffe1a6;border-color:#f5d48b99}
+@media(max-width:359px){
+ html.touch #loc svg{display:none}
+ html.touch #zone{font-size:17px;letter-spacing:.05em}
+ html.touch #partyTools{gap:4px}
+ html.touch #partyTools button{font-size:12px;padding:0 8px}
+ html.touch #partyTools svg{display:none}
+}
+@media(orientation:landscape) and (max-height:560px){
+ html.touch{--float:calc(var(--foot) + 4px)}
+ html.touch #action,html.touch #memory,html.touch #touchHint{max-width:calc(100vw - var(--left) - var(--right) - 2.5 * var(--pad));font-size:13px;padding:7px 9px;text-align:center}
+ html.touch #toast{top:calc(var(--top) + 1px);max-width:43vw;padding:7px 11px;font-size:13px}
+ html.touch #lesson{bottom:50%;left:var(--left);max-width:39vw}
+ html.touch #partyTools{top:calc(var(--top) + 48px)}
+ html.touch #rideTip{width:55vw}
+ html.touch .gliding #rideTip{width:46vw}
+ #journeyMenu{width:min(86vw,670px)}
+ #journeyMenu>div{grid-template-columns:repeat(6,1fr)}
+ #journeyMenu>div button{font-size:13px}
+}
+@media(orientation:portrait){
+ html.touch .gliding #rideTip{bottom:var(--foot);left:auto;right:var(--right);transform:none;width:calc(100vw - var(--pad) - var(--left) - var(--right) - 12px)}
+}
