@@ -99,7 +99,11 @@ function stairFinches(api,dials,level){
   if(angle< -PI/4)angle+=TAU;
   const step=Math.hypot(p.x,p.z)<14||p.x< -13&&p.x>=-18&&Math.abs(p.z)<2.9?
    top+clamp(18+p.x,0,18):18*angle;
-  const fade=api.get('found',false)?clamp((top+11-step)*.32,0,1):1;
+  // As we reach a landing the flock lifts away from the sightline to
+  // the dial. Use the path distance so this also works on the inner rail.
+  const landing=Math.abs(step-section*clamp(Math.round(step/section),1,3));
+  const sky=clamp((landing-3.6)/3.9,0,1);
+  const fade=sky*sky*(3-2*sky)*(api.get('found',false)?clamp((top+11-step)*.32,0,1):1);
   flock.mesh.visible=fade>0;
   if(!flock.mesh.visible)return;
   const next=dials.findIndex(n=>n>0);
@@ -116,7 +120,7 @@ function stairFinches(api,dials,level){
    const corner=clamp((d-top+2)/2,0,1);
    const r=16.43+(lane+(next>=0?near*.79:0))*(1-corner);
    const x=d>=top?-r+d-top:r*sin(a),z=r*cos(a)+lane*corner;
-   const h=level(a)+1.9+.24*sin(phase)+.33*side+near*.65;
+   const h=level(a)+1.9+.24*sin(phase)+.33*side+near*.65+1.82*(1-sky);
    const yaw=PI/2+a+corner*PI/2;
    flock.pose(i,x,h,z,yaw+(heading<0?PI:0)+.26*sin(phase*.5),.11+.095*cos(phase),.23*sin(phase),
     (i?.57:.9)*fade,.32+.78*sin(t*7+i*1.64),0)

@@ -3970,7 +3970,11 @@ function stairFinches(api,dials,level){
   if(angle< -PI/4)angle+=TAU;
   const step=Math.hypot(p.x,p.z)<14||p.x< -13&&p.x>=-18&&Math.abs(p.z)<2.9?
    top+clamp(18+p.x,0,18):18*angle;
-  const fade=api.get('found',false)?clamp((top+11-step)*.32,0,1):1;
+  // As we reach a landing the flock lifts away from the sightline to
+  // the dial. Use the path distance so this also works on the inner rail.
+  const landing=Math.abs(step-section*clamp(Math.round(step/section),1,3));
+  const sky=clamp((landing-3.6)/3.9,0,1);
+  const fade=sky*sky*(3-2*sky)*(api.get('found',false)?clamp((top+11-step)*.32,0,1):1);
   flock.mesh.visible=fade>0;
   if(!flock.mesh.visible)return;
   const next=dials.findIndex(n=>n>0);
@@ -3987,7 +3991,7 @@ function stairFinches(api,dials,level){
    const corner=clamp((d-top+2)/2,0,1);
    const r=16.43+(lane+(next>=0?near*.79:0))*(1-corner);
    const x=d>=top?-r+d-top:r*sin(a),z=r*cos(a)+lane*corner;
-   const h=level(a)+1.9+.24*sin(phase)+.33*side+near*.65;
+   const h=level(a)+1.9+.24*sin(phase)+.33*side+near*.65+1.82*(1-sky);
    const yaw=PI/2+a+corner*PI/2;
    flock.pose(i,x,h,z,yaw+(heading<0?PI:0)+.26*sin(phase*.5),.11+.095*cos(phase),.23*sin(phase),
     (i?.57:.9)*fade,.32+.78*sin(t*7+i*1.64),0)
@@ -4654,7 +4658,11 @@ function crystalFactory(uniforms,small,glimmer){
    void main(){
     vec3 eye=normalize(p),normalDir=normalize(n);
     vec3 rose=vec3(.34+.68*tint.b,.051+.216*tint.g,.12+.62*tint.r+.36*(1.-tint.g));
-    vec3 cd=mix(tint,rose,spectrum);
+    // Keep the inclusions close to the player. In the far galleries only
+    // the silhouettes and the broad facets should show through the mist.
+    float detail=1.-smoothstep(100.,784.,dot(p,p));
+    vec3 ambient=mix(vec3(.154,.4,.725),vec3(.51,.193,.485),spectrum);
+    vec3 cd=mix(mix(tint,rose,spectrum),ambient,.34-.18*detail);
     float f=1.-abs(dot(normalDir,eye));
     float ray=dot(reflect(eye,normalDir),vec3(.45,.79,-.41));
     float cut=fract(v.x);
@@ -4669,12 +4677,13 @@ function crystalFactory(uniforms,small,glimmer){
     float fire=(.35+grain.r+f*.76+ray*.32)*(.042+y*y*.92)+strike*.137;
     vec3 edge=mix(vec3(.086,.17,.43),vec3(.56,.96,1.),y);
     vec3 col=mix(vec3(.015,.014,.076),cd,.06)+cd*fire;
-    col+=edge*(grain.g*(.19+.28*ray+.46*nearGlow)+rim*(.43+y*.37)+f*f*.193);
+    col+=edge*(grain.g*(.19+.28*ray+.46*nearGlow)*(.22+.78*detail)+rim*(.43+y*.37)*(.47+.53*detail)+f*f*.193);
     col+=vec3(.36,.29,.41)*max(0.,grain.r-.52)*(.7+y+nearGlow);
-    col+=vec3(1.,.77,.43)*grain.b*(.49+.45*sin(t*2.2+phase*1.5)+nearGlow+2.*pulse);
+    col+=vec3(1.,.77,.43)*grain.b*(detail*(.49+.45*sin(t*2.2+phase*1.5))+nearGlow+1.63*pulse);
     col+=pow(y,8.)*vec3(.57,.74,.87)+(.09+cd)*(.16*nearGlow+.76*pulse);
     col+=vec3(.32,.65,.78)*pow(max(0.,ray),14.)*(.18+.79*y);
-    gl_FragColor=vec4(mix(vec3(.023,.022,.119),col,exp(-.00048*dot(p,p))),1.);
+    vec3 haze=mix(vec3(.038,.048,.16),vec3(.112,.04,.147),spectrum);
+    gl_FragColor=vec4(mix(haze,col,exp(-.00072*dot(p,p))),1.);
     #include <colorspace_fragment>
    }`
  });
@@ -4735,8 +4744,9 @@ function caveLamps(uniforms){
  return {glimmer,mount}
 }
 function cavernWater(uniforms){
+ const wake={value:new T.Vector2()};
  const waterMat=new T.ShaderMaterial({
-  uniforms,
+  uniforms:{...uniforms,wake},
   vertexShader:`
    varying vec3 p;
    void main(){
@@ -4744,7 +4754,7 @@ function cavernWater(uniforms){
     p=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
    }`,
   fragmentShader:noiseGLSL+chordGLSL+`
-   varying vec3 p;uniform float t,spectrum;
+   varying vec3 p;uniform float t,spectrum;uniform vec2 wake;
    void main(){
     vec2 v=p.xz;
     float rip=noise(v*vec2(1.5,7.)+vec2(0.,t*.65))*.63+noise(v*vec2(3.,12.)+vec2(0.,-t*.4))*.37;
@@ -4752,7 +4762,7 @@ function cavernWater(uniforms){
     vec3 col=mix(vec3(.003,.009,.057),vec3(.008,.112,.19),smoothstep(.26,.94,drift));
     vec2 st=abs(v+vec2(rip,.55-rip));
     float lattice=abs(.42-drift+.052*sin(4.72*v.y+t));
-    col+=vec3(.0,.105,.11)*(1.-smoothstep(.0,.055,lattice));
+    col+=vec3(.0,.072,.09)*(1.-smoothstep(.0,.068,lattice));
     float nearPrism=smoothstep(1.,5.,st.x)*(1.-smoothstep(7.,16.,st.y));
     float bar=noise(vec2(v.x+v.y*.083+rip*.95,drift*.17));
     vec3 reflected=mix(vec3(.04,.45,.69),vec3(.53,.126,.66),bar);
@@ -4761,7 +4771,14 @@ function cavernWater(uniforms){
     float shore=exp(-.4*abs(25.-st.x))*(1.-smoothstep(5.,9.,st.y));
     float shine=pow(rip,4.)*(fall+shore)*2.;
     col+=vec3(.11,.79,.88)*(shine+.21*fall+.11*shore);
-    col+=vec3(.89,.97,.99)*pow(rip,14.)*1.68;
+    col+=vec3(.89,.97,.99)*pow(rip,14.)*1.21;
+    // Reflected light from the ray is broken up by the same current as
+    // the crystals. Keep the wake at water level, including from above.
+    float radius=length((v-wake)*vec2(.89,1.14))+.34*(rip-.53);
+    float crest=abs(radius-3.13-.46*sin(1.83*t));
+    float ring=min(crest,abs(crest-.38)*1.52);
+    float glitter=.15+smoothstep(.29,.71,rip);
+    col+=vec3(.14,.56,.6)*glitter*(.32*(1.-smoothstep(.4,4.1,radius))+.68*(1.-smoothstep(.0,.13,ring)));
     col+=vec3(.55,.87,.96)*wave(v)*(.14+smoothstep(.48,.62,rip));
     col=mix(col,col.bgr*vec3(1.,.66,1.)+col.b*vec3(.0,.0,.42),spectrum*.83);
     gl_FragColor=vec4(mix(vec3(.024,.022,.085),col,1.-smoothstep(22.,42.,length(v))),1.);
@@ -4779,12 +4796,13 @@ function cavernWater(uniforms){
     float rib=noise(vec2(v.x*46.+.28*sin(t+v.y*8.),v.y*4.+t*2.4));
     float q=noise(vec2(v.x*85.,v.y*5.+t*3.3));
     float ribbons=noise(vec2(v.x*15.+.07*sin(t*.69+v.y*4.),.29*t));
-    float mist=1.-smoothstep(.02,.16,v.y-.045*rib);
-    float a=smoothstep(.0,.16,v.x)*smoothstep(.0,.17,1.-v.x)*smoothstep(.0,.16,1.-v.y);
-    vec3 col=mix(vec3(.049,.6,.71),vec3(.133,.167,.626),v.y);
-    col+=vec3(.44,.72,.92)*(pow(q,3.)+mist+wave(p.xz)*.46);
+    float mist=1.-smoothstep(.02,.16,v.y-.045*rib-.035*ribbons);
+    float side=min(v.x,1.-v.x)+.028*(rib-.5);
+    float a=smoothstep(.0,.21,side)*smoothstep(.0,.16,1.-v.y);
+    vec3 col=mix(vec3(.047,.52,.64),vec3(.118,.127,.51),v.y);
+    col+=vec3(.44,.72,.92)*(pow(q,3.)+.8*mist+wave(p.xz)*.44);
     col=mix(col,col.bgr*vec3(1.,.65,1.)+col.b*vec3(.0,.0,.4),spectrum*.73);
-    gl_FragColor=vec4(col,a*(rib*.45+q*.39+.06)*(ribbons+.281+mist*.23));
+    gl_FragColor=vec4(col,a*(rib*.32+q*.29+.108)*(ribbons+.34+mist*.23));
     #include <colorspace_fragment>
    }`
  });
@@ -4792,81 +4810,117 @@ function cavernWater(uniforms){
  batch('星瀑',()=>{
   for(const [x,z,h,w] of [[0,-22.6,18,10],[-17,-26,14,6],[17,-26,14,6],[-25,0,21,14],[25,0,21,14]])
    plane(x,h/2-1,z,w,h+1.4,0xffffff,fallsMat,x>24?-PI/2:x< -24?PI/2:0)
- },scene,false)
+ },scene,false);
+ return wake.value
 }
 
-// A plank-width repeat with inlaid brass running in a double wave. The
-// boards are still separate solids so their chipped ends retain a silhouette.
-function shellWalk(small){
+// Grain bends around a knot instead of reading as stripes painted across the
+// bridge. A single strip atlas is shared by the three decks and their posts.
+function driftwood(small){
  const tex=paint(small?512:1024,small?256:512,c=>{
   if(small)c.scale(.5,.5);
-  for(let i=0;i<6;i++){
-   const y=i*512/6,h=512/6;
-   c.fillStyle=['#68414a','#582e3b','#834750','#5f3440','#6b3749','#774649'][i];
-   c.fillRect(0,y,1024,h+1);
-   c.save();c.beginPath();c.rect(0,y,1024,h);c.clip();
-   for(let j=0;j<166;j++){
-    const x=rand(-640,960),v=y+rand(-4,h+4),d=rand(61,1403);
-    c.strokeStyle=j%3?'#24172946':'#ffbf8f26';c.lineWidth=rand(.51,3.26);
-    c.beginPath();c.moveTo(x,v);
-    c.bezierCurveTo(x+d*.34,v+rand(-9,9),x+d*.628,v+rand(-7,7),x+d,v+rand(-4,4));c.stroke()
-   }
-   c.fillStyle='#1d1939';c.fillRect(0,y,1024,3);
-   c.fillStyle='#ffc98481';c.fillRect(0,y+3,1024,1.75);
-   c.restore()
-  }
-  const g=c.createLinearGradient(0,0,1024,0);
-  for(const [f,col] of [[0,'#110c27ce'],[.31,'#19203910'],[.67,'#16334913'],[1,'#110c27ce']])g.addColorStop(f,col);
-  c.fillStyle=g;c.fillRect(0,0,1024,512);
-  for(const s of sides){
-   c.save();c.translate(512,0);c.scale(s,1);
-   c.fillStyle='#193c50';c.fillRect(323,0,44,512);
-   for(const x of [313,322,368,377]){
-    c.fillStyle=x===313?'#f1bc72':'#c49262';c.fillRect(x,0,x===322||x===368?4:2,512)
-   }
-   for(const side of sides){
+  for(let j=0;j<8;j++){
+   c.save();c.translate(0,j*64);
+   c.beginPath();c.rect(0,0,1024,64);c.clip();
+   const x0=rand(69,963),y0=rand(12,52);
+   c.fillStyle=pick(['#895f4e','#885749','#916455','#845248']);c.fillRect(0,0,1024,64);
+   for(let k=0;k<158;k++){
+    const y=rand(-2,66),x=rand(-336,998),d=rand(21,817),q=rand(0,6.28);
     c.beginPath();
-    for(let j=-2;j<514;j+=2)c.lineTo(345+side*15*sin(j*TAU/256),j);
-    c.strokeStyle=side>0?'#ffd583':'#65d9d2';c.lineWidth=2.7;c.stroke()
+    for(let u=x;u<=x+d;u+=12){
+     const h=y+1.21*sin(u*.017+q)+.66*sin(u*.046+q);
+     const v=h+Math.sign(h-y0)*Math.exp(-((u-x0)**2/6700+(h-y0)**2/193))*7.33;
+     c.lineTo(u,v)
+    }
+    c.strokeStyle=k%3?'#30192230':'#dfa4893c';c.lineWidth=rand(.45,2.14);c.stroke()
    }
-   for(let i=0;i<4;i++){
-    const y=i*128+64;
-    compassStar(c,345,y,12,4,i%2?'#ffe59b':'#90eff6');
-    c.fillStyle='#a17551';c.fillRect(292,y-1,22,2);
-    compassStar(c,288,y,6,4,'#cea171')
+   for(let k=0;k<2+j%3;k++){
+    const stretch=.77+.16*(j%4);
+    c.beginPath();c.ellipse(x0-1.76*k,y0+.17*k,stretch*(9+8.8*k),2.3+1.91*k,-.02,0,TAU);
+    c.strokeStyle='#341a2488';c.lineWidth=1.58;c.stroke();
+    if(!k){c.fillStyle='#432227af';c.fill()}
    }
+   for(let k=0;k<26;k++){
+    const x=k%2?1024:0,l=(k%2?-1:1)*rand(20,203),y=rand(0,64);
+    c.beginPath();c.moveTo(x,y-2.6);c.lineTo(x+l*.41,y);c.lineTo(x+l*.78,y-.62);
+    c.lineTo(x+l,y+.6);c.lineTo(x,y+1.36);c.fillStyle='#2e1e23a1';c.fill()
+   }
+   for(let k=0;k<298;k++){
+    const x=rand(0,1024),y=rand(0,64);
+    c.fillStyle=k%3?'#33212951':'#ffc99253';c.fillRect(x,y,rand(.7,3.8),rand(.62,1.95))
+   }
+   for(let k=0;k<6;k++){
+    const x=rand(0,1024),y=rand(15,54),dx=rand(24,179),dy=rand(-5,5);
+    c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*.33,y-1.48);c.lineTo(x+dx*.4,y-2.64);
+    c.lineTo(x+dx*.78,y+dy);c.lineTo(x+dx,y+dy-.8);c.lineTo(x+dx*.51,y+dy);c.fillStyle='#3f273597';c.fill()
+   }
+   const g=c.createLinearGradient(0,0,1024,0);
+   for(const [p,col] of [[0,'#131120d5'],[.19,'#1d122355'],[.48,'#ffdb9f16'],[.78,'#16132939'],[1,'#15101dc7']])g.addColorStop(p,col);
+   c.fillStyle=g;c.fillRect(0,0,1024,64);
+   c.fillStyle='#2012207d';c.fillRect(0,0,1024,3);c.fillRect(0,61,1024,3);
+   c.fillStyle='#efc19190';c.fillRect(0,3,1024,1.4);
    c.restore()
   }
  });
- return new T.MeshBasicMaterial({map:tex,vertexColors:true})
+ return new T.MeshPhongMaterial({map:tex,vertexColors:true,shininess:18,specular:0x674b46,emissive:0x170e11})
 }
-function pearlStone(small){
- const tex=paint(small?256:512,small?256:512,c=>{
+// The vein map is projected over the chiseled facets, including the broken
+// foot of the stone. A picked note lights the incisions from the gem outward.
+function shoreStone(uniforms,small){
+ const veins=paint(small?128:256,small?128:256,c=>{
   if(small)c.scale(.5,.5);
-  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
-   c.save();c.translate(i*128+64,j*128+64);
-   const g=c.createLinearGradient(-64,-64,64,64);
-   g.addColorStop(0,pick(['#5e7796','#60758d','#617698']));
-   g.addColorStop(1,pick(['#283953','#283553','#213556']));
-   c.fillStyle=g;c.fillRect(-65,-65,130,130);
-   for(let k=0;k<72;k++){
-    const x=rand(-64,64),y=rand(-64,64);
-    c.fillStyle=k%3?'#8ab7b628':'#94bbcc37';c.fillRect(x,y,rand(.9,6.1),1.5)
-   }
-   c.strokeStyle='#182640';c.lineWidth=2;c.strokeRect(-63,-63,126,126);
-   c.strokeStyle='#90d8de67';c.lineWidth=1;c.strokeRect(-59,-59,118,118);
-   c.strokeStyle='#9de5e94d';
-   for(let k=0;k<4;k++){
-    c.rotate(PI/2);c.beginPath();c.arc(-64,-64,27,0,PI/2);c.stroke()
-   }
-   c.restore()
-  }
-  for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){
-   compassStar(c,128*i,128*j,22,4,'#132b46',.52);
-   compassStar(c,128*i,128*j,16,4,'#92a7a9',.37)
+  c.fillStyle='#000';c.fillRect(0,0,256,256);
+  c.strokeStyle='#fff';c.lineJoin='round';
+  for(const [width,path] of [
+   [2.4,[[128,84],[123,109],[127,116],[108,136],[107,156],[92,161],[82,188],[65,201],[62,236]]],
+   [1.3,[[107,155],[127,167],[122,180],[134,188],[127,220]]],
+   [1.1,[[126,115],[102,102],[85,112],[58,97],[49,106]]],
+   [2.3,[[128,83],[146,94],[151,108],[168,113],[169,132],[185,158],[181,166],[211,177]]],
+   [1.3,[[168,115],[180,110],[193,114],[216,99]]],
+   [1.2,[[141,93],[159,76],[165,53],[180,42]]],
+   [1.4,[[117,86],[96,69],[73,74],[49,58]]]
+  ]){
+   c.lineWidth=width;c.beginPath();for(const p of path)c.lineTo(...p);c.stroke()
   }
  });
- return mat({map:tex})
+ veins.colorSpace=T.NoColorSpace;veins.wrapS=veins.wrapT=T.ClampToEdgeWrapping;
+ return new T.ShaderMaterial({
+  uniforms:{...uniforms,veins:{value:veins}},vertexColors:true,
+  vertexShader:`
+   varying vec3 p,tint;
+   void main(){
+    p=position;
+    tint=color*(.71+.226*normal.y+.24*normal.z-.13*normal.x);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 p,tint;
+   uniform sampler2D ore,veins;
+   uniform float chord,t,spectrum;
+   void main(){
+    vec2 v=vec2(p.x+.58*p.y,p.z-.87*p.y);
+    vec3 grain=texture2D(ore,v*.197).rgb;
+    vec3 layer=texture2D(ore,v.yx*.039+grain.r*.006).rgb;
+    float wet=.29*grain.r+.51*layer.r+.1*grain.g;
+    vec3 col=tint*(.69+wet*.68)+vec3(.009,.015,.022)*(grain.g+.48*layer.g+grain.b);
+    col*=.83+.17*smoothstep(.0,.61,p.y);
+    float reflection=max(.0,dot(normalize(cameraPosition-p),vec3(.0,.45,.89)));
+    col+=vec3(.059,.183,.249)*wet*wet*reflection*reflection;
+    vec3 d=p-vec3(.0,1.075,-3.134);
+    if(abs(d.x)<1.01&&abs(d.z)<.36&&p.y<1.49){
+     vec2 uv=vec2(d.x*.5+.5,d.y*.5+.668);
+     float line=texture2D(veins,uv).r;
+     float r=length(d.xy);
+     float front=chord-r*2.14;
+     float lit=smoothstep(.0,.47,front)*(1.-smoothstep(1.,7.,front));
+     vec3 gem=mix(vec3(.13,.85,.98),vec3(.99,.38,.58),spectrum);
+     col*=1.-.34*line;
+     col+=gem*lit*(line*2.4+.74*exp(-3.9*r));
+    }
+    gl_FragColor=vec4(col,1.);
+    #include <colorspace_fragment>
+   }`
+ })
 }
 // Strata are projected in world space so seams pass continuously between
 // adjacent outcrops. The lower bands carry light reflected from the water.
@@ -4907,31 +4961,29 @@ function caveStone(uniforms){
    }`
  })
 }
-// Painted sectors of the tide clock use a single clear disc. The physical
-// teeth, lamps and pendants stay fixed as the constellations turn past them.
+// Drawn in spray as the leading note reaches the falls, then washed away.
+// Its time comes from the travelling chord so even a quick replay starts
+// at the strings. A release lets the current image dissolve where it was.
 function tideDial(small){
  const map=paint(small?512:1024,small?512:1024,c=>{
   if(small)c.scale(.5,.5);
   c.translate(512,512);
-  const gold='#ffd38c',mint='#9bffff',deep='#18264a';
+  const gold='#ffe1a2',mint='#b8fffd';
   function band(r,w,col){strokeCircle(c,0,0,r,col,w)}
-  band(405,56,deep);band(364,10,'#1a3863');band(463,12,deep);
-  for(const r of [347,378,432,443,467])band(r,r===432?5:2.5,r===378?mint:gold);
-  for(let j=0;j<120;j++){
-   c.rotate(TAU/120);
-   c.fillStyle=j%5?'#6fdcdf':'#fff2b5';c.fillRect(-1.3,349,2.7,j%5?7:21);
-   if(j%5!==0)continue;
-   c.save();c.translate(0,404);c.rotate(PI/4);
-   c.fillStyle='#214c73';c.fillRect(-16,-16,32,32);
-   c.strokeStyle=gold;c.lineWidth=2;c.strokeRect(-16,-16,32,32);
-   c.rotate(-PI/4);
-   if(j%10===0)compassStar(c,0,0,14,4,mint,.28);
+  band(364,3,mint);band(442,4,gold);
+  for(let j=0;j<24;j++){
+   c.rotate(TAU/24);
+   c.save();c.translate(0,404);
+   if(j%2===0)compassStar(c,0,0,j%6?16:33,4,mint,.24);
    else{
-    c.beginPath();c.arc(0,0,11,0,TAU);c.fillStyle=gold;c.fill();
-    c.beginPath();c.arc(5,-4,9,0,TAU);c.fillStyle='#214c73';c.fill()
+    c.beginPath();c.arc(0,0,16,0,TAU);c.fillStyle=gold;c.fill();
+    c.globalCompositeOperation='destination-out';
+    c.beginPath();c.arc(7,-4,14,0,TAU);c.fill()
    }
    c.restore();
-   if(j%15)continue;
+   if(j%3)continue;
+   c.beginPath();c.arc(0,0,462,PI*.405,PI*.595);
+   c.strokeStyle='#baffffcd';c.lineWidth=2.4;c.stroke();
    c.beginPath();c.moveTo(0,360);c.quadraticCurveTo(3,316,46,288);c.quadraticCurveTo(13,331,0,360);
    c.fillStyle='#ffe6a7b5';c.fill();
    c.beginPath();c.moveTo(0,360);c.quadraticCurveTo(-3,316,-46,288);c.quadraticCurveTo(-13,331,0,360);c.fill();
@@ -4943,11 +4995,49 @@ function tideDial(small){
    c.strokeStyle='#9ceeffaf';c.lineWidth=1.8;c.stroke()
   }
  });
- const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+ const uniforms={face:{value:map},age:{value:0},strength:{value:0},rose:{value:0}};
+ const material=new T.ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,
+  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`
+   uniform sampler2D face;
+   uniform float age,strength,rose;
+   varying vec2 v;
+   void main(){
+    vec2 uv=v;
+    float fringe=sin(86.*v.y+age*8.)+.52*sin(132.*v.y-18.*age+v.x*30.);
+    uv.x+=fringe*(.0015+.011*(1.-strength));
+    vec4 ink=texture2D(face,uv);
+    float y=v.y+.018*fringe;
+    float front=(age-1.94)*.87-y;
+    float glow=1.-smoothstep(.0,.19,abs(front));
+    float appear=smoothstep(-.064,.06,front);
+    float dissolve=smoothstep(5.6,7.45,age+.85*y+.18*fringe);
+    float arc=abs(length(uv-.5)-.431);
+    vec3 ice=mix(vec3(.3,.95,1.),vec3(.97,.65,.99),rose);
+    vec3 light=mix(ink.rgb,ice,.19)+.45*glow;
+    float aura=(1.-smoothstep(.0,.051,arc))*(.09+.36*glow);
+    gl_FragColor=vec4(mix(ice,light,ink.a),strength*appear*(1.-dissolve)*min(1.,ink.a*.91+aura));
+    #include <colorspace_fragment>
+   }`
+ });
  const dial=new T.Mesh(new T.PlaneGeometry(12.13,12.13),material);
  dial.name='月汐星軌';dial.position.set(0,7.34,-21.04);
- dial.renderOrder=1;scene.add(dial);
- return dial
+ dial.visible=false;dial.renderOrder=1;scene.add(dial);
+ let age=0,release=0;
+ return (dt,called,spectrum,chord)=>{
+  if(called){
+   age=chord<48?chord/8.2:age+dt;
+   release=1
+  }else release=Math.max(0,release-dt*1.86);
+  dial.visible=age>1.91&&age<7.64&&release>0;
+  if(!dial.visible)return;
+  uniforms.age.value=age;
+  uniforms.strength.value=release;
+  uniforms.rose.value=spectrum;
+  dial.rotation.z=.036*(age-3.27);
+  dial.position.y=7.27+.15*sin(age*1.19)
+ }
 }
 function lampCaps(uniforms,small){
  const cap=new T.LatheGeometry([[.002,.58],[.39,.527],[.78,.36],[.988,.078],[1,-.041],[.91,-.157],[.189,-.063],[.001,-.066]].map(a=>new T.Vector2(...a)),small?7:10);
@@ -5055,9 +5145,9 @@ function cave(api){
  const uniforms={t:clockUniform,spectrum,ore:{value:ore},bloomTex:{value:halo},feet:{value:new T.Vector2()},chord:{value:48}};
  const {glimmer,mount}=caveLamps(uniforms);
  const {geode,shard}=crystalFactory(uniforms,small,glimmer);
- const wood=shellWalk(small),tile=pearlStone(small);seed=prior;
+ const wood=driftwood(small),shore=shoreStone(uniforms,small);seed=prior;
  const brasswork=new T.MeshPhongMaterial({side:T.DoubleSide,vertexColors:true,shininess:41,specular:0xffdfa2,emissive:0x351604});
- const gilt=0xe69e47,lemon=0xffdd8e,copper=0xb96937,navy=0x132a48,lagoon=0x237b90,foam=0x89fff0;
+ const gilt=0xe69e47,lemon=0xffdd8e,navy=0x132a48,lagoon=0x237b90,foam=0x89fff0;
  function curve(points,r,c,m=brasswork,n=12,k=5){
   const path=new T.CatmullRomCurve3(points.map(p=>V(...p)));
   path.arcLengthDivisions=48;
@@ -5078,82 +5168,12 @@ function cave(api){
   charm(x,y+.155*size,z+.058,.496*size,ivory);
   glimmer(x,y+.155*size,z+.091,2.45*size,0xffc96f,.48)
  }
- // Polished lantern stems are set just outside the walking corridor.
- function lantern(u,v){
-  at(u,0,v,0,()=>{
-   const n=small?6:8;
-   disk(0,.03,0,.122,2.36,navy,base,n);
-   for(const [r,y,d,c] of [[.19,.055,.092,copper],[.173,.15,.126,gilt],[.146,.786,.058,gilt],[.169,.932,.084,lemon],[.214,1.078,.067,copper],[.206,1.119,.042,lemon]]){
-    disk(0,y,0,r,d,c,brasswork,n)
-   }
-   if(!small)spokes(4,()=>box(0,.477,.124,.031,.48,.017,gilt,brasswork));
-   cyl(0,1.021,0,.19,.103,.146,lagoon,base,n);
-   cyl(0,1.241,0,.156,.127,.219,0xffc974,unlit,n);
-   cyl(0,1.46,0,.036,.156,.226,0xffefc6,unlit,n);
-   spokes(4,()=>{
-    beam(0,1.132,.16,0,1.352,.182,.016,gilt,brasswork,4,.018,true);
-    beam(0,1.352,.182,0,1.557,.051,.018,lemon,brasswork,4,.013,true)
-   });
-   disk(0,1.584,0,.059,.089,gilt,brasswork,n);
-   orb(0,1.661,0,.047,.073,.047,foam,unlit);
-   glimmer(0,1.349,0,1.98,0xffbb65,.77);
-   pool(0,.005,0,1.68,0xe58744)
-  })
- }
- function tideArch(){
-  at(0,0,12,0,()=>{
-   for(const s of sides){
-    const path=[[2.815,1],[2.815,3.392],[2.646,4.468],[2.132,5.187],[1.396,5.589],[.631,5.939],[0,6.517]];
-    const arch=(y,z)=>path.map(([x,h])=>[s*x,h+y,z]);
-    curve(arch(0,0),.173,navy,base,21,8);
-    curve(arch(.139,0),.066,gilt,brasswork,21);
-    curve(arch(-.147,0),.044,lemon,brasswork,21);
-    for(const d of sides){
-     curve(arch(.037,.167*d),.031,gilt,brasswork,21);
-     curve(arch(-.036,.164*d),.014,foam,unlit,21,4)
-    }
-    const x=s*2.815;
-    for(const [y,h,r] of [[1.714,.178,.232],[1.863,.068,.207],[3.089,.108,.223],[3.221,.071,.244],[3.363,.129,.274],[3.524,.048,.264]]){
-     disk(x,y,0,r,h,gilt,brasswork,10)
-    }
-    orb(x,2.532,0,.247,.534,.252,lagoon,base,1);
-    for(const d of sides){
-     orb(x,2.546,.209*d,.101,.286,.115,foam,unlit);
-     glimmer(x,2.54,.26*d,1.08,crystalBlue,.42)
-    }
-    // Paired scrolls branch away from the arch like the ray's fins.
-    const curl=[[2.832,3.241],[2.382,4.469],[1.786,4.989],[1.432,5.073],[1.233,5.276],[1.379,5.39],[1.436,5.262]];
-    curve(curl.map(([u,h])=>[s*u,h,0]),.053,lemon,brasswork,19);
-    for(let j=0;j<3;j++){
-     const u=(2.167-j*.261)*s,y=4.728+j*.105;
-     const length=.418+(j===1?.246:0);
-     beam(u,y+.13,0,u,y-length,0,.014,gilt,brasswork,4,.014,true);
-     orb(u,y-length,0,.075,.168,.075,j===1?ivory:foam,unlit);
-     glimmer(u,y-length,0,.551,j===1?gold:crystalBlue,.49)
-    }
-    for(let j=0;j<6;j++){
-     const l=1.55-.159*j,h=5.721+.069*j;
-     beam(s*l,h,.013,s*(l+.233),h+.237+.099*j,.013,.078,j%2?lemon:lagoon,j%2?brasswork:base,5,.004);
-     beam(s*l,h,.091,s*(l+.233),h+.237+.099*j,.021,.018,lemon,brasswork,4,.003)
-    }
-    curve([[0,5.619,0],[.589*s,5.296,0],[1.037*s,5.364,0],[1.536*s,5.587,0]],.024,gilt,brasswork,12,4);
-    for(let i=0;i<8;i++)orb(s*(.379+i*.137),5.288+(i-1)**2*.007,0,.031,.037,.031,lemon,unlit)
-   }
-   ring(0,5.827,0,.535,.032,gilt,brasswork,0,0,0,32);
-   crescent(0,5.772,.011,.429);
-   beam(0,5.323,0,0,5.048,0,.019,gilt,brasswork,4);
-   orb(0,5.013,0,.099,.202,.099,foam,unlit);
-   glimmer(0,5.037,0,.853,0x64f1ff,.7);
-   orb(0,6.517,0,.166,.324,.147,foam,unlit);
-   glimmer(0,6.517,0,1.464,crystalBlue,.54)
-  })
- }
  const basalt=0x293553,glacier=0x42618b;
  const crag=caveStone(uniforms),dial=tideDial(small),cap=lampCaps(uniforms,small);
  let tuned=spectrum.value,called=false,distance=0,twinkle=false;
- cavernWater(uniforms);
- dustField(api,0,7,0,27,10,25,1500,0x81e7ff,.31);
- dustField(api,0,3,2,17,5,19,320,0xffc981,.24);
+ const wake=cavernWater(uniforms);
+ dustField(api,0,7,0,27,10,25,1500,0x9fe6ff,.192);
+ dustField(api,0,3,2,17,5,19,320,0xffd5a3,.174);
  const animalLight=new T.PointLight(crystalBlue,19,18);scene.add(animalLight);
  function shelf(x,y,z,r){
   cyl(x,(y-4)/2,z,r,r*1.13,y+4,basalt,crag,6);
@@ -5217,16 +5237,6 @@ function cave(api){
   // geodes from appearing to grow out of the falls.
   box(0,8,-24.3,18,22,2.6,0x192545,crag);
   for(const s of sides)box(s*26.91,8.7,0,2.9,23,14,0x192041,crag);
-  at(0,7.34,-21.15,0,()=>{
-   ring(0,0,0,5.32,.142,brass,base,0,0,0,56);
-   ring(0,0,.137,5.32,.023,lemon,unlit,0,0,0,56);
-   around(16,i=>{
-    const r=i%4?.27:.58;
-    face([[0,5.05],[.81*r,5.38],[.87*r,5.533],[0,5.6+1.37*r],[-.87*r,5.533],[-.81*r,5.38]],.08,brass,base,.22);
-    face([[0,5.13],[.49*r,5.41],[0,5.46+1.24*r],[-.49*r,5.41]],.314,foam,unlit);
-    if(i%2===0)glimmer(0,5.62,.42,r*5,0x70f6ff,.69)
-   })
-  });
   const bankSeed=seed;
   for(const s of sides){
    for(let i=0;i<14;i++){
@@ -5235,22 +5245,12 @@ function cave(api){
     cyl(x,h*.5-1,z,r,r*1.187,h+2,0x263550,crag,7);
     if(i%2===1)shard(x,h-.73,z,r*.724,r*3.68,s*PI/2,.29,i%3?0x53bbdc:0x826adb)
    }
-   for(let i=0;i<8;i++){
-    const x=(5.84+i*.71)*s;
-    const y=11.3-3.39*sin(i*.43);
-    beam(x,28,-20.41,x,y,-20.41,.025,gilt,base,4,.018,true);
-    orb(x,y,-20.41,.132,.373,.132,i%2?gold:crystalBlue,unlit);
-    if(i%2===0)glimmer(x,y,-20.41,1.63,foam,.75)
-   }
    for(const [x,z,rot] of [[24.84*s,0,-s*PI/2],[0,25,PI]])at(x,0,z,rot,()=>{
     for(let i=0;i<8;i++){
      const x=s*(i+.5)*.896,y=11.06-.52*Math.abs(x)+rand(-1.21,1.286);
      const r=rand(.763,1.39);
      orb(x,y+5,.36,r*1.81,5.94,r,basalt,crag);
      shard(x,y+.62,.55,r*.46,r*2.2,0,PI-.1,i%3?crystalBlue:0xb580ff);
-     beam(x,y,.57,x,y-3*r,.57,.021,lemon,unlit,4,.012,true);
-     orb(x,y-3*r,.57,.137,.294,.137,i%2?crystalBlue:ivory,unlit);
-     glimmer(x,y-3*r,.57,1.38,crystalBlue,.57)
     }
    });
    for(let i=0;i<13;i++){
@@ -5269,72 +5269,201 @@ function cave(api){
    shelf(x,.36,z,1.51);geode(x,.16,z,sz,x<0?2:0,true);
   }
  },scene,false);
+ // Local variation is independent of the surrounding crystal placements.
+ let local=15341;
+ function vary(lo,hi){
+  local=(Math.imul(local,1664525)+1013904223)>>>0;
+  return lo+(hi-lo)*local/4294967296
+ }
+ function sprig(x,y,z,size){
+  at(x,y,z,vary(0,TAU),()=>{
+   for(let i=0;i<6;i++)at(0,0,0,i*2.417,()=>{
+    const h=vary(.155,.39),w=vary(.035,.071);
+    const v=[[-.004,0],[-w,.39*h],[-w*.74,.73*h],[.018,h],[w,.53*h]];
+    face(v,0,i%2?0x497e76:0x709987,dark);
+    if(!small)beam(0,0,.001,.004,h*.75,.002,.005,0x9ba774,base,3,.001,true)
+   },1,vary(.275,1.05))
+  },size)
+ }
  function platform(x,z,w,d){
-  box(x,-1.23,z,w,2.41,d,basalt,stone);
-  box(x,-.087,z,w,.174,d,0xeaf6ff,tile);
-  for(const s of sides){
-   for(const inset of [.151,.274]){
-    box(x,.005,z+s*(d*.5-inset),w-inset*2,.011,.036,gilt,brasswork);
-    box(x+s*(w*.5-inset),.005,z,.036,.011,d-inset*2,gilt,brasswork)
-   }
+  // Bedrock remains flat along the walking path, with fractured shelves
+  // sloping away into the water beyond its edge.
+  box(x,-.647,z,w,1.294,d,0x425274,shore);
+  const space=small?1.62:1.08;
+  function rim(x,z,a){
+   const r=vary(.85,1.52),h=vary(.39,1.03);
+   orb(x,-h-.035,z,r,h,r*.651,0x455477,shore,0,a+vary(-.34,.34));
+   if(vary(0,1)<.38)return;
+   orb(x+vary(-.22,.24),-.216,z+vary(-.27,.27),r*.47,.209,r*.352,0x506481,shore,0,vary(0,TAU))
   }
-  const space=small?1.81:1.2;
-  for(const s of sides)for(let k=-w/2;k<=w/2;k+=space)shelf(x+k,-.12,z+s*d/2,.75);
-  for(const s of sides)for(let k=-d/2;k<=d/2;k+=space)shelf(x+s*w/2,-.12,z+k,.75);
+  for(const s of sides){
+   for(let k=-w/2;k<=w/2;k+=space)rim(x+k,z+s*d/2,0);
+   for(let k=-d/2;k<=d/2;k+=space)rim(x+s*w/2,z+k,PI/2)
+  }
+ }
+ const postWood=0x624335,hemp=0xb7956c;
+ function lantern(u,y,v){
+  at(u,y,v,vary(-.72,.72),()=>{
+   const metal=0x573e36;
+   disk(0,.028,0,.154,.071,metal,base,6);
+   cyl(0,.197,0,.103,.125,.259,0xffdaa0,unlit,6);
+   cyl(0,.361,0,.055,.163,.084,metal,base,6);
+   disk(0,.412,0,.036,.028,metal,base,6);
+   spokes(3,()=>beam(0,.041,.127,0,.329,.117,.014,metal,base,4,.012,true));
+   glimmer(0,.22,0,1.83,0xffbc6f,.61);
+   glimmer(0,.24,0,.719,0xffd397,.48)
+  });
+  pool(u,.013,v,2.32,0x8e4925)
+ }
+ // Each plank gets a slightly different bevel, width, knot and nail heads.
+ // Independent strips leave thin gaps with the darker bearers visible below.
+ function plank(w,d,z){
+  const x=vary(-.058,.054),height=vary(-.004,.009);
+  const l=-w*.5+vary(-.113,.014),r=w*.5+vary(-.024,.119);
+  const y1=height+vary(-.011,.009),y2=height+vary(-.011,.007);
+  const a=vary(.011,.039),b1=vary(.012,.041);
+  const p=[[l+a,d/2],[r-b1,d/2],[r,d*.29],[r,-d*.27],[r-.062,-d/2],[l+.053,-d/2],[l,-d*.38],[l,d*.29]];
+  const pos=[],uv=[],indices=[],j=Math.floor(vary(0,8)),sign=vary(0,1)>.5?1:-1;
+  for(let k=0;k<3;k++)for(let i=0;i<8;i++){
+   const [u,v]=p[i],h=u<0?y1:y2;
+   pos.push(u*(k?1:.996),k===2?-.188:k===1?h-.021:h,v*(k?1:.932));
+   uv.push(.5+sign*.977*u/(r-l),(j+.5-.96*v/d)*.125)
+  }
+  for(let k=1;k<7;k++)indices.push(0,k,k+1);
+  for(let i=0;i<16;i++){
+   const next=8*Math.floor(i/8)+(i+1)%8;
+   indices.push(i,i+8,next,next,i+8,next+8)
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  for(let i=0;i<8;i++)geo.attributes.normal.setXYZ(i,(y1-y2)/w,1,.031*sin(5.72*z));
+  const c=[0xd5bdb4,0xffe7d4,0xfff5ef,0xe9d9cd,0xdbdce5][Math.floor(vary(0,5))];
+  b.emit(geo,matrix(x,0,z,1,1,1,0,vary(-.0019,.0019),0),c,wood);geo.dispose();
+  for(const s of sides){
+   const u=s*(w*.5-vary(.379,.485)),v=z+vary(-.073,.075);
+   const y=(y1+y2)*.5+(y2-y1)*u/w;
+   disk(u,y+.002,v,.029,.009,0x807574,base,6);
+   if(!small)shadow(u,y-.006,v,.158)
+  }
+ }
+ function post(u,z,h,light,green){
+  const r=vary(.135,.164);
+  at(u,0,z,vary(-.39,.39),()=>{
+   cyl(0,h*.5-.58,0,r*.932,r*1.154,h+1.16,postWood,base,7);
+   disk(0,h+.003,0,r*.909,.008,0x9a785c,base,7);
+   for(let j=0;j<3;j++)cyl(0,h-.11-.037*j,0,r*.974,r*.98,.034,j%2?0x896847:hemp,base,8,0,0,.088-j*.067);
+   if(!small){
+    for(let j=0;j<5;j++)at(0,0,0,j*TAU/7+PI/7,()=>{
+     const a=vary(.045,.51);
+     beam(.004,a,r*.895,.003,h-.179,r*.848,.008,0x583b31,base,4,.004,true)
+    });
+    beam(.034,h-.17,.128,-.043,h-.363,.184,.019,hemp,base,5,.025)
+   }
+  });
+  shadow(u,.014,z,.85);
+  if(light)lantern(u,h,z);
+  if(green)sprig(u*.946,.005,z+.077,vary(.481,.85))
  }
  function runway(w,d){
-  const count=Math.round(d/.48);
-  b.emit(unitPlane,matrix(0,.005,0,w-.105,d,1,-PI/2,0,0),0xffffff,wood,1,count/6);
-  for(let j=0;j<count;j++){
-   const q=-d/2+d*(j+.5)/count;
-   box(0,-.11,q,w+rand(-.08,.12),.224,d/count-.022,pick([0x604762,0x493650,0x674658,0x513e5a]));
-   for(const s of sides)disk(s*(w/2-.43),.016,q,.04,.018,gilt,brasswork,6);
+  const n=Math.round(d/.49),posts=Math.ceil(d/3.05);
+  box(0,-.335,0,w-.128,.183,d,0x221b29);
+  for(let i=0;i<n;i++){
+   const z=-d*.5+d*(i+.5)/n;
+   plank(w,d/n-vary(.014,.026),z)
   }
-  const countPosts=Math.ceil(d/3.05);
   for(const s of sides){
-   const u=s*(w/2-.21);
-   box(u,-.32,0,.34,.46,d+.21,basalt);
-   for(let j=0;j<=countPosts;j++){
-    const v=-d/2+d*j/countPosts;
-    lantern(u,v);
-    if(j<countPosts){
-     const step=d/countPosts;
-     for(const [h,sag,r,col] of [[.943,.241,.046,copper],[.795,.393,.015,lemon]]){
-      curve([[u,h,v],[u,h-sag,v+step/2],[u,h,v+step]],r,col,brasswork,10,5)
-     }
-     for(let k=small?2:1;k<8;k+=small?2:1){
-      const f=k/8,h=.796-.393*sin(f*PI);
-      orb(u,h,v+step*f,.032,k===4?.121:.037,.032,k%2?gilt:foam,k%2?brasswork:unlit)
+   const u=s*(w/2-.161);
+   box(u,-.301,0,.267,.35,d+.18,0x312236);
+   let lastU,lastV,lastH;
+   for(let i=0;i<=posts;i++){
+    const x=u+vary(-.048,.048),v=-d*.5+d*i/posts,h=vary(.887,1.058);
+    const light=posts===4?i%2===0:i===1+(s>0?1:0);
+    post(x,v,h,light,(i===0&&s<0)||(i===3&&s>0));
+    if(i){
+     const mid=[(x+lastU)*.5+vary(-.061,.059),(h+lastH)*.5-vary(.351,.466),(v+lastV)*.5];
+     const path=[[lastU,lastH-.138,lastV],mid,[x,h-.138,v]];
+     curve(path,.043,hemp,base,15,6);
+     if(!small){
+      const pts=[],center=new T.CatmullRomCurve3(path.map(p=>V(...p)));
+      for(let k=0;k<=54;k++){
+       const t=k/54,phase=t*TAU*9,p=center.getPoint(t);
+       pts.push([p.x+.039*cos(phase),p.y+.039*sin(phase),p.z])
+      }
+      curve(pts,.008,0x927151,base,61,3)
      }
     }
+    lastU=x;lastV=v;lastH=h
    }
   }
  }
- // The lyre, tuning lens and luminous caps grow out of a common
- // eight-petalled bronze base. Inlay and trim share the bridge materials.
+ // The inlaid cut has a pale crown and a dark inset lip. Only the harp's
+ // crystal receives the moving flash. The side stones stay unlit.
+ const inlay=new T.ShaderMaterial({
+  uniforms,vertexColors:true,
+  vertexShader:`
+   uniform float chord,spectrum;varying vec3 c;
+   void main(){
+    float key=.81+dot(vec3(-.46,.64,.18),normal)*.48;
+    float flash=(1.-smoothstep(1.,6.4,chord))*(1.-step(2.,abs(position.x)));
+    vec3 light=mix(vec3(.07,.81,.98),vec3(.92,.14,.44),spectrum);
+    c=color*key+flash*(.38+light*1.41);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 c;void main(){
+    gl_FragColor=vec4(c,1.);
+    #include <colorspace_fragment>
+   }`
+ });
  function plinth(x,z,gem){
-  at(x,0,z,0,()=>{
-   shadow(0,.01,0,3.39);
-   for(const [y,r,h,c] of [[.11,.91,.22,navy],[.055,.927,.045,copper],[.207,.909,.043,gilt],[.293,.809,.129,lagoon],[.345,.829,.029,lemon],[.434,.667,.084,gilt],[1.09,.439,.076,gilt],[1.34,.721,.097,copper],[1.405,.728,.054,lemon],[1.443,.609,.031,navy]]){
-    disk(0,y,0,r,h,c,c===navy||c===lagoon?base:brasswork,8)
-   }
-   cyl(0,.782,0,.412,.681,.68,navy,base,8);
-   cyl(0,1.219,0,.71,.423,.212,lagoon,base,8);
-   spokes(8,()=>{
-    beam(0,.437,.667,0,1.111,.407,.032,gilt,brasswork,4,.022,true);
-    at(0,0,0,PI/8,()=>{
-     const petal=[[-.027,0],[.138,.21],[.124,.36],[0,.598],[-.124,.36],[-.138,.21]];
-     at(0,.454,.65,0,()=>{
-      face(petal,0,gilt,brasswork);
-      face([[0,.099],[.101,.23],[.09,.349],[0,.545],[-.09,.349],[-.101,.23]],.008,lagoon,brasswork);
-      orb(0,.296,.014,.046,.104,.046,gem,unlit)
-     },1,-.367);
-     beam(0,1.104,.396,0,1.301,.684,.027,gilt,brasswork,5,.011,true)
+  const a=x>0?-1.32:x<0?2.297:0;
+  at(x,0,z,a,()=>{
+   shadow(0,.01,0,3.416);
+   // Individual rings of weathered basalt. Keep the upper face flat
+   // where the instrument rests, with an inset for its faceted crystal.
+   const edge=[[-.62,.64],[.41,.64],[.766,.31],[.731,-.38],[.451,-.674],[-.28,-.711],[-.734,-.436],[-.817,.185]];
+   const pts=[],idx=[];
+   for(const [j,[y,r,dx]] of [[-.134,1.26,-.024],[.474,1.146,.025],[.694,1.035,.068],[1.257,.958,.021],[1.44,.809,-.069]].entries()){
+    edge.forEach(([u,v],i)=>{
+     let px=u*r+dx+vary(-.076,.079),py=y+(j===4?0:vary(-.042,.052)),pz=v*r+vary(-.081,.081);
+     if(i<2&&j===3){py=1.317;pz=.61}
+     if(i<2&&j===2){py=.702;pz=.61}
+     pts.push(px,py,pz);
+     if(j){
+      const p=(j-1)*8+i,q=(j-1)*8+(i+1)%8;
+      if((i+j)%2)idx.push(p,q,p+8,q,q+8,p+8);
+      else idx.push(p,q,q+8,p,q+8,p+8)
+     }
     })
-   });
-   ring(0,1.468,0,.501,.016,gem,unlit,PI/2,0,0,24);
-   disk(0,1.46,0,.44,.013,gem,unlit,16);
-   glimmer(0,1.55,0,2.06,gem,.35)
+   }
+   for(let j=1;j<7;j++)idx.push(32,32+j,33+j);
+   const raw=new T.BufferGeometry();
+   raw.setAttribute('position',new T.Float32BufferAttribute(pts,3));raw.setIndex(idx);
+   const slab=raw.toNonIndexed();slab.computeVertexNormals();
+   b.emit(slab,matrix(0,0,0,1,1,1,0,0,0),0x69798e,shore);
+   slab.dispose();raw.dispose();
+   for(let i=0;i<11;i++){
+    const q=i*TAU/11+.12,r=vary(.201,.383),h=vary(.134,.294);
+    orb(.903*sin(q),h*.29,.879*cos(q),r,h,r*.79,i%2?0x617389:0x485c78,shore,0,vary(0,TAU))
+   }
+   for(const s of sides){
+    orb(s*.758,.26,.108,.337,s<0?.49:.583,.536,0x536684,shore,0,s*.19);
+    sprig(s*.912,.103,.455,s<0?.84:.49)
+   }
+   const rim=[[-.104,1.084],[-.047,1.245],[.049,1.233],[.111,1.087],[.021,.841],[-.004,.813]];
+   const contour=n=>rim.map(([u,v])=>[u*n,1.077+(v-1.077)*n]);
+   face(contour(1.135),.611,0x2a354b,base,.008);
+   face(contour(1.036),.619,0xbca77e,base,.009);
+   const chip=new T.BufferGeometry(),cut=[];
+   // Triangles run counter-clockwise when seen from the walkway.
+   for(let i=0;i<6;i++){
+    const u=rim[i],v=rim[(i+1)%6];
+    cut.push(...v,.63,...u,.63,.019,1.07,.713)
+   }
+   chip.setAttribute('position',new T.Float32BufferAttribute(cut,3));chip.computeVertexNormals();
+   b.emit(chip,matrix(0,0,0,.88,.899,1,0,0,0).setPosition(0,.106,0),gem,inlay);chip.dispose()
   });
   obstacle(x,z,.89,2.73)
  }
@@ -5430,7 +5559,6 @@ function cave(api){
  batch('汐光棧道',()=>{
   platform(0,.47,14,10.94);platform(0,21,10,6);
   at(0,0,12,0,()=>runway(5.6,12.16));
-  tideArch();
   for(const s of sides){
    platform(s*18.5,0,9.1,10);
    at(s*10.5,0,.5,PI/2,()=>runway(3.8,7.11));
@@ -5439,15 +5567,11 @@ function cave(api){
     pool(s*x,.01,z,h*1.87,0x379cfe);shadow(s*x,.01,z,h)
    }
    for(const [x,z] of [[3.71,4.86],[5.8,3.56],[5.96,-2.13],[3.28,-4.4],[21.58,1.68],[17,-4.12],[15.26,3.71],[3.67,19.64]]){
-    fungi(s*x,.01,z,rand(.47,.89),pick([lilac,crystalBlue,0xffb76d]));
+    const size=rand(.47,.89),color=pick([lilac,crystalBlue,0xffb76d]);
+    fungi(s*x,.01,z,size,x<6&&z<0?(s<0?lilac:0xff9abb):color);
     obstacle(s*x,z,.38,.78)
    }
   }
-  for(const r of [2.75,3.1,3.19])ring(0,.02,0,r,.031,r===3.1?brass:0x7bf3ff,unlit,PI/2);
-  spokes(24,i=>{
-   box(0,.013,2.93,.124,.039,.124,ivory,unlit,PI/4);
-   if(i%3===0)for(const s of sides)beam(0,.024,2.62,.63*s,.024,1.25,.027,gold,unlit,5)
-  });
   plinth(18.54,-.66,0xff92c6);plinth(0,-3.75,foam);plinth(-18.43,2.23,lilac);
   moonLyre();prismLens();
   fungi(18.54,1.46,-.66,.71,0xff95ea)
@@ -5455,10 +5579,6 @@ function cave(api){
  gateway(api,0,22.41,'campus',0xffcb85,PI);
  gateway(api,-18.47,-3.37,'dungeon',0xfa7647,0);
  const {animal,swim}=mantaRay(small);
- const tide=batch('潮汐回音',()=>{
-  for(const r of [3,3.28,3.42])ring(0,0,0,r,.041,crystalBlue,unlit,PI/2,0,0,72);
-  spokes(8,()=>orb(0,0,3.26,.09,.11,.24,gold,unlit))
- },scene,false);
  const jellies=lanternJellies(uniforms,small);
  const aura=glow(0,4,-12,11,crystalBlue,.28);
  mount();
@@ -5481,8 +5601,8 @@ function cave(api){
  }});
  api.tick((t,dt,p)=>{
   uniforms.feet.value.set(p.x,p.z);
-  dial.rotation.z=t*.032+.28*spectrum.value;
   uniforms.chord.value=Math.min(48,uniforms.chord.value+dt*8.2);
+  dial(dt,called,spectrum.value,uniforms.chord.value);
   const ease=1-Math.exp(-dt*1.42);
   spectrum.value+=(tuned-spectrum.value)*ease;
   distance+=((called?1:0)-distance)*(1-Math.exp(-dt*.91));
@@ -5491,9 +5611,7 @@ function cave(api){
   animal.rotation.set(.157+.068*cos(t*.77),.58*cos(orbit)*cruise,-.29*sin(t*.89)*cruise);
   animalLight.position.copy(animal.position);animalLight.position.y-=2.1;
   aura.position.copy(animal.position);swim(t);
-  tide.position.set(animal.position.x,-1.08,animal.position.z);tide.rotation.y=t*.38;
-  const f=1.14+.17*sin(t*1.97);
-  tide.scale.set(f,1,f);
+  wake.set(animal.position.x,animal.position.z);
   lift+=((twinkle?1:0)-lift)*(1-Math.exp(-dt*1.02));
   jellies(t,lift)
  })
@@ -9274,7 +9392,7 @@ function heavens(api,power){
     vec2 uv=vec2(angle,asin(d.y));
     float sunset=exp(-5.6*abs(d.y+.09));
     vec3 col=mix(vec3(.068,.066,.198),vec3(.31,.33,.64),1.-smoothstep(-.2,.8,d.y));
-    col+=vec3(.52,.21,.17)*sunset;
+    col+=vec3(.49,.215,.155)*sunset;
     vec2 st=vec2(d.x*3.+d.y,d.z*3.+d.y);
     float lanes=exp(-4.9*abs(dot(d,normalize(vec3(.42,1.,-.36)))));
     float wisps=fbm(st*1.6+time*.003);
@@ -9282,8 +9400,9 @@ function heavens(api,power){
     col=mix(col,vec3(.085,.098,.28),smoothstep(.49,.69,wisps)*.71);
     float curtain=d.y-.21-.096*sin(angle*5.+time*.14)-.072*cos(angle*11.-time*.27);
     float ripple=noise(vec2(angle*42.+time*.23,d.y*1.8));
-    col+=vec3(.11,.83,.57)*exp(-abs(curtain)*6.1)*(.41+.59*ripple)*(.36+.48*power);
+    col+=vec3(.11,.83,.57)*exp(-abs(curtain)*6.1)*(.41+.59*ripple)*(.55+.33*power);
     col+=vec3(.21,.08,.44)*exp(-abs(curtain-.14)*7.)*ripple;
+    col+=vec3(.048,.29,.28)*exp(-abs(curtain+.043)*28.)*(.35+.65*ripple);
     col+=(points(uv,61.)+.67*points(uv,154.))*smoothstep(-.18,.1,d.y);
     float r=length(d-normalize(vec3(-.72,.28,-1.)));
     col+=vec3(.72,.45,.19)*(.51*exp(-6.*r)+.72*exp(-70.*abs(r-.092)));
@@ -9300,12 +9419,12 @@ function heavens(api,power){
  const spaceMaterial=new T.MeshBasicMaterial({vertexColors:true,fog:false});
  batch('雲海鐘樓',()=>{
   for(let i=0;i<42;i++){
-   const a=TAU*i/42,h=rand(-8,14),r=rand(38,97);
+   const a=TAU*i/42,h=rand(-10,15.4),r=rand(38,97);
    at(r*sin(a),h,r*cos(a),a,()=>{
-    const w=rand(1.26,3.74),n=rand(4,13),c=pick([0x302c51,0x24274f,0x282341]);
+    const w=rand(1.19,3.32),n=rand(5,15.7),c=pick([0x232543,0x192347,0x282143]);
     cyl(0,-30,0,w,w*1.46,60,c,base,9);
     for(const h of [-.1,-1.3,-6,-13])disc(0,h,0,w*1.12,.3,0x766384,base,9);
-    cyl(0,n*.49,0,.016,w*1.26,n,0x25214d,base,9);
+    cyl(0,n*.49,0,.016,w*1.19,n,0x1d1942,base,9);
     orb(0,n+.23,0,.15,.41,.15,0xffc05c,spaceMaterial);
     // Echo the observatory in the turrets beyond the glass.
     if(!portable||i%2===0){
@@ -9341,6 +9460,10 @@ function heavens(api,power){
   veil.position.y=high+.73+.35*sin(t*.71);veil.rotation.y=t*.29;
  })
 }
+// Widen the three bays behind the dials, moving the stair braces with them.
+function ribOffset(j){
+ return j<=0||j>=23?0:j%6===5?-PI/48:j%6===0?PI/48:0
+}
 function dome(){
  const pane=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.095,depthWrite:false,side:T.DoubleSide});
  pane.forceSinglePass=true;
@@ -9349,39 +9472,70 @@ function dome(){
   b.emit(glass,matrix(0,24,0,25.1,20.2,25.1,0,0,0),0x6193e4,pane);
   const tube=new T.CylinderGeometry(25,25,62,72,1,true);
   b.emit(tube,matrix(0,-7,0,1,1,1,0,0,0),0x84aefa,pane);
-  for(const [y,r,w,c] of [[-1.3,24.8,.24,ink],[6.1,24.8,.18,brass],[13.3,24.8,.18,brass],[20,24.8,.23,ink],[20.25,24.7,.061,brass],[23.52,24.82,.36,peacock],[24,24.74,.14,brass],[24.47,24.84,.21,copper]])
-   hoop(0,y,0,r,w,c,base,96);
+  // Leave a taller bay in the ribs behind each dial. The glass itself
+  // continues across the opening so the aurora can fill the entire arch.
+  const half=PI/16,offset=PI/24;
+  function lintel(y,r,w,c,bay){
+   if(!bay){hoop(0,y,0,r,w,c,base,96);return}
+   const arc=TAU-2*half;
+   const geo=new T.TorusGeometry(r,w,6,90,arc);
+   at(0,0,0,bay*turn-offset-half-turn,()=>{
+    b.emit(geo,matrix(0,y,0,1,1,1,turn,0,0),c,base)
+   });
+   geo.dispose()
+  }
+  for(const row of [[-1.3,24.8,.24,ink],[6.1,24.8,.18,brass],[13.3,24.8,.18,brass,1],[20,24.8,.23,ink,2],[20.25,24.7,.061,brass,2],[23.52,24.82,.36,peacock,3],[24,24.74,.14,brass,3],[24.47,24.84,.21,copper,3]])
+   lintel(...row);
+  // Spring each pair of arches from the collars of the regular hoops.
+  for(const [bay,sill,crown] of [[1,13.3,19.93],[2,20,23.63],[3,24,33.23]]){
+   const a=bay*turn-offset;
+   const point=(s,t)=>{
+    const y=sill+(crown-sill)*sin(t*1.29)/sin(1.29);
+    const r=y<=24?24.7:24.87*Math.sqrt(1-((y-24)/20.1)**2);
+    return polar(a+s*half*(1-t*t),y,r)
+   };
+   for(const s of sides)for(let j=0;j<10;j++)
+    beam(...point(s,j/10),...point(s,(j+1)/10),.105,brass,base,6,.105,true);
+   const [x,y,z]=point(1,1);
+   orb(x,y,z,.211,.32,.211,amber,unlit)
+  }
   each(24,j=>{
-   const color=j%3===0?brass:ink;
-   disc(0,-5,24.7,j%3===0?.285:.16,59,color,base,8);
-   if(j%3===0)for(const s of sides)disc(.23*s,-5,24.59,.066,59,brass,base,6);
-   for(const y of [-1.2,6.1,13.3,20,23.7]){
-    disc(0,y,24.7,.46,.38,peacock,base,8);
-    disc(0,y+.22,24.7,.48,.11,brass,base,8);
-    box(0,y,24.27,.46,.46,.17,brass,base,0,0,PI/4);
-    box(0,y,24.14,.28,.28,.08,0xffd68a,unlit,0,0,PI/4);
-   }
-   const xyz=t=>[0,24+20.1*sin(t),24.9*cos(t)];
-   for(let i=0;i<14;i++){
-    const a=i*PI/30,v=(i+1)*PI/30;
-    const gauge=j%3===0?.206:.107;
-    beam(...xyz(a),...xyz(v),gauge,color,base,portable?5:7,gauge,true);
-    if(j%3===0){
-     for(const s of sides)beam(s*.29,xyz(a)[1],xyz(a)[2],s*.29,xyz(v)[1],xyz(v)[2],.053,ink,base,5,.053,true)
+   const left=ribOffset(j),right=ribOffset(j+1);
+   const major=!left&&j%3===0;
+   const color=major?brass:ink;
+   at(0,0,0,left,()=>{
+    disc(0,-5,24.7,major?.285:.16,59,color,base,8);
+    if(major)for(const s of sides)disc(.23*s,-5,24.59,.066,59,brass,base,6);
+    for(const y of [-1.2,6.1,13.3,20,23.7]){
+     disc(0,y,24.7,.46,.38,peacock,base,8);
+     disc(0,y+.22,24.7,.48,.11,brass,base,8);
+     box(0,y,24.27,.46,.46,.17,brass,base,0,0,PI/4);
+     box(0,y,24.14,.28,.28,.08,0xffd68a,unlit,0,0,PI/4);
     }
-   }
-   at(0,0,0,PI/24,()=>{
+    const xyz=t=>[0,24+20.1*sin(t),24.9*cos(t)];
+    for(let i=0;i<14;i++){
+     const a=i*PI/30,v=(i+1)*PI/30;
+     const gauge=major?.206:.107;
+     beam(...xyz(a),...xyz(v),gauge,color,base,portable?5:7,gauge,true);
+     if(major){
+      for(const s of sides)beam(s*.29,xyz(a)[1],xyz(a)[2],s*.29,xyz(v)[1],xyz(v)[2],.053,ink,base,5,.053,true)
+     }
+    }
+   });
+   if(j===11||j===17)return;
+   at(0,0,0,offset+(left+right)/2,()=>{
+    const width=1+(right-left)/(2*offset);
     for(const s of sides){
-     beam(s*3.26,19.9,24.43,s*2.31,21.56,24.43,.087,brass);
-     beam(s*2.31,21.56,24.43,0,23.48,24.51,.087,brass);
-     beam(s*3.26,19.9,24.43,s*.04,21.42,24.43,.042,peacock);
+     beam(s*3.26*width,19.9,24.43,s*2.31*width,21.56,24.43,.087,brass);
+     beam(s*2.31*width,21.56,24.43,0,23.48,24.51,.087,brass);
+     beam(s*3.26*width,19.9,24.43,s*.04,21.42,24.43,.042,peacock);
     }
     ring(0,22,24.43,.84,.069,0xca8f4e,base,0,0,0,16);
     glint(0,22,24.34,.52);
    })
   });
   for(const angle of [12,28,42,53,66,75,84]){
-   const a=angle*deg;hoop(0,24+19.96*sin(a),0,24.76*cos(a),.114,brass,base,96)
+   const a=angle*deg;lintel(24+19.96*sin(a),24.76*cos(a),.114,brass,angle===12?3:0)
   }
   disc(0,44,0,3,.37,peacock,base,32);
   hoop(0,43.8,0,2.87,.14,brass);hoop(0,43.71,0,2.36,.034,warm,unlit);
@@ -9402,7 +9556,7 @@ function dome(){
    })
   });
   glow(0,42.36,0,10,amber,.7)
- },scene,false)
+ },scene,false).rotation.y=PI/24
 }
 
 
@@ -9461,9 +9615,9 @@ function deck(){
    const y=level(a),top=level(v),h=(top+y)/2;
    const climb=top-y>.01;
    wedge(m,step,13.94,22.1,h-.84,h-.14,ink);
-   wedge(m,step*.995,14,22,h-.18,h-.01,i%2?0x535269:0x645a70);
-   wedge(m,step*.985,15.87,20.1,h-.046,h+.005,i%2?0x314466:0x384966);
-   for(const r of [15.49,15.78,20.18,20.46])wedge(m,step,r-.041,r+.041,h-.043,h+.016,brass);
+   wedge(m,step*.995,14,22,h-.18,h-.01,i%2?0x34415b:0x394562);
+   wedge(m,step*.985,15.87,20.1,h-.046,h+.005,i%2?0x1b2e4c:0x203451);
+   for(const r of [15.72,20.24])wedge(m,step,r-.029,r+.029,h-.043,h+.016,0xd5a062);
    for(const r of [14.1,21.96]){
     segment(a,v,y-.62,top-.62,r,.092,brass);
     if(r<16&&window(m))continue;
@@ -9472,9 +9626,8 @@ function deck(){
    }
    if(climb){
     at(0,h,0,a,()=>{
-     box(0,-.01,18,.044,.051,8.05,brass);
-     if(i%5===0)for(const s of sides)for(const gap of [0,.17])
-       box(gap,.038,18+s*.19,.047,.02,.456,0xffdb8c,unlit,-s*.74)
+     box(0,.006,18,.025,.021,8.05,0xbb8b5b);
+     if(i%10===0)for(const r of [15.32,20.68])box(.135,.021,r,.153,.024,.153,0xe9ce8e,unlit,PI/4)
     })
    }else if(i%4===0){
     at(0,h,0,a,()=>{
@@ -9496,18 +9649,19 @@ function deck(){
       for(const s of sides){
        const ends=[[.5,.387],[.5+s*.186,.61],[.5+s*.426,.976]];
        strip(ends.map(([u,v])=>[ribbon(u,v),ribbon(u,v+.047)]),0xeab460,unlit,false);
-       if(!portable)strip([[ribbon(.5,.913),ribbon(.5,.831)],[ribbon(.5+s*.264,.297),ribbon(.5+s*.22,.297)]],0xb67550,unlit,false)
       }
-      if(i%10===0)at(...ribbon(.5,.635),a+step*2.5,()=>glint(0,0,0,.174,lamp?mist:warm))
+      if(i%20===0)at(...ribbon(.5,.635),a+step*2.5,()=>glint(0,0,0,.174,lamp?mist:warm))
      }
      if(lamp)obstacle(r*sin(a),r*cos(a),.28,y+2.2,y+.93)
     }
    }
    if(i%10===0){
     at(0,h,0,a,()=>{
-     beam(0,-.49,14.11,0,-.49,24.73,.242,brass);
-     beam(0,-.6,14.71,0,-5.37,24.63,.26,peacock);
-     beam(0,-.7,17,0,-5.4,24.63,.102,brass);
+     // The dome's mullions sit half a bay to either side of each dial.
+     const post=polar(PI/24+ribOffset(i/10),0,24.7);
+     beam(0,-.49,14.11,post[0],-.49,post[2],.242,brass);
+     beam(0,-.6,14.71,post[0],-5.37,post[2],.26,peacock);
+     beam(0,-.7,17,post[0],-5.4,post[2],.102,brass);
      ring(0,-1.39,14.02,.64,.084,copper,base,0,0,0,18);
      glint(0,-1.37,13.99,.39)
     })
@@ -9734,7 +9888,128 @@ function returnGate(api){
  api.tick(t=>gate.rotation.z=t*.18);
  obstacle(x,z,1.42,4.22);api.portal(x,z,'campus',3.61)
 }
-function dials(api,remaining){
+
+// The three paintings stay intact on the shared atlas. Only the live
+// apparition samples them. A radial dissolve takes the stone edge off the
+// image and holds the bird, sun and crown for the last beat of the flight.
+function apparition(api,k,name,x,y,z,yaw,sheet,solved){
+ const c=dialColors[k],root=new T.Group();
+ root.position.set(x,y,z);root.rotation.y=yaw;root.name=name+'星影';scene.add(root);
+ const phase={value:0};
+ const image=new T.Mesh(new T.PlaneGeometry(9.8,9.8),new T.ShaderMaterial({
+  uniforms:{sheet:{value:sheet},phase,cell:{value:k},tint:{value:new T.Color(c)}},
+  depthWrite:false,transparent:true,
+  vertexShader:`varying vec2 q;
+   void main(){
+    q=(uv-.5)*2.8;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 q;
+   uniform float phase,cell;
+   uniform sampler2D sheet;
+   uniform vec3 tint;
+   float flare(vec2 d){
+    float s=min(abs(d.x),abs(d.y));
+    return exp(-32.*length(d))+exp(-220.*s-12.*length(d));
+   }
+   void main(){
+    vec2 v=q-vec2(0.,.155);
+    float a=abs(atan(v.x,-v.y)),r=length(v);
+    float crest=smoothstep(.51,1.96,phase)*3.23;
+    float travel=1.-smoothstep(crest-.22,crest+.03,a);
+    float open=smoothstep(.46,1.02,phase)*(1.-smoothstep(4.72,6.03,phase));
+    float spread=smoothstep(4.39,6.03,phase);
+    float rail=.856+.16*spread;
+    float line=abs(r-rail);
+    float arc=travel*(.69*exp(-line*243.)+.27*exp(-line*38.)
+     +.32*exp(-abs(line-.046)*312.))*(1.-smoothstep(2.08,3.45,phase)*.76);
+    float comet=flare(vec2(abs(v.x),v.y)-vec2(sin(crest),-cos(crest))*rail)
+     *(1.-smoothstep(1.94,2.43,phase));
+    float dots=pow(.5+.5*cos(18.*a),117.)*exp(-abs(line-.077)*221.)*travel;
+    vec2 bird=q-vec2(0.,.337);
+    float core=1.-smoothstep(.372,.619,length(bird));
+    vec2 p=q/(1.+.149*spread*(1.-core));
+    vec4 pane=texture2D(sheet,vec2((cell+.5+.492*clamp(p.x,-1.,1.))*.25,(.5+.492*clamp(p.y,-1.,1.))*.5));
+    float rise=smoothstep(.94,2.04,phase);
+    float mist=sin(p.x*12.+p.y*5.+phase*2.7)*.033+sin(p.x*25.-phase*1.7)*.016;
+    float fade=smoothstep(-.63,.068,p.y+mist)*(1.-smoothstep(.889,1.,abs(p.x)))*(1.-smoothstep(.958,.993,p.y));
+    float shell=1.-smoothstep(4.22,5.29,phase);
+    float reveal=1.-smoothstep(1.41*rise-.19,1.41*rise+.12,length(bird)+mist);
+    float cover=pane.a*fade*reveal*rise*mix(.64*shell,.995,core);
+    float gleam=exp(-abs(length(bird)-rise*1.37)*41.)*rise*(1.-smoothstep(.61,.93,rise));
+    float light=open*(arc+comet*1.6+.84*dots+.31*gleam+.118*exp(-2.94*r*r));
+    float alpha=max(cover*open,min(1.,light));
+    if(alpha<.003)discard;
+    vec3 color=pane.rgb*cover*open+(mix(tint,vec3(1.,.86,.49),.43)+comet)*light;
+    gl_FragColor=vec4(color/max(.001,alpha),alpha);
+    #include <colorspace_fragment>
+   }`
+ }));
+ image.name='星鶴投影-'+name;image.renderOrder=3;root.add(image);
+ const wash=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide});
+ wash.forceSinglePass=true;
+ const wings=batch(name+'光翼',()=>{
+  for(const s of sides)at(1.51*s,.025,-.074,0,()=>{
+   pinion(s,1.48,c,true);glint(.94*s,.375,.044,.115,pearl)
+  })
+ },root,false);
+ wings.children[0].material=wash;wings.renderOrder=4;
+ // The small residual asterism is deliberately independent of the painting.
+ const nodes=[
+  [[-2.13,.76],[-.77,.43],[-.2,.04],[.84,.32],[1.91,.93]],
+  [[-2.21,.74],[-1.27,.56],[0,-.04],[1.16,.46],[2.23,.66]],
+  [[-1.63,-.17],[-.53,.01],[.13,.9],[.78,1.17],[1.51,.87]]
+ ][k];
+ const memory=batch(name+'餘星',()=>{
+  for(const [j,[u,v]] of nodes.entries()){
+   glint(u,v,0,j===2?.147:.096,c);
+   if(j)beam(...nodes[j-1],0,u,v,0,.008,c,unlit,3,.008,true)
+  }
+ },root,false);
+ const trace=wash.clone();trace.opacity=.23;memory.children[0].material=trace;memory.position.set(0,3.42,-2.17);
+ const n=portable?58:112,geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3);
+ geo.setAttribute('position',pos.setUsage(T.DynamicDrawUsage));
+ const motes=new T.Points(geo,new T.PointsMaterial({color:c,size:.39,map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+ motes.name=name+'流光';motes.renderOrder=5;motes.frustumCulled=false;root.add(motes);
+ const ease=(v,a,b)=>{const f=clamp((v-a)/(b-a),0,1);return f*f*(3-2*f)};
+ function rest(){
+  image.visible=wings.visible=motes.visible=false;
+  memory.visible=solved();phase.value=0
+ }
+ rest();
+ let last=0;
+ api.tick((t,dt,player)=>{
+  if(!image.visible)return;
+  const age=phase.value+=dt,now=clockUniform.value;
+  // The world clock keeps advancing in other districts. A discontinuity,
+  // or returning to the distant entrance, cancels an unfinished replay.
+  if(age>=6.05||Math.hypot(player.x-x,player.z-z)>11||Math.abs(now-last)>dt+.18){rest();return}
+  last=now;
+  const rise=ease(age,.22,1.26),drift=ease(age,4.29,6.03),spread=ease(age,.35,1.18);
+  image.position.set(0,.48+1.79*rise+.08*sin(age*1.92)+drift*.415,-2.17);
+  wash.opacity=spread*(1-ease(age,4.34,5.36));
+  wings.scale.set(.574+.426*spread,.02+.98*spread,1);
+  wings.position.y=spread*.065*sin(age*3.2);
+  motes.material.opacity=(1-ease(age,4.95,6.05))*(1-.39*ease(age,1.2,2.32)+.32*drift);
+  for(let j=0;j<n;j++){
+   const s=j%2?1:-1,f=(j+.5)/n;
+   const fly=clamp(age*1.47-f*.79,0,1);
+   const a=f*TAU*2.4+age*.47,burst=ease(age,4.27+f*.65,6.12);
+   const r=(1.32+2.15*f)*fly*fly+1.45*burst;
+   pos.setXYZ(j,s*(1.04*sin(fly*TAU)*sin(PI*fly)+r*cos(a)),
+    fly*(2.8+r*.737*sin(a))+burst*(.56+2.51*f),.357-2.27*fly+.33*sin(a*4.1))
+  }
+  pos.needsUpdate=true
+ });
+ return ()=>{
+  last=clockUniform.value;phase.value=0;
+  memory.visible=false;image.visible=wings.visible=motes.visible=true;
+  wash.opacity=motes.material.opacity=0
+ }
+}
+
+function dials(api,remaining,sheet){
  const names=['鶴尾','鶴翼','鶴首'],tints=dialColors;
  const count=()=>remaining.filter(n=>!n).length;
  for(let k=0;k<3;k++){
@@ -9795,28 +10070,19 @@ function dials(api,remaining){
   const seal=batch(name+'星環',()=>{
    ring(0,0,.138,1.157,.029,mist,unlit);
    for(let j=0;j<6;j++)at(0,0,.211,0,()=>glint(0,1.184,0,.136,c),1,0,j*PI/3);
-   for(const s of sides){
-    at(1.501*s,0,-.045,0,()=>pinion(s,1.368,c,true));
-    // The cut glass goes from warm lead to cool luminous enamel.
-    for(let j=1;j<lancet.length;j++){
-     const [x,y]=lancet[j-1],[u,v]=lancet[j];
-     beam(x*s,y-2.69,-2.603,u*s,v-2.69,-2.603,.036,mist,unlit,4,.036,true);
-     if(j!==7)glint(u*s,v-2.69,-2.522,.231,c)
-    }
-    for(let j=0;j<5;j++)glint(s*(2.04+j*.419),1.38-j*.433,-2.58,.175+j*.036,warm)
-   }
   },scene,false);
   seal.position.set(x,y,z);seal.rotation.y=a+PI;
   const solved=()=>remaining[k]===0;
+  const project=apparition(api,k,name,x,y,z,a+PI,sheet,solved);
   const hint=()=>count()===3?'三處星儀都已對準。穿過最高處的玻璃橋，在星盤前召喚星鶴。':'沿旋梯尋找另外的星儀，讓三根指針都指向金星。';
   api.action({x,z,y:y+1.53,r:4.17,done:solved,
-   label:()=>solved()?name+'星儀　·　已校準':'觸碰'+name+'星儀　·　把指針轉向金星',
+   label:()=>solved()?name+'星儀　·　已校準　·　重播星鶴':'觸碰'+name+'星儀　·　把指針轉向金星',
    run(){
-    if(solved()){api.say(hint());return}
+    if(solved()){project();api.say(hint(),1930);return}
     remaining[k]--;api.set('dials',remaining.slice());
     if(solved()){
-     api.burst(x-.59*sin(a),y,z-.59*cos(a),c);
-     api.say(name+'亮了！　'+count()+' / 3　'+hint(),5400)
+     project();api.burst(x-.59*sin(a),y,z-.59*cos(a),c);
+     api.say(name+'亮了！　'+count()+' / 3　'+hint(),2260)
     }else api.say('指針逆時針前進了一格。再轉 '+remaining[k]+' 格就能點亮'+name+'。',3100)
    }
   });
@@ -10075,7 +10341,6 @@ function summit(api,remaining,power){
 // small instrument, compass and projection. Beneath them are three lancets
 // in the colours of the crane's train, wings and crown, and a silk stair runner.
 const dialColors=[0xf7a7ff,0x71edea,0x9bbcff];
-const lancet=[[0,7.85],[1.32,6.55],[2.08,6.29],[2.34,5.47],[3.29,5.98],[3.65,4.46],[4.5,4.62],[4.5,-.94]];
 let portable=false;
 function workshop(){
  const unit=portable?256:512;
@@ -10257,23 +10522,12 @@ function workshop(){
   });
   tile(7,()=>{
    const silk=ctx.createLinearGradient(-255,0,255,0);
-   for(const [v,c] of [[0,sky],[.05,'#20576b'],[.18,'#2c3363'],[.5,'#181f43'],[.82,'#2c3363'],[.95,'#20576b'],[1,sky]])silk.addColorStop(v,c);
+   for(const [v,c] of [[0,'#14233e'],[.075,'#233655'],[.36,'#29466a'],[.5,'#2b486e'],[.64,'#29466a'],[.925,'#233655'],[1,'#14233e']])silk.addColorStop(v,c);
    ctx.fillStyle=silk;ctx.fillRect(-256,-256,512,512);
-   field(94,248);
    for(const s of sides){
-    ctx.save();ctx.scale(s,1);
-    for(const x of [165,202,233,247])path([[x,-255],[x,255]],null,x===202?bronze:gold,x===247?4:2);
-    for(let j=-3;j<=3;j++){
-     const y=j*86;
-     path([[201,y-29],[225,y],[201,y+29],[177,y]],'#114061',gold,2);star(201,y,18);
-     path([[30,y+24],[134,y-20],[157,y-53],[145,y-10]],'#486588',bronze,1.4);
-     path([[84,y+13],[133,y-11],[141,y-27]],gold)
-    }
-    ctx.restore()
+    for(const x of [231,242])path([[s*x,-255],[s*x,255]],null,x===231?'#997452':gold,x===231?1:2.2);
+    path([[s*237,-15],[s*245,0],[s*237,15],[s*229,0]],gold);
    }
-   circle(0,0,73,sky,bronze,4);circle(0,0,64,null,gold,2);
-   rotate(8,j=>path([[0,j%2?-39:-58],[9,0],[-9,0]],j%2?aqua:gold));
-   circle(0,0,11,sky,gold,3)
   });
  });
  const inked=new T.MeshBasicMaterial({map:sheet,side:T.DoubleSide,alphaTest:.4,vertexColors:true});
@@ -10340,41 +10594,7 @@ function pinion(dir,length,c,lit=false){
   strip([[root,inner],[bend,tip]],lit?c:j%2?0x38aaac:0x266487,unlit,false)
  }
 }
-// One open-spoked casting drives all six meshed pairs. Equal pitch means
-// opposite rotation and a half-tooth offset at the line of contact.
-function pinionTrain(api,remaining,mounts){
- const teeth=portable?8:12;
- const casting=batch('校儀齒輪鑄模',()=>{
-  const teethEdge=[],outer=[],inner=[];
-  for(let i=0;i<teeth;i++){
-   for(const [f,r] of [[0,.793],[.168,1],[.51,1],[.664,.793]]){
-    const a=(i+f)*TAU/teeth,x=cos(a),y=sin(a),point=[r*x,r*y,.036];
-    teethEdge.push([point,[r*x,r*y,-.049]]);
-    outer.push([point,[.714*x,.714*y,.036]]);
-    inner.push([[.714*x,.714*y,.036],[.653*x,.653*y,.033]])
-   }
-  }
-  strip(teethEdge,0x7e483a,unlit);strip(outer,0xf5b35d,unlit);strip(inner,0xffe7a1,unlit);
-  for(let i=0;i<3;i++)box(0,0,0,1.41,.108,.062,i===0?warm:brass,unlit,0,0,i*PI/3)
- },new T.Group(),false).children[0];
- const gears=new T.InstancedMesh(casting.geometry,unlit,mounts.length);
- gears.name='星針聯動齒輪';gears.instanceMatrix.setUsage(T.DynamicDrawUsage);
- const spin=new T.Matrix4(),world=new T.Matrix4(),angle=remaining.map(v=>-v*PI/3);
- function update(t,dt){
-  for(let i=0;i<3;i++)angle[i]+=(-remaining[i]*PI/3-angle[i])*(1-Math.exp(-12*dt));
-  for(let i=0;i<mounts.length;i++){
-   const {frame,k,side,driven}=mounts[i];
-   let a=side*(t*.119+angle[k]);
-   if(driven)a=-a-2*side*Math.atan2(.28,.834)+PI/teeth;
-   gears.setMatrixAt(i,world.multiplyMatrices(frame,spin.makeRotationZ(a)))
-  }
-  gears.instanceMatrix.needsUpdate=true
- }
- update(0,0);scene.add(gears);api.tick(update)
-}
-function instruments(api,remaining,power){
- const {sheet,charts,plate,inked}=workshop();
- const mounts=[];
+function instruments(api,remaining,power,{sheet,charts,plate,inked}){
  batch('鶴羽琺瑯與黃道織帶',()=>{
   // Chronometer faces sit between the pins and raised metal bezels.
   for(let i=0;i<3;i++){
@@ -10382,27 +10602,6 @@ function instruments(api,remaining,power){
    at(...polar(a,h,20.47),a+PI,()=>{
     plate(1,0,2.69,.139,2.156,2.156,0,0,0xc7d9e8);
     plate(0,0,2.69,-.143,2.287);
-    plate(4+i,0,3.318,-2.75,9.48,9.44);
-    for(const s of sides){
-     for(let j=1;j<lancet.length;j++){
-      const [x,y]=lancet[j-1],[u,v]=lancet[j];
-      beam(x*s,y,-2.689,u*s,v,-2.689,.071,brass,base,5);
-      if(j<7)orb(u*s,v,-2.68,.126,.141,.094,j%2?warm:dialColors[i],unlit)
-     }
-     disc(s*4.57,1.78,-2.785,.125,6.26,peacock,base,8);
-     for(const v of [0,1.6,4.53,4.84])disc(s*4.57,v,-2.785,.2,.121,brass,base,8);
-     cyl(s*4.57,5.43,-2.785,.011,.155,1.21,brass,base,7);
-     glint(s*4.57,6.13,-2.77,.26,dialColors[i]);
-     for(let j=0;j<2;j++)at(s*(1.406+j*.834),1.72-j*.28,-2.539,0,()=>{
-      mounts.push({frame:b.transform.clone(),side:s,k:i,driven:j});
-      cyl(0,0,-.22,.24,.24,.71,brass,base,8,turn);
-      cyl(0,0,.167,.153,.153,.061,dialColors[i],unlit,6,turn)
-     },.474)
-    }
-    at(0,7.989,-2.69,0,()=>{
-     for(const s of sides)pinion(s,1.29,dialColors[i]);
-     glint(0,.021,.09,.54,warm)
-    });
     plate(2,0,.029,.36,3.18,3.18,0,-turn)
    })
   }
@@ -10433,7 +10632,7 @@ function instruments(api,remaining,power){
   cloth.setAttribute('position',new T.Float32BufferAttribute(p,3));cloth.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   cloth.setIndex(idx);cloth.computeVertexNormals();
   // Use the same atlas material as the windows.
-  b.emit(cloth,matrix(0,0,0,1,1,1,0,0,0),0xc2cfe5,inked);
+  b.emit(cloth,matrix(0,0,0,1,1,1,0,0,0),0xe5e8f3,inked);
   cloth.dispose();
   for(const s of sides){
    for(let j=0;j<4;j++){
@@ -10455,7 +10654,6 @@ function instruments(api,remaining,power){
    })
   }
  },scene,false);
- pinionTrain(api,remaining,mounts);
  const trains=batch('雙層日月擒縱輪',()=>{
   at(0,2.369,0,0,()=>{
    wheel(5.12,portable?24:36,.157);
@@ -10489,8 +10687,9 @@ function towerBuild(api){
  portable=document.documentElement.classList.contains('touch');
  const power={value:0};heavens(api,power);dome();deck();mechanism(api,power);
  const remaining=api.get('found',false)?[0,0,0]:api.get('dials',[2,3,2]);
- returnGate(api);dials(api,remaining);summit(api,remaining,power);
- instruments(api,remaining,power);
+ const atlas=workshop();
+ returnGate(api);dials(api,remaining,atlas.sheet);summit(api,remaining,power);
+ instruments(api,remaining,power,atlas);
  stairFinches(api,remaining,level);
 }
 registerZone({id:'orrery',name:'天穹星塔',paths:routes(),terrain:height,spawn:[.56,16.35,-.033,-.215],light:[0xb7cdfc,2.12,0xcbb1df,0xffce71,2.51],fog:[0x534672,.0089],build:towerBuild});
@@ -28106,14 +28305,11 @@ const courtDragon=(()=>{
 <script>
 'use strict';
 function openJadeCourt(api){
- const cyan=0x89fff6;
+ // A small pool of light on the rock marks the passage to the court.
  const star=batch('螢海・淺水月',()=>{
-  for(const r of [1.117,1.258,1.914,2.007])ring(0,.058,0,r,.024,cyan,unlit,PI/2,0,0,48);
-  for(let j=0;j<12;j++)at(0,0,0,j*PI/6,()=>{
-   box(0,.058,1.579,.289,.037,.288,j%2?0xffe496:0x7fddff,unlit,PI/4);
-   beam(0,.054,.447,0,.058,j%2?.718:.997,.024,0xffde85,unlit,5)
-  });
-  pool(0,.047,0,4.368,cyan)
+  ring(0,.058,0,.916,.018,0x97e3dc,unlit,PI/2,0,0,48);
+  ring(0,.058,0,1.148,.012,0x5bafba,unlit,PI/2,0,0,48);
+  pool(0,.047,0,3.68,0x61cbdc)
  },scene,false);
  const lily=batch('螢海・引路蓮',()=>{
   for(let j=0;j<10;j++)at(0,0,0,j*PI/5,()=>{
@@ -28122,8 +28318,13 @@ function openJadeCourt(api){
   });
   orb(0,.406,0,.143,.264,.143,0xffeca5,unlit,1)
  },scene,false);
- const light=glow(0,.804,0,3.335,0x84fff2,.667);
- api.tick(t=>{lily.position.y=.326+.121*Math.sin(t*2.958);lily.rotation.y=t*.779;light.position.y=lily.position.y+.396;star.rotation.y=t*.218});
+ const light=glow(0,.804,0,2.82,0x84fff2,.52);
+ api.tick(t=>{
+  const drift=Math.sin(t*1.7);
+  lily.position.y=.271+.113*drift;lily.rotation.y=t*.27;
+  light.position.y=lily.position.y+.396;
+  const r=1-.075*drift;star.scale.set(r,1,r)
+ });
  api.action({x:0,z:0,y:1.653,portal:'jade',r:2.307,label:'循著水蓮去螢海龍庭',run(){transfer('jade')}})
 }
 const jadeCourt=(()=>{

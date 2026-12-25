@@ -1,14 +1,15 @@
 // Compare identical views at fixed resolution. No real phone is implied by touch emulation.
 // Run node tools/build-pages.cjs on each revision. Copy the reference build
 // from checks/pages/index.html to checks/detail/baseline.html before rebuilding.
-// node tools/scenery-bench.cjs [--baseline] [--quick]
+// node tools/scenery-bench.cjs [--baseline] [--quick] [--quiet]
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
-const checks=path.resolve(__dirname,'../checks'),out=path.join(checks,'detail');
+const study=process.argv.includes('--quiet')?'quiet':'detail';
+const checks=path.resolve(__dirname,'../checks'),out=path.join(checks,study);
 fs.mkdirSync(out,{recursive:true});
 const baseline=process.argv.includes('--baseline'),quick=process.argv.includes('--quick');
-const file=baseline?'detail/baseline.html':'pages/index.html';
+const file=baseline?study+'/baseline.html':'pages/index.html';
 const dir=path.join(out,baseline?'before':'after');
 fs.mkdirSync(dir,{recursive:true});
 const profiles=[['desktop',1440,900,1],['touch',844,390,3]];

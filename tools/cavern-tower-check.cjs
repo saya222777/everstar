@@ -97,6 +97,18 @@ const dials=['鶴尾星儀','鶴翼星儀','鶴首星儀'],summit='查看星盤|
    },pattern),'Wrong first guide target for '+pattern)
   };
   const use=async pattern=>{const result=await route(pattern);await press('e');return result.name};
+  // Step only the local scene here. Progress and interactions above still
+  // go through the normal controls, including on a saved visit.
+  const show=async(name,expected,seconds=0)=>{
+   const visible=await page.evaluate(([name,seconds])=>{
+    for(let i=0;i<Math.round(seconds*30);i++)tickZone(1/30);
+    const obj=active.root.getObjectByName(name);
+    if(!obj)throw Error('Missing '+name);
+    return obj.visible
+   },[name,seconds]);
+   assert.equal(visible,expected,name+' visibility')
+  };
+  const crane=name=>'星鶴投影-'+name.slice(0,2);
   console.log(live?'Hosted':'Offline',touch?'touch':'desktop');
   await load();
   assert.ok(await page.evaluate(()=>canSave&&!journal.stamps.cave&&!journal.state['orrery/dials']&&!secretsFound()));
@@ -104,12 +116,18 @@ const dials=['鶴尾星儀','鶴翼星儀','鶴首星儀'],summit='查看星盤|
   assert.ok(await page.evaluate(()=>active.root.getObjectByName('潮音・流金飛魚')?.isMesh));
   for(const key of [harp,rose,jelly])await route(key,true);
   await guide(harp);
+  await show('月汐星軌',false);
   await use(harp);
   assert.equal((await progress()).stamp,'晶潮鰩印');
   assert.ok(await page.evaluate(()=>nearby().done()));
+  await show('月汐星軌',false,.7);
+  await show('月汐星軌',true,2.6);
   assert.match(await use(harp),/放飛/);
   assert.ok(await page.evaluate(()=>!nearby().done()));
+  await show('月汐星軌',false,.75);
   await use(harp);
+  await show('月汐星軌',true,3.4);
+  await show('月汐星軌',false,4.6);
   await use(rose);assert.equal((await progress()).rose,true);
   await use(jelly);await visible('浮燈水母',12);
   console.log('Tide harp, stamp, rose tide and jellyfish passed');
@@ -124,17 +142,23 @@ const dials=['鶴尾星儀','鶴翼星儀','鶴首星儀'],summit='查看星盤|
   await enter('orrery');
   const left=[2,3,2];
   for(const [i,name] of dials.entries()){
+   await show(crane(name),false);
    while(left[i]){
     await use(name);left[i]--;
     const state=await progress();
     assert.deepEqual(state.dials,left);assert.equal(state.found,false);
     assert.equal(await page.evaluate(()=>nearby().done()),left[i]===0);
+    await show(crane(name),left[i]===0,.15);
     if(i===0&&left[i]===1){
      await load(true);assert.deepEqual(await progress(),state);
      await enter('orrery')
     }
    }
-   await visible('星鶴座',i+1)
+   await visible('星鶴座',i+1);
+   await show(crane(name),true,2.6);
+   await show(name.slice(0,2)+'餘星',false);
+   await show(crane(name),false,3.65);
+   await show(name.slice(0,2)+'餘星',true)
   }
   assert.match(await use(summit),/啟動星盤/);
   await visible('星鶴',9);
@@ -149,7 +173,13 @@ const dials=['鶴尾星儀','鶴翼星儀','鶴首星儀'],summit='查看星盤|
   assert.match((await route(rose)).name,/靛藍潮/);
   await use(harp);
   await enter('orrery');
-  for(const name of dials)assert.match((await route(name)).name,/已校準/);
+  for(const name of dials){
+   await show(crane(name),false);
+   assert.match(await use(name),/已校準.*重播/);
+   await show(crane(name),true,1);
+   await show(crane(name),false,5.3);
+   assert.deepEqual(await progress(),finished)
+  }
   await visible('星鶴座',3);await visible('星鶴',9);
   assert.match(await use(summit),/再次放飛/);
   await visible('星鶴',9);

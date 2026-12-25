@@ -59,7 +59,7 @@ function heavens(api,power){
     vec2 uv=vec2(angle,asin(d.y));
     float sunset=exp(-5.6*abs(d.y+.09));
     vec3 col=mix(vec3(.068,.066,.198),vec3(.31,.33,.64),1.-smoothstep(-.2,.8,d.y));
-    col+=vec3(.52,.21,.17)*sunset;
+    col+=vec3(.49,.215,.155)*sunset;
     vec2 st=vec2(d.x*3.+d.y,d.z*3.+d.y);
     float lanes=exp(-4.9*abs(dot(d,normalize(vec3(.42,1.,-.36)))));
     float wisps=fbm(st*1.6+time*.003);
@@ -67,8 +67,9 @@ function heavens(api,power){
     col=mix(col,vec3(.085,.098,.28),smoothstep(.49,.69,wisps)*.71);
     float curtain=d.y-.21-.096*sin(angle*5.+time*.14)-.072*cos(angle*11.-time*.27);
     float ripple=noise(vec2(angle*42.+time*.23,d.y*1.8));
-    col+=vec3(.11,.83,.57)*exp(-abs(curtain)*6.1)*(.41+.59*ripple)*(.36+.48*power);
+    col+=vec3(.11,.83,.57)*exp(-abs(curtain)*6.1)*(.41+.59*ripple)*(.55+.33*power);
     col+=vec3(.21,.08,.44)*exp(-abs(curtain-.14)*7.)*ripple;
+    col+=vec3(.048,.29,.28)*exp(-abs(curtain+.043)*28.)*(.35+.65*ripple);
     col+=(points(uv,61.)+.67*points(uv,154.))*smoothstep(-.18,.1,d.y);
     float r=length(d-normalize(vec3(-.72,.28,-1.)));
     col+=vec3(.72,.45,.19)*(.51*exp(-6.*r)+.72*exp(-70.*abs(r-.092)));
@@ -85,12 +86,12 @@ function heavens(api,power){
  const spaceMaterial=new T.MeshBasicMaterial({vertexColors:true,fog:false});
  batch('雲海鐘樓',()=>{
   for(let i=0;i<42;i++){
-   const a=TAU*i/42,h=rand(-8,14),r=rand(38,97);
+   const a=TAU*i/42,h=rand(-10,15.4),r=rand(38,97);
    at(r*sin(a),h,r*cos(a),a,()=>{
-    const w=rand(1.26,3.74),n=rand(4,13),c=pick([0x302c51,0x24274f,0x282341]);
+    const w=rand(1.19,3.32),n=rand(5,15.7),c=pick([0x232543,0x192347,0x282143]);
     cyl(0,-30,0,w,w*1.46,60,c,base,9);
     for(const h of [-.1,-1.3,-6,-13])disc(0,h,0,w*1.12,.3,0x766384,base,9);
-    cyl(0,n*.49,0,.016,w*1.26,n,0x25214d,base,9);
+    cyl(0,n*.49,0,.016,w*1.19,n,0x1d1942,base,9);
     orb(0,n+.23,0,.15,.41,.15,0xffc05c,spaceMaterial);
     // Echo the observatory in the turrets beyond the glass.
     if(!portable||i%2===0){
@@ -126,6 +127,10 @@ function heavens(api,power){
   veil.position.y=high+.73+.35*sin(t*.71);veil.rotation.y=t*.29;
  })
 }
+// Widen the three bays behind the dials, moving the stair braces with them.
+function ribOffset(j){
+ return j<=0||j>=23?0:j%6===5?-PI/48:j%6===0?PI/48:0
+}
 function dome(){
  const pane=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.095,depthWrite:false,side:T.DoubleSide});
  pane.forceSinglePass=true;
@@ -134,39 +139,70 @@ function dome(){
   b.emit(glass,matrix(0,24,0,25.1,20.2,25.1,0,0,0),0x6193e4,pane);
   const tube=new T.CylinderGeometry(25,25,62,72,1,true);
   b.emit(tube,matrix(0,-7,0,1,1,1,0,0,0),0x84aefa,pane);
-  for(const [y,r,w,c] of [[-1.3,24.8,.24,ink],[6.1,24.8,.18,brass],[13.3,24.8,.18,brass],[20,24.8,.23,ink],[20.25,24.7,.061,brass],[23.52,24.82,.36,peacock],[24,24.74,.14,brass],[24.47,24.84,.21,copper]])
-   hoop(0,y,0,r,w,c,base,96);
+  // Leave a taller bay in the ribs behind each dial. The glass itself
+  // continues across the opening so the aurora can fill the entire arch.
+  const half=PI/16,offset=PI/24;
+  function lintel(y,r,w,c,bay){
+   if(!bay){hoop(0,y,0,r,w,c,base,96);return}
+   const arc=TAU-2*half;
+   const geo=new T.TorusGeometry(r,w,6,90,arc);
+   at(0,0,0,bay*turn-offset-half-turn,()=>{
+    b.emit(geo,matrix(0,y,0,1,1,1,turn,0,0),c,base)
+   });
+   geo.dispose()
+  }
+  for(const row of [[-1.3,24.8,.24,ink],[6.1,24.8,.18,brass],[13.3,24.8,.18,brass,1],[20,24.8,.23,ink,2],[20.25,24.7,.061,brass,2],[23.52,24.82,.36,peacock,3],[24,24.74,.14,brass,3],[24.47,24.84,.21,copper,3]])
+   lintel(...row);
+  // Spring each pair of arches from the collars of the regular hoops.
+  for(const [bay,sill,crown] of [[1,13.3,19.93],[2,20,23.63],[3,24,33.23]]){
+   const a=bay*turn-offset;
+   const point=(s,t)=>{
+    const y=sill+(crown-sill)*sin(t*1.29)/sin(1.29);
+    const r=y<=24?24.7:24.87*Math.sqrt(1-((y-24)/20.1)**2);
+    return polar(a+s*half*(1-t*t),y,r)
+   };
+   for(const s of sides)for(let j=0;j<10;j++)
+    beam(...point(s,j/10),...point(s,(j+1)/10),.105,brass,base,6,.105,true);
+   const [x,y,z]=point(1,1);
+   orb(x,y,z,.211,.32,.211,amber,unlit)
+  }
   each(24,j=>{
-   const color=j%3===0?brass:ink;
-   disc(0,-5,24.7,j%3===0?.285:.16,59,color,base,8);
-   if(j%3===0)for(const s of sides)disc(.23*s,-5,24.59,.066,59,brass,base,6);
-   for(const y of [-1.2,6.1,13.3,20,23.7]){
-    disc(0,y,24.7,.46,.38,peacock,base,8);
-    disc(0,y+.22,24.7,.48,.11,brass,base,8);
-    box(0,y,24.27,.46,.46,.17,brass,base,0,0,PI/4);
-    box(0,y,24.14,.28,.28,.08,0xffd68a,unlit,0,0,PI/4);
-   }
-   const xyz=t=>[0,24+20.1*sin(t),24.9*cos(t)];
-   for(let i=0;i<14;i++){
-    const a=i*PI/30,v=(i+1)*PI/30;
-    const gauge=j%3===0?.206:.107;
-    beam(...xyz(a),...xyz(v),gauge,color,base,portable?5:7,gauge,true);
-    if(j%3===0){
-     for(const s of sides)beam(s*.29,xyz(a)[1],xyz(a)[2],s*.29,xyz(v)[1],xyz(v)[2],.053,ink,base,5,.053,true)
+   const left=ribOffset(j),right=ribOffset(j+1);
+   const major=!left&&j%3===0;
+   const color=major?brass:ink;
+   at(0,0,0,left,()=>{
+    disc(0,-5,24.7,major?.285:.16,59,color,base,8);
+    if(major)for(const s of sides)disc(.23*s,-5,24.59,.066,59,brass,base,6);
+    for(const y of [-1.2,6.1,13.3,20,23.7]){
+     disc(0,y,24.7,.46,.38,peacock,base,8);
+     disc(0,y+.22,24.7,.48,.11,brass,base,8);
+     box(0,y,24.27,.46,.46,.17,brass,base,0,0,PI/4);
+     box(0,y,24.14,.28,.28,.08,0xffd68a,unlit,0,0,PI/4);
     }
-   }
-   at(0,0,0,PI/24,()=>{
+    const xyz=t=>[0,24+20.1*sin(t),24.9*cos(t)];
+    for(let i=0;i<14;i++){
+     const a=i*PI/30,v=(i+1)*PI/30;
+     const gauge=major?.206:.107;
+     beam(...xyz(a),...xyz(v),gauge,color,base,portable?5:7,gauge,true);
+     if(major){
+      for(const s of sides)beam(s*.29,xyz(a)[1],xyz(a)[2],s*.29,xyz(v)[1],xyz(v)[2],.053,ink,base,5,.053,true)
+     }
+    }
+   });
+   if(j===11||j===17)return;
+   at(0,0,0,offset+(left+right)/2,()=>{
+    const width=1+(right-left)/(2*offset);
     for(const s of sides){
-     beam(s*3.26,19.9,24.43,s*2.31,21.56,24.43,.087,brass);
-     beam(s*2.31,21.56,24.43,0,23.48,24.51,.087,brass);
-     beam(s*3.26,19.9,24.43,s*.04,21.42,24.43,.042,peacock);
+     beam(s*3.26*width,19.9,24.43,s*2.31*width,21.56,24.43,.087,brass);
+     beam(s*2.31*width,21.56,24.43,0,23.48,24.51,.087,brass);
+     beam(s*3.26*width,19.9,24.43,s*.04,21.42,24.43,.042,peacock);
     }
     ring(0,22,24.43,.84,.069,0xca8f4e,base,0,0,0,16);
     glint(0,22,24.34,.52);
    })
   });
   for(const angle of [12,28,42,53,66,75,84]){
-   const a=angle*deg;hoop(0,24+19.96*sin(a),0,24.76*cos(a),.114,brass,base,96)
+   const a=angle*deg;lintel(24+19.96*sin(a),24.76*cos(a),.114,brass,angle===12?3:0)
   }
   disc(0,44,0,3,.37,peacock,base,32);
   hoop(0,43.8,0,2.87,.14,brass);hoop(0,43.71,0,2.36,.034,warm,unlit);
@@ -187,7 +223,7 @@ function dome(){
    })
   });
   glow(0,42.36,0,10,amber,.7)
- },scene,false)
+ },scene,false).rotation.y=PI/24
 }
 
 
@@ -246,9 +282,9 @@ function deck(){
    const y=level(a),top=level(v),h=(top+y)/2;
    const climb=top-y>.01;
    wedge(m,step,13.94,22.1,h-.84,h-.14,ink);
-   wedge(m,step*.995,14,22,h-.18,h-.01,i%2?0x535269:0x645a70);
-   wedge(m,step*.985,15.87,20.1,h-.046,h+.005,i%2?0x314466:0x384966);
-   for(const r of [15.49,15.78,20.18,20.46])wedge(m,step,r-.041,r+.041,h-.043,h+.016,brass);
+   wedge(m,step*.995,14,22,h-.18,h-.01,i%2?0x34415b:0x394562);
+   wedge(m,step*.985,15.87,20.1,h-.046,h+.005,i%2?0x1b2e4c:0x203451);
+   for(const r of [15.72,20.24])wedge(m,step,r-.029,r+.029,h-.043,h+.016,0xd5a062);
    for(const r of [14.1,21.96]){
     segment(a,v,y-.62,top-.62,r,.092,brass);
     if(r<16&&window(m))continue;
@@ -257,9 +293,8 @@ function deck(){
    }
    if(climb){
     at(0,h,0,a,()=>{
-     box(0,-.01,18,.044,.051,8.05,brass);
-     if(i%5===0)for(const s of sides)for(const gap of [0,.17])
-       box(gap,.038,18+s*.19,.047,.02,.456,0xffdb8c,unlit,-s*.74)
+     box(0,.006,18,.025,.021,8.05,0xbb8b5b);
+     if(i%10===0)for(const r of [15.32,20.68])box(.135,.021,r,.153,.024,.153,0xe9ce8e,unlit,PI/4)
     })
    }else if(i%4===0){
     at(0,h,0,a,()=>{
@@ -281,18 +316,19 @@ function deck(){
       for(const s of sides){
        const ends=[[.5,.387],[.5+s*.186,.61],[.5+s*.426,.976]];
        strip(ends.map(([u,v])=>[ribbon(u,v),ribbon(u,v+.047)]),0xeab460,unlit,false);
-       if(!portable)strip([[ribbon(.5,.913),ribbon(.5,.831)],[ribbon(.5+s*.264,.297),ribbon(.5+s*.22,.297)]],0xb67550,unlit,false)
       }
-      if(i%10===0)at(...ribbon(.5,.635),a+step*2.5,()=>glint(0,0,0,.174,lamp?mist:warm))
+      if(i%20===0)at(...ribbon(.5,.635),a+step*2.5,()=>glint(0,0,0,.174,lamp?mist:warm))
      }
      if(lamp)obstacle(r*sin(a),r*cos(a),.28,y+2.2,y+.93)
     }
    }
    if(i%10===0){
     at(0,h,0,a,()=>{
-     beam(0,-.49,14.11,0,-.49,24.73,.242,brass);
-     beam(0,-.6,14.71,0,-5.37,24.63,.26,peacock);
-     beam(0,-.7,17,0,-5.4,24.63,.102,brass);
+     // The dome's mullions sit half a bay to either side of each dial.
+     const post=polar(PI/24+ribOffset(i/10),0,24.7);
+     beam(0,-.49,14.11,post[0],-.49,post[2],.242,brass);
+     beam(0,-.6,14.71,post[0],-5.37,post[2],.26,peacock);
+     beam(0,-.7,17,post[0],-5.4,post[2],.102,brass);
      ring(0,-1.39,14.02,.64,.084,copper,base,0,0,0,18);
      glint(0,-1.37,13.99,.39)
     })
@@ -519,7 +555,128 @@ function returnGate(api){
  api.tick(t=>gate.rotation.z=t*.18);
  obstacle(x,z,1.42,4.22);api.portal(x,z,'campus',3.61)
 }
-function dials(api,remaining){
+
+// The three paintings stay intact on the shared atlas. Only the live
+// apparition samples them. A radial dissolve takes the stone edge off the
+// image and holds the bird, sun and crown for the last beat of the flight.
+function apparition(api,k,name,x,y,z,yaw,sheet,solved){
+ const c=dialColors[k],root=new T.Group();
+ root.position.set(x,y,z);root.rotation.y=yaw;root.name=name+'星影';scene.add(root);
+ const phase={value:0};
+ const image=new T.Mesh(new T.PlaneGeometry(9.8,9.8),new T.ShaderMaterial({
+  uniforms:{sheet:{value:sheet},phase,cell:{value:k},tint:{value:new T.Color(c)}},
+  depthWrite:false,transparent:true,
+  vertexShader:`varying vec2 q;
+   void main(){
+    q=(uv-.5)*2.8;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 q;
+   uniform float phase,cell;
+   uniform sampler2D sheet;
+   uniform vec3 tint;
+   float flare(vec2 d){
+    float s=min(abs(d.x),abs(d.y));
+    return exp(-32.*length(d))+exp(-220.*s-12.*length(d));
+   }
+   void main(){
+    vec2 v=q-vec2(0.,.155);
+    float a=abs(atan(v.x,-v.y)),r=length(v);
+    float crest=smoothstep(.51,1.96,phase)*3.23;
+    float travel=1.-smoothstep(crest-.22,crest+.03,a);
+    float open=smoothstep(.46,1.02,phase)*(1.-smoothstep(4.72,6.03,phase));
+    float spread=smoothstep(4.39,6.03,phase);
+    float rail=.856+.16*spread;
+    float line=abs(r-rail);
+    float arc=travel*(.69*exp(-line*243.)+.27*exp(-line*38.)
+     +.32*exp(-abs(line-.046)*312.))*(1.-smoothstep(2.08,3.45,phase)*.76);
+    float comet=flare(vec2(abs(v.x),v.y)-vec2(sin(crest),-cos(crest))*rail)
+     *(1.-smoothstep(1.94,2.43,phase));
+    float dots=pow(.5+.5*cos(18.*a),117.)*exp(-abs(line-.077)*221.)*travel;
+    vec2 bird=q-vec2(0.,.337);
+    float core=1.-smoothstep(.372,.619,length(bird));
+    vec2 p=q/(1.+.149*spread*(1.-core));
+    vec4 pane=texture2D(sheet,vec2((cell+.5+.492*clamp(p.x,-1.,1.))*.25,(.5+.492*clamp(p.y,-1.,1.))*.5));
+    float rise=smoothstep(.94,2.04,phase);
+    float mist=sin(p.x*12.+p.y*5.+phase*2.7)*.033+sin(p.x*25.-phase*1.7)*.016;
+    float fade=smoothstep(-.63,.068,p.y+mist)*(1.-smoothstep(.889,1.,abs(p.x)))*(1.-smoothstep(.958,.993,p.y));
+    float shell=1.-smoothstep(4.22,5.29,phase);
+    float reveal=1.-smoothstep(1.41*rise-.19,1.41*rise+.12,length(bird)+mist);
+    float cover=pane.a*fade*reveal*rise*mix(.64*shell,.995,core);
+    float gleam=exp(-abs(length(bird)-rise*1.37)*41.)*rise*(1.-smoothstep(.61,.93,rise));
+    float light=open*(arc+comet*1.6+.84*dots+.31*gleam+.118*exp(-2.94*r*r));
+    float alpha=max(cover*open,min(1.,light));
+    if(alpha<.003)discard;
+    vec3 color=pane.rgb*cover*open+(mix(tint,vec3(1.,.86,.49),.43)+comet)*light;
+    gl_FragColor=vec4(color/max(.001,alpha),alpha);
+    #include <colorspace_fragment>
+   }`
+ }));
+ image.name='星鶴投影-'+name;image.renderOrder=3;root.add(image);
+ const wash=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide});
+ wash.forceSinglePass=true;
+ const wings=batch(name+'光翼',()=>{
+  for(const s of sides)at(1.51*s,.025,-.074,0,()=>{
+   pinion(s,1.48,c,true);glint(.94*s,.375,.044,.115,pearl)
+  })
+ },root,false);
+ wings.children[0].material=wash;wings.renderOrder=4;
+ // The small residual asterism is deliberately independent of the painting.
+ const nodes=[
+  [[-2.13,.76],[-.77,.43],[-.2,.04],[.84,.32],[1.91,.93]],
+  [[-2.21,.74],[-1.27,.56],[0,-.04],[1.16,.46],[2.23,.66]],
+  [[-1.63,-.17],[-.53,.01],[.13,.9],[.78,1.17],[1.51,.87]]
+ ][k];
+ const memory=batch(name+'餘星',()=>{
+  for(const [j,[u,v]] of nodes.entries()){
+   glint(u,v,0,j===2?.147:.096,c);
+   if(j)beam(...nodes[j-1],0,u,v,0,.008,c,unlit,3,.008,true)
+  }
+ },root,false);
+ const trace=wash.clone();trace.opacity=.23;memory.children[0].material=trace;memory.position.set(0,3.42,-2.17);
+ const n=portable?58:112,geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3);
+ geo.setAttribute('position',pos.setUsage(T.DynamicDrawUsage));
+ const motes=new T.Points(geo,new T.PointsMaterial({color:c,size:.39,map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+ motes.name=name+'流光';motes.renderOrder=5;motes.frustumCulled=false;root.add(motes);
+ const ease=(v,a,b)=>{const f=clamp((v-a)/(b-a),0,1);return f*f*(3-2*f)};
+ function rest(){
+  image.visible=wings.visible=motes.visible=false;
+  memory.visible=solved();phase.value=0
+ }
+ rest();
+ let last=0;
+ api.tick((t,dt,player)=>{
+  if(!image.visible)return;
+  const age=phase.value+=dt,now=clockUniform.value;
+  // The world clock keeps advancing in other districts. A discontinuity,
+  // or returning to the distant entrance, cancels an unfinished replay.
+  if(age>=6.05||Math.hypot(player.x-x,player.z-z)>11||Math.abs(now-last)>dt+.18){rest();return}
+  last=now;
+  const rise=ease(age,.22,1.26),drift=ease(age,4.29,6.03),spread=ease(age,.35,1.18);
+  image.position.set(0,.48+1.79*rise+.08*sin(age*1.92)+drift*.415,-2.17);
+  wash.opacity=spread*(1-ease(age,4.34,5.36));
+  wings.scale.set(.574+.426*spread,.02+.98*spread,1);
+  wings.position.y=spread*.065*sin(age*3.2);
+  motes.material.opacity=(1-ease(age,4.95,6.05))*(1-.39*ease(age,1.2,2.32)+.32*drift);
+  for(let j=0;j<n;j++){
+   const s=j%2?1:-1,f=(j+.5)/n;
+   const fly=clamp(age*1.47-f*.79,0,1);
+   const a=f*TAU*2.4+age*.47,burst=ease(age,4.27+f*.65,6.12);
+   const r=(1.32+2.15*f)*fly*fly+1.45*burst;
+   pos.setXYZ(j,s*(1.04*sin(fly*TAU)*sin(PI*fly)+r*cos(a)),
+    fly*(2.8+r*.737*sin(a))+burst*(.56+2.51*f),.357-2.27*fly+.33*sin(a*4.1))
+  }
+  pos.needsUpdate=true
+ });
+ return ()=>{
+  last=clockUniform.value;phase.value=0;
+  memory.visible=false;image.visible=wings.visible=motes.visible=true;
+  wash.opacity=motes.material.opacity=0
+ }
+}
+
+function dials(api,remaining,sheet){
  const names=['鶴尾','鶴翼','鶴首'],tints=dialColors;
  const count=()=>remaining.filter(n=>!n).length;
  for(let k=0;k<3;k++){
@@ -580,28 +737,19 @@ function dials(api,remaining){
   const seal=batch(name+'星環',()=>{
    ring(0,0,.138,1.157,.029,mist,unlit);
    for(let j=0;j<6;j++)at(0,0,.211,0,()=>glint(0,1.184,0,.136,c),1,0,j*PI/3);
-   for(const s of sides){
-    at(1.501*s,0,-.045,0,()=>pinion(s,1.368,c,true));
-    // The cut glass goes from warm lead to cool luminous enamel.
-    for(let j=1;j<lancet.length;j++){
-     const [x,y]=lancet[j-1],[u,v]=lancet[j];
-     beam(x*s,y-2.69,-2.603,u*s,v-2.69,-2.603,.036,mist,unlit,4,.036,true);
-     if(j!==7)glint(u*s,v-2.69,-2.522,.231,c)
-    }
-    for(let j=0;j<5;j++)glint(s*(2.04+j*.419),1.38-j*.433,-2.58,.175+j*.036,warm)
-   }
   },scene,false);
   seal.position.set(x,y,z);seal.rotation.y=a+PI;
   const solved=()=>remaining[k]===0;
+  const project=apparition(api,k,name,x,y,z,a+PI,sheet,solved);
   const hint=()=>count()===3?'三處星儀都已對準。穿過最高處的玻璃橋，在星盤前召喚星鶴。':'沿旋梯尋找另外的星儀，讓三根指針都指向金星。';
   api.action({x,z,y:y+1.53,r:4.17,done:solved,
-   label:()=>solved()?name+'星儀　·　已校準':'觸碰'+name+'星儀　·　把指針轉向金星',
+   label:()=>solved()?name+'星儀　·　已校準　·　重播星鶴':'觸碰'+name+'星儀　·　把指針轉向金星',
    run(){
-    if(solved()){api.say(hint());return}
+    if(solved()){project();api.say(hint(),1930);return}
     remaining[k]--;api.set('dials',remaining.slice());
     if(solved()){
-     api.burst(x-.59*sin(a),y,z-.59*cos(a),c);
-     api.say(name+'亮了！　'+count()+' / 3　'+hint(),5400)
+     project();api.burst(x-.59*sin(a),y,z-.59*cos(a),c);
+     api.say(name+'亮了！　'+count()+' / 3　'+hint(),2260)
     }else api.say('指針逆時針前進了一格。再轉 '+remaining[k]+' 格就能點亮'+name+'。',3100)
    }
   });
@@ -860,7 +1008,6 @@ function summit(api,remaining,power){
 // small instrument, compass and projection. Beneath them are three lancets
 // in the colours of the crane's train, wings and crown, and a silk stair runner.
 const dialColors=[0xf7a7ff,0x71edea,0x9bbcff];
-const lancet=[[0,7.85],[1.32,6.55],[2.08,6.29],[2.34,5.47],[3.29,5.98],[3.65,4.46],[4.5,4.62],[4.5,-.94]];
 let portable=false;
 function workshop(){
  const unit=portable?256:512;
@@ -1042,23 +1189,12 @@ function workshop(){
   });
   tile(7,()=>{
    const silk=ctx.createLinearGradient(-255,0,255,0);
-   for(const [v,c] of [[0,sky],[.05,'#20576b'],[.18,'#2c3363'],[.5,'#181f43'],[.82,'#2c3363'],[.95,'#20576b'],[1,sky]])silk.addColorStop(v,c);
+   for(const [v,c] of [[0,'#14233e'],[.075,'#233655'],[.36,'#29466a'],[.5,'#2b486e'],[.64,'#29466a'],[.925,'#233655'],[1,'#14233e']])silk.addColorStop(v,c);
    ctx.fillStyle=silk;ctx.fillRect(-256,-256,512,512);
-   field(94,248);
    for(const s of sides){
-    ctx.save();ctx.scale(s,1);
-    for(const x of [165,202,233,247])path([[x,-255],[x,255]],null,x===202?bronze:gold,x===247?4:2);
-    for(let j=-3;j<=3;j++){
-     const y=j*86;
-     path([[201,y-29],[225,y],[201,y+29],[177,y]],'#114061',gold,2);star(201,y,18);
-     path([[30,y+24],[134,y-20],[157,y-53],[145,y-10]],'#486588',bronze,1.4);
-     path([[84,y+13],[133,y-11],[141,y-27]],gold)
-    }
-    ctx.restore()
+    for(const x of [231,242])path([[s*x,-255],[s*x,255]],null,x===231?'#997452':gold,x===231?1:2.2);
+    path([[s*237,-15],[s*245,0],[s*237,15],[s*229,0]],gold);
    }
-   circle(0,0,73,sky,bronze,4);circle(0,0,64,null,gold,2);
-   rotate(8,j=>path([[0,j%2?-39:-58],[9,0],[-9,0]],j%2?aqua:gold));
-   circle(0,0,11,sky,gold,3)
   });
  });
  const inked=new T.MeshBasicMaterial({map:sheet,side:T.DoubleSide,alphaTest:.4,vertexColors:true});
@@ -1125,41 +1261,7 @@ function pinion(dir,length,c,lit=false){
   strip([[root,inner],[bend,tip]],lit?c:j%2?0x38aaac:0x266487,unlit,false)
  }
 }
-// One open-spoked casting drives all six meshed pairs. Equal pitch means
-// opposite rotation and a half-tooth offset at the line of contact.
-function pinionTrain(api,remaining,mounts){
- const teeth=portable?8:12;
- const casting=batch('校儀齒輪鑄模',()=>{
-  const teethEdge=[],outer=[],inner=[];
-  for(let i=0;i<teeth;i++){
-   for(const [f,r] of [[0,.793],[.168,1],[.51,1],[.664,.793]]){
-    const a=(i+f)*TAU/teeth,x=cos(a),y=sin(a),point=[r*x,r*y,.036];
-    teethEdge.push([point,[r*x,r*y,-.049]]);
-    outer.push([point,[.714*x,.714*y,.036]]);
-    inner.push([[.714*x,.714*y,.036],[.653*x,.653*y,.033]])
-   }
-  }
-  strip(teethEdge,0x7e483a,unlit);strip(outer,0xf5b35d,unlit);strip(inner,0xffe7a1,unlit);
-  for(let i=0;i<3;i++)box(0,0,0,1.41,.108,.062,i===0?warm:brass,unlit,0,0,i*PI/3)
- },new T.Group(),false).children[0];
- const gears=new T.InstancedMesh(casting.geometry,unlit,mounts.length);
- gears.name='星針聯動齒輪';gears.instanceMatrix.setUsage(T.DynamicDrawUsage);
- const spin=new T.Matrix4(),world=new T.Matrix4(),angle=remaining.map(v=>-v*PI/3);
- function update(t,dt){
-  for(let i=0;i<3;i++)angle[i]+=(-remaining[i]*PI/3-angle[i])*(1-Math.exp(-12*dt));
-  for(let i=0;i<mounts.length;i++){
-   const {frame,k,side,driven}=mounts[i];
-   let a=side*(t*.119+angle[k]);
-   if(driven)a=-a-2*side*Math.atan2(.28,.834)+PI/teeth;
-   gears.setMatrixAt(i,world.multiplyMatrices(frame,spin.makeRotationZ(a)))
-  }
-  gears.instanceMatrix.needsUpdate=true
- }
- update(0,0);scene.add(gears);api.tick(update)
-}
-function instruments(api,remaining,power){
- const {sheet,charts,plate,inked}=workshop();
- const mounts=[];
+function instruments(api,remaining,power,{sheet,charts,plate,inked}){
  batch('鶴羽琺瑯與黃道織帶',()=>{
   // Chronometer faces sit between the pins and raised metal bezels.
   for(let i=0;i<3;i++){
@@ -1167,27 +1269,6 @@ function instruments(api,remaining,power){
    at(...polar(a,h,20.47),a+PI,()=>{
     plate(1,0,2.69,.139,2.156,2.156,0,0,0xc7d9e8);
     plate(0,0,2.69,-.143,2.287);
-    plate(4+i,0,3.318,-2.75,9.48,9.44);
-    for(const s of sides){
-     for(let j=1;j<lancet.length;j++){
-      const [x,y]=lancet[j-1],[u,v]=lancet[j];
-      beam(x*s,y,-2.689,u*s,v,-2.689,.071,brass,base,5);
-      if(j<7)orb(u*s,v,-2.68,.126,.141,.094,j%2?warm:dialColors[i],unlit)
-     }
-     disc(s*4.57,1.78,-2.785,.125,6.26,peacock,base,8);
-     for(const v of [0,1.6,4.53,4.84])disc(s*4.57,v,-2.785,.2,.121,brass,base,8);
-     cyl(s*4.57,5.43,-2.785,.011,.155,1.21,brass,base,7);
-     glint(s*4.57,6.13,-2.77,.26,dialColors[i]);
-     for(let j=0;j<2;j++)at(s*(1.406+j*.834),1.72-j*.28,-2.539,0,()=>{
-      mounts.push({frame:b.transform.clone(),side:s,k:i,driven:j});
-      cyl(0,0,-.22,.24,.24,.71,brass,base,8,turn);
-      cyl(0,0,.167,.153,.153,.061,dialColors[i],unlit,6,turn)
-     },.474)
-    }
-    at(0,7.989,-2.69,0,()=>{
-     for(const s of sides)pinion(s,1.29,dialColors[i]);
-     glint(0,.021,.09,.54,warm)
-    });
     plate(2,0,.029,.36,3.18,3.18,0,-turn)
    })
   }
@@ -1218,7 +1299,7 @@ function instruments(api,remaining,power){
   cloth.setAttribute('position',new T.Float32BufferAttribute(p,3));cloth.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   cloth.setIndex(idx);cloth.computeVertexNormals();
   // Use the same atlas material as the windows.
-  b.emit(cloth,matrix(0,0,0,1,1,1,0,0,0),0xc2cfe5,inked);
+  b.emit(cloth,matrix(0,0,0,1,1,1,0,0,0),0xe5e8f3,inked);
   cloth.dispose();
   for(const s of sides){
    for(let j=0;j<4;j++){
@@ -1240,7 +1321,6 @@ function instruments(api,remaining,power){
    })
   }
  },scene,false);
- pinionTrain(api,remaining,mounts);
  const trains=batch('雙層日月擒縱輪',()=>{
   at(0,2.369,0,0,()=>{
    wheel(5.12,portable?24:36,.157);
@@ -1274,8 +1354,9 @@ function towerBuild(api){
  portable=document.documentElement.classList.contains('touch');
  const power={value:0};heavens(api,power);dome();deck();mechanism(api,power);
  const remaining=api.get('found',false)?[0,0,0]:api.get('dials',[2,3,2]);
- returnGate(api);dials(api,remaining);summit(api,remaining,power);
- instruments(api,remaining,power);
+ const atlas=workshop();
+ returnGate(api);dials(api,remaining,atlas.sheet);summit(api,remaining,power);
+ instruments(api,remaining,power,atlas);
  stairFinches(api,remaining,level);
 }
 registerZone({id:'orrery',name:'天穹星塔',paths:routes(),terrain:height,spawn:[.56,16.35,-.033,-.215],light:[0xb7cdfc,2.12,0xcbb1df,0xffce71,2.51],fog:[0x534672,.0089],build:towerBuild});

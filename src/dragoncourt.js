@@ -1,13 +1,10 @@
 'use strict';
 function openJadeCourt(api){
- const cyan=0x89fff6;
+ // A small pool of light on the rock marks the passage to the court.
  const star=batch('螢海・淺水月',()=>{
-  for(const r of [1.117,1.258,1.914,2.007])ring(0,.058,0,r,.024,cyan,unlit,PI/2,0,0,48);
-  for(let j=0;j<12;j++)at(0,0,0,j*PI/6,()=>{
-   box(0,.058,1.579,.289,.037,.288,j%2?0xffe496:0x7fddff,unlit,PI/4);
-   beam(0,.054,.447,0,.058,j%2?.718:.997,.024,0xffde85,unlit,5)
-  });
-  pool(0,.047,0,4.368,cyan)
+  ring(0,.058,0,.916,.018,0x97e3dc,unlit,PI/2,0,0,48);
+  ring(0,.058,0,1.148,.012,0x5bafba,unlit,PI/2,0,0,48);
+  pool(0,.047,0,3.68,0x61cbdc)
  },scene,false);
  const lily=batch('螢海・引路蓮',()=>{
   for(let j=0;j<10;j++)at(0,0,0,j*PI/5,()=>{
@@ -16,8 +13,13 @@ function openJadeCourt(api){
   });
   orb(0,.406,0,.143,.264,.143,0xffeca5,unlit,1)
  },scene,false);
- const light=glow(0,.804,0,3.335,0x84fff2,.667);
- api.tick(t=>{lily.position.y=.326+.121*Math.sin(t*2.958);lily.rotation.y=t*.779;light.position.y=lily.position.y+.396;star.rotation.y=t*.218});
+ const light=glow(0,.804,0,2.82,0x84fff2,.52);
+ api.tick(t=>{
+  const drift=Math.sin(t*1.7);
+  lily.position.y=.271+.113*drift;lily.rotation.y=t*.27;
+  light.position.y=lily.position.y+.396;
+  const r=1-.075*drift;star.scale.set(r,1,r)
+ });
  api.action({x:0,z:0,y:1.653,portal:'jade',r:2.307,label:'循著水蓮去螢海龍庭',run(){transfer('jade')}})
 }
 const jadeCourt=(()=>{
