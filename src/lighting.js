@@ -1,7 +1,7 @@
 'use strict';
-// One camera-facing instanced quad per free lamp in the campus coordinate
+// One camera-facing instanced quad per free lamp in the zone coordinate
 // system. Emitters that belong to a moving model retain their own transforms.
-function batchCampusLamps(zone){
+function batchZoneLamps(zone){
  const lights=glows.filter(o=>o.parent===zone.root&&o.material.map===halo);
  if(lights.length<10)return;
  const n=lights.length;

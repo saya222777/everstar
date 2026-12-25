@@ -207,7 +207,9 @@ if(travelCopy&&zones.has(travelCopy.zone)){
 }else if(location.hash.startsWith('#visit=')){
  const args=new URLSearchParams(location.hash.slice(1)),id=args.get('visit');
  if(zones.has(id)){
-  const x=Number(args.get('x')),z=Number(args.get('z'));
+  // A plain district link starts at its entrance. Only a photo link with
+  // coordinates should point the guide star at an event (including 0,0).
+  const x=args.has('x')?Number(args.get('x')):NaN,z=args.has('z')?Number(args.get('z')):NaN;
   const dock=id==='campus'?(z< -50?locations[6]:x< -40?locations[5]:x>40?locations[7]:z< -12&&Math.abs(x)<10?locations[2]:null):null;
   if(id==='solarium'&&!journal.stamps.dungeon){
    transfer('dungeon');guideStar()

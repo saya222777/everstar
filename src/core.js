@@ -80,20 +80,41 @@ function matrix(x,y,z,sx,sy,sz,rx,ry,rz){
  q.setFromEuler(rot.set(rx,ry,rz,'YXZ'));
  return tf.compose(tempP.set(x,y,z),q,tempN.set(sx,sy,sz));
 }
+// The two intricate indoor scenes opt in during construction only. Keep
+// positions at full precision for close-up views and fine overlapping inlays.
+let compactScenery=false;
+function packedChannel(data,signed){
+ const scale=signed?32767:65535;
+ const buffer=signed?new Int16Array(data.length):new Uint16Array(data.length);
+ for(let i=0;i<data.length;i++)buffer[i]=Math.round(clamp(data[i],signed?-1:0,1)*scale);
+ return new T.BufferAttribute(buffer,3,true)
+}
 // Static parts sharing a material are batched into a single mesh.
 class Model {
  constructor(){this.transform=new T.Matrix4();this.parts=new Map()}
  emit(geom,m,c,material,su=1,sv=1,boxUV=null){
-  if(!this.parts.has(material))this.parts.set(material,{p:[],n:[],uv:[],color:[],i:[]});
+  if(!this.parts.has(material)){
+   const pack=compactScenery&&(material.isMeshLambertMaterial||material.isMeshBasicMaterial||material.isMeshPhongMaterial);
+   const uv=!pack||material.map||material.alphaMap||material.emissiveMap||material.lightMap||
+    material.aoMap||material.normalMap||material.bumpMap||material.specularMap||material.displacementMap;
+   const lit=!pack||!material.isMeshBasicMaterial||material.envMap;
+   this.parts.set(material,{p:[],n:lit?[]:null,uv:uv?[]:null,color:[],i:[],pack})
+  }
   const a=this.parts.get(material), off=a.p.length/3;
   const {position:p,normal:n,uv}=geom.attributes;
   const color=tint(c); m.premultiply(this.transform); nm.getNormalMatrix(m);
+  if(a.pack&&(color.r>1||color.g>1||color.b>1||color.r<0||color.g<0||color.b<0))a.hdr=true;
   for(let k=0;k<p.count;k++){
    tempP.fromBufferAttribute(p,k).applyMatrix4(m);
-   tempN.fromBufferAttribute(n,k).applyNormalMatrix(nm);
-   a.p.push(tempP.x,tempP.y,tempP.z);a.n.push(tempN.x,tempN.y,tempN.z);
-   if(boxUV){su=(k<8?boxUV[2]:boxUV[0])/6;sv=((k>=8&&k<16)?boxUV[2]:boxUV[1])/6}
-   a.uv.push(uv?uv.getX(k)*su:0,uv?uv.getY(k)*sv:0);
+   a.p.push(tempP.x,tempP.y,tempP.z);
+   if(a.n){
+    tempN.fromBufferAttribute(n,k).applyNormalMatrix(nm);
+    a.n.push(tempN.x,tempN.y,tempN.z)
+   }
+   if(a.uv){
+    if(boxUV){su=(k<8?boxUV[2]:boxUV[0])/6;sv=((k>=8&&k<16)?boxUV[2]:boxUV[1])/6}
+    a.uv.push(uv?uv.getX(k)*su:0,uv?uv.getY(k)*sv:0)
+   }
    a.color.push(color.r,color.g,color.b);
   }
   if(geom.index){for(const i of geom.index.array)a.i.push(off+i)}
@@ -104,9 +125,9 @@ class Model {
   for(const [material,a] of this.parts){
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.Float32BufferAttribute(a.p,3));
-   geo.setAttribute('normal',new T.Float32BufferAttribute(a.n,3));
-   geo.setAttribute('uv',new T.Float32BufferAttribute(a.uv,2));
-   geo.setAttribute('color',new T.Float32BufferAttribute(a.color,3));
+   if(a.n)geo.setAttribute('normal',a.pack?packedChannel(a.n,true):new T.Float32BufferAttribute(a.n,3));
+   if(a.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(a.uv,2));
+   geo.setAttribute('color',a.pack&&!a.hdr?packedChannel(a.color,false):new T.Float32BufferAttribute(a.color,3));
    geo.setIndex(a.i);
    const obj=new T.Mesh(geo,material);
    obj.castShadow=shadows && !material.isMeshBasicMaterial;
@@ -140,16 +161,19 @@ function orb(x,y,z,w,h,d,c,m=flat,detail=0,ry=0){
  b.emit(detail?roundIco:ico,matrix(x,y,z,w,h,d,0,ry,0),c,m)
 }
 function ring(x,y,z,r,t,c,m=base,rx=0,ry=0,rz=0,n=48) {
- const geo=cached('r'+[t/r,n],()=>new T.TorusGeometry(1,t/r,6,n));
+ const sides=compactScenery&&t<.105?(t<=.038?4:5):6;
+ if(compactScenery&&r<1.5)n=Math.min(n,r<.36?16:r<.8?24:36);
+ const geo=cached('r'+[t/r,n,sides],()=>new T.TorusGeometry(1,t/r,sides,n));
  b.emit(geo,matrix(x,y,z,r,r,r,rx,ry,rz),c,m)
 }
 const up=V(0,1,0);
-function beam(x1,y1,z1,x2,y2,z2,r,c,m=base,n=7,r2=r) {
+function beam(x1,y1,z1,x2,y2,z2,r,c,m=base,n=7,r2=r,open=false) {
  const len=Math.hypot(x2-x1,y2-y1,z2-z1);
  if(len<.0001)return;
  q.setFromUnitVectors(up,tempN.set(x2-x1,y2-y1,z2-z1).normalize());
  tf.compose(tempP.set((x1+x2)*.5,(y1+y2)*.5,(z1+z2)*.5),q,tempN.set(r,len,r));
- const geo=cached('b'+[r2/r,n],()=>new T.CylinderGeometry(r2/r,1,1,n));
+ if(compactScenery&&Math.max(r,r2)<.075)n=Math.min(n,Math.max(r,r2)<=.036?4:5);
+ const geo=cached('b'+[r2/r,n,open],()=>new T.CylinderGeometry(r2/r,1,1,n,1,open));
  b.emit(geo,tf,c,m);
 }
 function face(coords,z,c,m=base,d=0){

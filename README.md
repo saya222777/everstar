@@ -16,6 +16,13 @@
 
 設定 `PARTY_URL` 後，`node tools/phone-check.cjs` 會在 Chrome 模擬手機觸控、切換橫直向，並確認單機沒有連線配對。`node tools/phone-party-check.cjs --online` 則會建立臨時房間，以電腦和模擬手機測試真實邀請、移動、合照、揮手和會合。這兩項測試都需要 Playwright 及 Chrome。
 
+## 今晚去哪裡
+
+- [晶潮洞窟](https://saya222777.github.io/everstar/#visit=cave)　穿過月牙拱門，在瀑布前撥動潮汐琴。往左能讓礦脈轉成玫瑰色，往右輕碰菇傘就能喚醒水母。
+- [天穹星塔](https://saya222777.github.io/everstar/#visit=orrery)　跟著摺紙鳥沿旋梯上樓，將三座星儀的指針轉向金星。穿過玻璃橋，在星盤前放飛星鶴。
+
+這兩個連結會直接從當地入口出發。想一起走的話，進場後用「好友同行」建立房間，再把邀請連結分享給朋友。
+
 ## 好友同行版（電腦下載）
 
 [直接玩多人版](./暮星學院－好友同行.html)　·　[傳給朋友的 ZIP](./分享包/暮星學院－好友同行.zip)　·　[映月長橋雙人合照](./art/好友同行.jpg)　·　[到驛站和貓合照](./art/驛站合照.jpg)
@@ -234,5 +241,7 @@
 
 ## 專案
 
-原創的單人 3D 探索遊戲，沒有戰鬥或連線。校園內可以連續步行，其他地區透過門與地圖切換。遠山、部分塔樓和風車島是觀景模型。保留 `index.html`、`src/`、`vendor/`、`art/`、`music/evening.mp3` 和 `tools/build.cjs` 即可編修打包。開發版用 `index.html` 預覽。執行 `node tools/build.cjs` 重新建立單檔版。過去版本放在 `versions/` 中。
+原創的 3D 探索遊戲，可以單人遊玩或與好友同行。校園內可以連續步行，其他地區透過門與地圖切換。遠山、部分塔樓和風車島是觀景模型。保留 `index.html`、`src/`、`vendor/`、`art/`、`music/evening.mp3` 和 `tools/build.cjs` 即可編修打包。開發版用 `index.html` 預覽。執行 `node tools/build.cjs` 重新建立單檔版。過去版本放在 `versions/` 中。
+
+重建網頁版後，執行 `node tools/cavern-tower-check.cjs` 檢查洞窟和星塔的模型、路線、互動與存檔，加上 `--touch` 可模擬直式觸控。執行 `node tools/scenery-bench.cjs` 比較固定視角和互動後的繪製成本。兩者都使用 Playwright 和 Chrome，手機模式仍使用電腦的顯示晶片。
 

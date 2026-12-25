@@ -404,21 +404,36 @@ registerZone({id:'dungeon',name:'沉鐘地牢',spawn:[0,13.1,0,-.085],paths:[[0,
 
 /* The manta's leading and trailing edges are cut separately so the tips trail
    the shoulders as the fins flex. Texture and fin curves share the same UVs. */
-function mantaRay(){
+function mantaRay(small){
  const animal=new T.Group();scene.add(animal);
  const darkBlue=0x193368,skyBlue=0x58cffa;
+ const satin=new T.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x92b8e6,emissive:0x06102a});
+ function detail(points,r,c,m=satin){
+  const path=new T.CatmullRomCurve3(points.map(p=>V(...p)));
+  path.arcLengthDivisions=36;
+  const geo=new T.TubeGeometry(path,small?7:12,r,small?4:6,false);
+  b.emit(geo,matrix(0,0,0,1,1,1,0,0,0),c,m);geo.dispose()
+ }
  batch('晶潮鰩',()=>{
-  orb(0,.04,-.09,1.52,.66,2.42,darkBlue,flat,1);
-  orb(0,-.18,.19,1.46,.55,2.24,skyBlue,flat,1);
-  orb(0,-.36,.33,1.33,.41,1.86,0x8bf5ff,unlit,1);
-  orb(0,.01,1.58,1.28,.58,.87,0x245095,flat,1);
-  orb(0,-.11,2.14,1,.28,.31,0x99fafa,unlit,1);
-  orb(0,-.11,2.43,.42,.067,.048,0x213258,unlit,1);
+  orb(0,.04,-.09,1.52,.66,2.42,darkBlue,satin,1);
+  orb(0,-.18,.19,1.46,.55,2.24,skyBlue,satin,1);
+  orb(0,-.38,.33,1.33,.41,1.86,0xa9f7f8,satin,1);
+  orb(0,.013,1.58,1.28,.621,.87,0x245095,satin,1);
+  orb(0,-.21,2.11,1.1,.328,.396,0xacfefa,satin,1);
+  detail([[-.41,-.145,2.456],[-.24,-.204,2.49],[0,-.223,2.506],[.24,-.204,2.49],[.41,-.145,2.456]],.03,0x20224d,unlit);
   for(const s of sides){
-   orb(s*.83,.083,2.21,.204,.212,.152,0x242259,unlit,1);
-   orb(s*.83,.091,2.32,.122,.13,.074,gold,unlit,1);
-   orb(s*.83,.089,2.367,.057,.095,.041,0x092d54,unlit,1);
-   orb(s*.81,.131,2.401,.032,.026,.012,0xfffaff,unlit,1);
+   orb(s*.804,.046,2.203,.259,.26,.211,0x242259,satin,1);
+   orb(s*.804,.037,2.341,.197,.197,.113,0xffaf48,unlit,1);
+   orb(s*.794,.033,2.407,.162,.161,.087,0x071533,unlit,1);
+   orb(s*.74,.101,2.477,.047,.051,.022,0xfffaff,unlit,1);
+   orb(s*.847,-.027,2.486,.025,.026,.012,0x99ffff,unlit,1);
+   for(let j=0;j<3;j++){
+    orb(s*(.483+.062*j),-.132,2.448-j*.017,.024,.026,.017,ivory,unlit);
+    const z=1.01-j*.397;
+    detail([[s*.474,-.781,z-.065],[s*.7,-.727,z],[s*.878,-.662,z+.188]],.031,0x3282b4);
+    detail([[s*.474,-.784,z-.099],[s*.7,-.728,z-.036],[s*.878,-.662,z+.15]],.012,ivory,unlit)
+   }
+   detail([[s*.107,.377,2.255],[s*.337,.311,2.29],[s*.631,.358,2.17],[s*.986,.313,1.98]],.022,gold,unlit);
    for(let j=0;j<6;j++){
     const a=j*PI/8;
     orb(s*(.89-.079*j),-.665,-.11-.19*j,.089,.081,.078,0x2773ba,unlit);
@@ -426,20 +441,46 @@ function mantaRay(){
    }
    const horn=new T.CatmullRomCurve3([V(s*1.06,.02,1.52),V(s*1.36,-.15,2.12),V(s*1.33,-.22,2.79),V(s*1.23,.11,3.27),V(s*1.47,.34,3.54)]).getPoints(12);
    for(let j=0;j<12;j++)beam(...horn[j].toArray(),...horn[j+1].toArray(),.286-.021*j,
-     [3,7].includes(j)?0xfbd27a:j<4?0x3664af:0x6ee2ee,unlit,9,.269-.021*j);
+     [3,7].includes(j)?0xfbd27a:j<4?0x3664af:0x6ee2ee,[3,7].includes(j)?unlit:satin,9,.269-.021*j,true);
+   for(let j=1;j<=12;j++){
+    const r=.295-.021*j;
+    orb(...horn[j].toArray(),r,r,r,j<4?0x3664af:0x6ee2ee,satin)
+   }
+   for(let j=0;j<3;j++){
+    const v=horn[4+j];
+    orb(v.x-s*.14,v.y-.083,v.z,.041,.044,.057,ivory,unlit)
+   }
    for(let j=0;j<3;j++){
     const base=s*(.26+j*.24);
     beam(base,.48,1.12,base*1.36,1.42-j*.2,.44,.186,j===0?0xf1d89b:crystalBlue,unlit,5,.001)
    }
   }
-  charm(0,.279,2.41,.294,0xffedb1);
+  charm(0,.315,2.412,.214,0xffedb1);
+  at(0,-.809,.59,0,()=>{
+   ring(0,0,0,.267,.017,0x426cb9,unlit,0,0,0,22);
+   charm(0,0,.02,.318,0x2e5aba);charm(0,0,.025,.196,ivory)
+  },1,PI/2);
   ring(0,1.64,0,1.45,.031,0xffdb88,unlit,PI/2);
   ring(0,1.64,0,1.29,.016,0xffdb88,unlit,PI/2);
   at(0,1.64,0,0,()=>spokes(12,()=>orb(0,0,1.48,.041,.095,.046,0xfffdad,unlit)));
  },animal,false);
- const pattern=paint(1024,512,(ctx,w,h)=>{
-  const g=ctx.createLinearGradient(0,0,w,h);['#72f5f7','#144385','#41318b','#5c96f8','#8bfff6'].forEach((v,i)=>g.addColorStop(i/4,v));
+ const pattern=paint(small?512:1024,small?256:512,ctx=>{
+  const w=1024,h=512;if(small)ctx.scale(.5,.5);
+  const g=ctx.createLinearGradient(0,0,w,h);['#38c4e4','#144385','#303188','#8956c2','#69fded'].forEach((v,i)=>g.addColorStop(i/4,v));
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  for(let j=0;j<14;j++){
+   const x=50+j*71,y=rand(68,188);
+   ctx.beginPath();ctx.moveTo(x-67,510);ctx.quadraticCurveTo(x,477,x+89,512-y);
+   ctx.quadraticCurveTo(x+13,489,x+29,510);
+   ctx.fillStyle=j%2?'#7cf9ff73':'#d79bfa77';ctx.fill();
+   ctx.strokeStyle='#80fcfc';ctx.lineWidth=2;ctx.stroke();
+   compassStar(ctx,x+58,514-y*.56,13,4,'#dfffff')
+  }
+  for(const [x,y] of [[308,155],[534,384],[866,132]]){
+   const glow=ctx.createRadialGradient(x,y,0,x,y,126);
+   glow.addColorStop(0,'#2198fe');glow.addColorStop(1,'#bf58ff00');
+   ctx.fillStyle=glow;ctx.fillRect(x-128,y-128,256,256)
+  }
   for(let i=0;i<200;i++)compassStar(ctx,rand(0,w),rand(0,h),rand(1,6),4,'#affaff');
   for(let j=0;j<5;j++){
    ctx.beginPath();
@@ -451,8 +492,12 @@ function mantaRay(){
   }
   for(let j=0;j<8;j++){
    const x=80+125*j,y=h*(.49+.23*sin(x*.008)+.025*sin(x*.037));
-   compassStar(ctx,x,y,37,4,'#f7e391',.21);strokeCircle(ctx,x,y,23,'#d5fffc',3)
+   compassStar(ctx,x,y,50,4,'#ffe69c',.21);strokeCircle(ctx,x,y,26,'#d5fffc',3)
   }
+  ctx.save();ctx.translate(304,144);
+  strokeCircle(ctx,0,0,87,'#ffe9ae',3);strokeCircle(ctx,0,0,74,'#8ef4ff',2);
+  ctx.beginPath();ctx.arc(0,0,60,PI*.31,PI*1.69);ctx.arc(30,-12,53,-1.41,1.42,true);ctx.fillStyle='#ffeb99';ctx.fill();
+  compassStar(ctx,29,0,33,4,'#d5ffff');ctx.restore();
   ctx.fillStyle='#96ffff';ctx.fillRect(0,0,w,14);ctx.fillRect(0,h-12,w,12);
   ctx.fillStyle='#f9c66d';ctx.fillRect(0,20,w,5);ctx.fillRect(0,h-23,w,5)
  });
@@ -490,128 +535,604 @@ function mantaRay(){
  }
  return {animal,swim}
 }
-// Narrow prisms and their triangular caps share a gradient. Faceted normals,
-// luminous seams and moving bands suggest light travelling inside the stone.
-function crystalFactory(spectrum){
- const side=new T.CylinderGeometry(.69,1,1,6,1,true);
- const cap=new T.CylinderGeometry(.001,.69,1,6);
+// A single set of inclusion maps lights both the mineral seams and the
+// quartz above them. Red holds the cut facets, green the layers of growth,
+// and blue the tiny fractures and flecks of pyrite. Keep these as linear data.
+function mineralMap(small){
+ const n=small?256:512;
+ const map=paint(n,n,c=>{
+  c.scale(n/512,n/512);
+  c.fillStyle='#420000';c.fillRect(0,0,512,512);
+  for(let k=0;k<4;k++){
+   c.save();c.translate(k*128,0);
+   c.beginPath();c.rect(0,0,128,512);c.clip();
+   for(let j=0;j<41;j++){
+    const x=rand(-31,159),y=rand(0,512);
+    c.beginPath();c.moveTo(x,y);c.lineTo(x+rand(-111,71),y-rand(40,261));
+    c.lineTo(x+rand(-45,105),y+rand(-121,261));c.closePath();
+    c.fillStyle='rgba('+pick([1,15,188,255])+',0,0,'+rand(.08,.47)+')';c.fill()
+   }
+   c.globalCompositeOperation='lighter';
+   for(let j=0;j<8;j++){
+    const x=rand(-30,151),y=rand(0,500),d=rand(.12,.57),count=rand(2,8);
+    for(let i=0;i<count;i++){
+     const z=y+.8*i*i;
+     c.beginPath();c.moveTo(-1,z+x*d);c.lineTo(x,z);c.lineTo(129,z+(129-x)*d);
+     c.strokeStyle='rgba(0,255,0,'+rand(.1,.64)+')';c.lineWidth=rand(.72,2.35);c.stroke()
+    }
+   }
+   for(let j=0;j<28;j++){
+    const x=rand(3,126),y=rand(0,512),d=rand(17,141);
+    c.beginPath();c.moveTo(x,y);c.lineTo(x+rand(-5,5),y+d);
+    c.strokeStyle='rgba(0,195,0,'+rand(.09,.48)+')';c.lineWidth=rand(.47,1.44);c.stroke()
+   }
+   for(let j=0;j<56;j++){
+    const x=rand(0,128),y=rand(0,512),w=rand(.52,2.28);
+    c.fillStyle=j%3?'#00008b':'#0000ff';
+    c.beginPath();c.moveTo(x-w,y);c.lineTo(x,y+w*1.8);c.lineTo(x+w,y);c.lineTo(x,y-w*2.1);c.fill();
+    if(j%19===0)compassStar(c,x,y,rand(4,8),4,'#0000ff',.23)
+   }
+   c.restore()
+  }
+ });
+ map.colorSpace=T.NoColorSpace;
+ return map
+}
+// The two fronts of a chord pass from the strings across the lake. The
+// same travelling wave reaches the gems, their reflections and the lamps.
+const chordGLSL=`
+ uniform float chord;
+ float wave(vec2 point){
+  float d=length(point-vec2(.0,-3.75))-chord;
+  float f=min(abs(d),1.72*abs(d+1.58));
+  return (1.-smoothstep(.0,1.34,f))*(1.-smoothstep(27.,43.,chord));
+ }
+`;
+function crystalFactory(uniforms,small,glimmer){
+ // A prism needs just three triangles per face, including the pointed cap.
+ // Separate vertices on the bevel keep its normal independent of the shaft.
+ const prism=new T.BufferGeometry(),p=[],uv=[],idx=[],count=small?5:6;
+ for(let i=0;i<count;i++){
+  const k=p.length/3,a=TAU*i/count,b=TAU*(i+1)/count;
+  const y=.74+.041*cos(3*a+.63),z=.74+.041*cos(3*b+.63);
+  const topA=[.737*sin(a),y,.737*cos(a)],topB=[.737*sin(b),z,.737*cos(b)];
+  p.push(sin(a),0,cos(a),sin(b),0,cos(b),...topB,...topA,...topA,...topB,.089,1,-.108);
+  const l=i+.001,r=i+.999;
+  uv.push(l,0,r,0,r,z,l,y,l,y,r,z,i+.5,1);
+  idx.push(k,k+1,k+2,k,k+2,k+3,k+4,k+5,k+6)
+ }
+ prism.setAttribute('position',new T.Float32BufferAttribute(p,3));
+ prism.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ prism.setIndex(idx);prism.computeVertexNormals();
  const crystalMat=new T.ShaderMaterial({
-  vertexColors:true,side:T.DoubleSide,uniforms:{t:clockUniform,spectrum},
-  vertexShader:`varying vec3 tint,n;varying vec2 v;varying vec3 p;
+  vertexColors:true,side:T.DoubleSide,uniforms,
+  vertexShader:`varying vec3 tint,n,p;varying vec2 v,h;
+   uniform vec2 feet;
    void main(){
-    tint=color;v=uv;n=normalize(normalMatrix*normal);
-    vec4 loc=modelViewMatrix*vec4(position,1.);p=loc.xyz;
-    gl_Position=projectionMatrix*loc;
+    tint=color;v=uv;n=normal;
+    p=position-cameraPosition;
+    h=vec2(1.-smoothstep(1.4,6.3,distance(feet,position.xz)),normal.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
    }`,
-  fragmentShader:`
-   varying vec3 tint,n,p;varying vec2 v;uniform float t,spectrum;
+  fragmentShader:chordGLSL+`
+   varying vec3 tint,n,p;varying vec2 v,h;uniform float t,spectrum;
+   uniform sampler2D ore;
    void main(){
-    vec3 cd=mix(tint,tint.bgr,spectrum);
-    float f=1.-abs(dot(normalize(n),normalize(p)));
-    float g=abs(fract(v.x*6.)-.5);
-    float rim=smoothstep(.477,.502,g);
-    float gleam=.08*sin(19.*v.y-2.*t+v.x*2.);
-    float b=.45+.22*n.x-.12*n.z+.16*n.y;
-    vec3 col=cd*(.08+v.y*.72)*(.47+f+b+gleam)+vec3(.30,.39,.55)*rim*(.21+v.y);
-    col+=vec3(.66,.67,.74)*pow(v.y,7.)*.83;
-    gl_FragColor=vec4(mix(vec3(.017,.015,.067),col,exp(-.00042*dot(p,p))),1.);
+    vec3 eye=normalize(p),normalDir=normalize(n);
+    vec3 rose=vec3(.34+.68*tint.b,.051+.216*tint.g,.12+.62*tint.r+.36*(1.-tint.g));
+    vec3 cd=mix(tint,rose,spectrum);
+    float f=1.-abs(dot(normalDir,eye));
+    float ray=dot(reflect(eye,normalDir),vec3(.45,.79,-.41));
+    float cut=fract(v.x);
+    float g=abs(cut-.5);
+    float rim=smoothstep(.478,.5,g);
+    float y=v.y;
+    vec3 grain=texture2D(ore,vec2(v.x*.25,y)).rgb;
+    float phase=dot(p+cameraPosition,vec3(1.,.55,.63));
+    float pulse=wave(p.xz+cameraPosition.xz);
+    float nearGlow=h.x*(.61+.39*sin(2.53*t+phase));
+    float strike=max(.0,1.-abs(fract(.96*y+.177*ray+.17*grain.r+.086*sin(t*.65+phase*.14))-.68)*6.);
+    float fire=(.35+grain.r+f*.76+ray*.32)*(.042+y*y*.92)+strike*.137;
+    vec3 edge=mix(vec3(.086,.17,.43),vec3(.56,.96,1.),y);
+    vec3 col=mix(vec3(.015,.014,.076),cd,.06)+cd*fire;
+    col+=edge*(grain.g*(.19+.28*ray+.46*nearGlow)+rim*(.43+y*.37)+f*f*.193);
+    col+=vec3(.36,.29,.41)*max(0.,grain.r-.52)*(.7+y+nearGlow);
+    col+=vec3(1.,.77,.43)*grain.b*(.49+.45*sin(t*2.2+phase*1.5)+nearGlow+2.*pulse);
+    col+=pow(y,8.)*vec3(.57,.74,.87)+(.09+cd)*(.16*nearGlow+.76*pulse);
+    col+=vec3(.32,.65,.78)*pow(max(0.,ray),14.)*(.18+.79*y);
+    gl_FragColor=vec4(mix(vec3(.023,.022,.119),col,exp(-.00048*dot(p,p))),1.);
     #include <colorspace_fragment>
    }`
  });
  function shard(x,y,z,r,h,a,lean,c){
-  at(x,y,z,a,()=>{
-   b.emit(side,matrix(0,.385*h,0,r,.77*h,r,0,0,0),c,crystalMat,1,.77);
-   const top=cached('prism-tip',()=>{
-    const geo=cap.clone(),uv=geo.attributes.uv;
-    for(let k=0;k<uv.count;k++)uv.setY(k,.77+.23*uv.getY(k));
-    return geo
-   });
-   b.emit(top,matrix(0,.885*h,0,r,.23*h,r,0,0,0),c,crystalMat)
-  },1,lean);
+  b.emit(prism,matrix(x,y,z,r,h,r,lean,a,0),c,crystalMat)
  }
- const colors=[0x53dcff,0x3561e4,0xb77efe,0x6affd2,0xfd87d7];
+ const colors=[0x20d3fb,0x465de9,0xb668f7,0x2edcb7,0xff79be];
  function geode(x,y,z,s,i,lit=false){
   const c=colors[i];
   shard(x,y,z,s*.213,s,rand(0,6),rand(-.21,.21),c);
   for(let k=0;k<7;k++){
    const a=k*TAU/7;
-   shard(x+.18*s*sin(a),y,z+.18*s*cos(a),s*rand(.054,.151),rand(.29,.83)*s,a,rand(.26,.72),k%4===3?colors[(i+1)%colors.length]:c)
+   const r=s*rand(.054,.151),h=rand(.29,.83)*s,lean=rand(.26,.72);
+   const spread=Math.min(.163*s,1.1);
+   if(!small||k%3!==1)shard(x+spread*sin(a),y-.024*s,z+spread*cos(a),r,h,a,lean,k%4===3?colors[(i+1)%colors.length]:c)
   }
-  if(lit)glow(x,y+s*.59,z,s*1.82,c,.39)
+  if(lit)glimmer(x,y+s*.59,z,s*1.68,c,.32)
  }
  return {geode,shard}
 }
-function cavernWater(spectrum){
+// All fixed glows, including those reflected off the stone, share one draw.
+function caveLamps(uniforms){
+ const lamps=[];
+ function glimmer(x,y,z,size,col,alpha){
+  const center=V(x,y,z).applyMatrix4(b.transform);
+  lamps.push({center,size:size*b.transform.getMaxScaleOnAxis(),col,alpha})
+ }
+ function mount(){
+  const material=new T.ShaderMaterial({
+   uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   vertexShader:chordGLSL+`
+    varying vec2 v;varying vec4 c;
+    uniform float t;
+    void main(){
+     vec4 q=modelViewMatrix*instanceMatrix[3];
+     float pulse=wave(instanceMatrix[3].xz);
+     float dim=1.-smoothstep(8.,39.,-q.z)*.71;
+     float spark=.94+.06*sin(t*2.7+instanceMatrix[3].z);
+     q.xy+=position.xy*instanceMatrix[0].x*(spark+.23*pulse);
+     v=uv;c=vec4(instanceColor,dim*instanceMatrix[1].y*(spark+.76*pulse));
+     gl_Position=projectionMatrix*q;
+    }`,
+   fragmentShader:`
+    varying vec2 v;varying vec4 c;uniform sampler2D bloomTex;
+    void main(){
+     gl_FragColor=texture2D(bloomTex,v)*c;
+     #include <colorspace_fragment>
+    }`
+  });
+  const obj=new T.InstancedMesh(unitPlane,material,lamps.length);
+  obj.name='燈影';obj.frustumCulled=false;scene.add(obj);
+  lamps.forEach(({center:p,size,col,alpha},i)=>{
+   obj.setMatrixAt(i,matrix(p.x,p.y,p.z,size,alpha,1,0,0,0));
+   obj.setColorAt(i,tint(col))
+  });
+  lamps.length=0
+ }
+ return {glimmer,mount}
+}
+function cavernWater(uniforms){
  const waterMat=new T.ShaderMaterial({
-  uniforms:{t:clockUniform,spectrum},
+  uniforms,
   vertexShader:`
    varying vec3 p;
    void main(){
     vec4 wp=modelMatrix*vec4(position,1.);
     p=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
    }`,
-  fragmentShader:noiseGLSL+`
+  fragmentShader:noiseGLSL+chordGLSL+`
    varying vec3 p;uniform float t,spectrum;
    void main(){
     vec2 v=p.xz;
     float rip=noise(v*vec2(1.5,7.)+vec2(0.,t*.65))*.63+noise(v*vec2(3.,12.)+vec2(0.,-t*.4))*.37;
-    float drift=noise(.86*v+t*.13)+.13*rip;
-    vec3 col=mix(vec3(.002,.016,.052),vec3(.005,.138,.23),smoothstep(.27,.84,drift));
-    col+=vec3(.012,.08,.09)*sin(v.y*.45+rip*5.);
+    float drift=noise(.61*v+t*.13)+.13*rip;
+    vec3 col=mix(vec3(.003,.009,.057),vec3(.008,.112,.19),smoothstep(.26,.94,drift));
+    vec2 st=abs(v+vec2(rip,.55-rip));
+    float lattice=abs(.42-drift+.052*sin(4.72*v.y+t));
+    col+=vec3(.0,.105,.11)*(1.-smoothstep(.0,.055,lattice));
+    float nearPrism=smoothstep(1.,5.,st.x)*(1.-smoothstep(7.,16.,st.y));
+    float bar=noise(vec2(v.x+v.y*.083+rip*.95,drift*.17));
+    vec3 reflected=mix(vec3(.04,.45,.69),vec3(.53,.126,.66),bar);
+    col+=reflected*rip*rip*(nearPrism+.34)*(.31+bar);
     float fall=smoothstep(4.,20.,-v.y)*exp(-.014*v.x*v.x);
-    float shine=pow(rip,4.)*fall*3.;
-    col+=vec3(.21,.88,.91)*(shine+.25*fall);
+    float shore=exp(-.4*abs(25.-st.x))*(1.-smoothstep(5.,9.,st.y));
+    float shine=pow(rip,4.)*(fall+shore)*2.;
+    col+=vec3(.11,.79,.88)*(shine+.21*fall+.11*shore);
     col+=vec3(.89,.97,.99)*pow(rip,14.)*1.68;
-    col=mix(col,col.bgr,spectrum*.83);
-    gl_FragColor=vec4(max(vec3(.0),col),1.);
+    col+=vec3(.55,.87,.96)*wave(v)*(.14+smoothstep(.48,.62,rip));
+    col=mix(col,col.bgr*vec3(1.,.66,1.)+col.b*vec3(.0,.0,.42),spectrum*.83);
+    gl_FragColor=vec4(mix(vec3(.024,.022,.085),col,1.-smoothstep(22.,42.,length(v))),1.);
     #include <colorspace_fragment>
    }`
  });
  const water=new T.Mesh(new T.PlaneGeometry(135,135),waterMat);
  water.rotation.x=-PI/2;water.position.y=-1.15;scene.add(water);
  const fallsMat=new T.ShaderMaterial({
-  transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,uniforms:{t:clockUniform,spectrum},
-  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:noiseGLSL+`
-   varying vec2 v;uniform float spectrum,t;
+  transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,uniforms,
+  vertexShader:`varying vec2 v;varying vec3 p;void main(){v=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:noiseGLSL+chordGLSL+`
+   varying vec2 v;varying vec3 p;uniform float spectrum,t;
    void main(){
-    float rib=noise(vec2(v.x*48.+.13*sin(t+v.y*8.),v.y*4.+t*2.4));
+    float rib=noise(vec2(v.x*46.+.28*sin(t+v.y*8.),v.y*4.+t*2.4));
     float q=noise(vec2(v.x*85.,v.y*5.+t*3.3));
-    float a=smoothstep(.0,.19,v.x)*smoothstep(.0,.15,1.-v.x)*smoothstep(.0,.15,1.-v.y);
-    vec3 col=vec3(.035,.48,.83)+vec3(.34,.61,.71)*pow(q,3.);
-    col=mix(col,col.bgr,spectrum*.73);
-    gl_FragColor=vec4(col,a*(rib+.13)*.71);
+    float ribbons=noise(vec2(v.x*15.+.07*sin(t*.69+v.y*4.),.29*t));
+    float mist=1.-smoothstep(.02,.16,v.y-.045*rib);
+    float a=smoothstep(.0,.16,v.x)*smoothstep(.0,.17,1.-v.x)*smoothstep(.0,.16,1.-v.y);
+    vec3 col=mix(vec3(.049,.6,.71),vec3(.133,.167,.626),v.y);
+    col+=vec3(.44,.72,.92)*(pow(q,3.)+mist+wave(p.xz)*.46);
+    col=mix(col,col.bgr*vec3(1.,.65,1.)+col.b*vec3(.0,.0,.4),spectrum*.73);
+    gl_FragColor=vec4(col,a*(rib*.45+q*.39+.06)*(ribbons+.281+mist*.23));
     #include <colorspace_fragment>
    }`
  });
- for(const [x,z,h,w] of [[0,-22.6,21,10],[-17,-26,14,6],[17,-26,14,6],[-25,0,21,14],[25,0,21,14]]){
-  const falls=new T.Mesh(new T.PlaneGeometry(w,h+1.4),fallsMat);
-  falls.position.set(x,h/2-1,z);if(x>24||x< -24)falls.rotation.y=x>0?-PI/2:PI/2;
-  scene.add(falls)
- }
+ fallsMat.forceSinglePass=true;
+ batch('星瀑',()=>{
+  for(const [x,z,h,w] of [[0,-22.6,18,10],[-17,-26,14,6],[17,-26,14,6],[-25,0,21,14],[25,0,21,14]])
+   plane(x,h/2-1,z,w,h+1.4,0xffffff,fallsMat,x>24?-PI/2:x< -24?PI/2:0)
+ },scene,false)
 }
 
+// A plank-width repeat with inlaid brass running in a double wave. The
+// boards are still separate solids so their chipped ends retain a silhouette.
+function shellWalk(small){
+ const tex=paint(small?512:1024,small?256:512,c=>{
+  if(small)c.scale(.5,.5);
+  for(let i=0;i<6;i++){
+   const y=i*512/6,h=512/6;
+   c.fillStyle=['#68414a','#582e3b','#834750','#5f3440','#6b3749','#774649'][i];
+   c.fillRect(0,y,1024,h+1);
+   c.save();c.beginPath();c.rect(0,y,1024,h);c.clip();
+   for(let j=0;j<166;j++){
+    const x=rand(-640,960),v=y+rand(-4,h+4),d=rand(61,1403);
+    c.strokeStyle=j%3?'#24172946':'#ffbf8f26';c.lineWidth=rand(.51,3.26);
+    c.beginPath();c.moveTo(x,v);
+    c.bezierCurveTo(x+d*.34,v+rand(-9,9),x+d*.628,v+rand(-7,7),x+d,v+rand(-4,4));c.stroke()
+   }
+   c.fillStyle='#1d1939';c.fillRect(0,y,1024,3);
+   c.fillStyle='#ffc98481';c.fillRect(0,y+3,1024,1.75);
+   c.restore()
+  }
+  const g=c.createLinearGradient(0,0,1024,0);
+  for(const [f,col] of [[0,'#110c27ce'],[.31,'#19203910'],[.67,'#16334913'],[1,'#110c27ce']])g.addColorStop(f,col);
+  c.fillStyle=g;c.fillRect(0,0,1024,512);
+  for(const s of sides){
+   c.save();c.translate(512,0);c.scale(s,1);
+   c.fillStyle='#193c50';c.fillRect(323,0,44,512);
+   for(const x of [313,322,368,377]){
+    c.fillStyle=x===313?'#f1bc72':'#c49262';c.fillRect(x,0,x===322||x===368?4:2,512)
+   }
+   for(const side of sides){
+    c.beginPath();
+    for(let j=-2;j<514;j+=2)c.lineTo(345+side*15*sin(j*TAU/256),j);
+    c.strokeStyle=side>0?'#ffd583':'#65d9d2';c.lineWidth=2.7;c.stroke()
+   }
+   for(let i=0;i<4;i++){
+    const y=i*128+64;
+    compassStar(c,345,y,12,4,i%2?'#ffe59b':'#90eff6');
+    c.fillStyle='#a17551';c.fillRect(292,y-1,22,2);
+    compassStar(c,288,y,6,4,'#cea171')
+   }
+   c.restore()
+  }
+ });
+ return new T.MeshBasicMaterial({map:tex,vertexColors:true})
+}
+function pearlStone(small){
+ const tex=paint(small?256:512,small?256:512,c=>{
+  if(small)c.scale(.5,.5);
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+   c.save();c.translate(i*128+64,j*128+64);
+   const g=c.createLinearGradient(-64,-64,64,64);
+   g.addColorStop(0,pick(['#5e7796','#60758d','#617698']));
+   g.addColorStop(1,pick(['#283953','#283553','#213556']));
+   c.fillStyle=g;c.fillRect(-65,-65,130,130);
+   for(let k=0;k<72;k++){
+    const x=rand(-64,64),y=rand(-64,64);
+    c.fillStyle=k%3?'#8ab7b628':'#94bbcc37';c.fillRect(x,y,rand(.9,6.1),1.5)
+   }
+   c.strokeStyle='#182640';c.lineWidth=2;c.strokeRect(-63,-63,126,126);
+   c.strokeStyle='#90d8de67';c.lineWidth=1;c.strokeRect(-59,-59,118,118);
+   c.strokeStyle='#9de5e94d';
+   for(let k=0;k<4;k++){
+    c.rotate(PI/2);c.beginPath();c.arc(-64,-64,27,0,PI/2);c.stroke()
+   }
+   c.restore()
+  }
+  for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){
+   compassStar(c,128*i,128*j,22,4,'#132b46',.52);
+   compassStar(c,128*i,128*j,16,4,'#92a7a9',.37)
+  }
+ });
+ return mat({map:tex})
+}
+// Strata are projected in world space so seams pass continuously between
+// adjacent outcrops. The lower bands carry light reflected from the water.
+function caveStone(uniforms){
+ return new T.ShaderMaterial({
+  vertexColors:true,uniforms,
+  vertexShader:`
+   varying vec3 p,c;
+   void main(){
+    p=position;
+    float key=dot(normal,vec3(-.51,.73,.45));
+    float bounce=dot(normal,vec3(.58,-.64,-.46));
+    c=color*(.56+.35*key)+vec3(.016,.036,.067)*max(0.,bounce);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:chordGLSL+`
+   varying vec3 p,c;uniform float t,spectrum;uniform vec2 feet;
+   uniform sampler2D ore;
+   void main(){
+    vec2 v=vec2(p.x+p.z*.745,p.y-.126*p.x+.15*p.z);
+    v.y+=.53*sin(.67*v.x+.283*p.y)+.24*sin(1.4*p.x-.71*p.z);
+    vec3 map=texture2D(ore,v*vec2(.045,.162)).rgb;
+    vec3 cuts=texture2D(ore,v.yx*vec2(.072,-.089)).rgb;
+    float dust=.54*map.r+.28*cuts.r;
+    float ridge=fract(dust*.64+v.y*.63+.075*sin(v.x*3.));
+    float lip=smoothstep(.69,.98,ridge),crack=smoothstep(.0,.19,ridge);
+    float flecks=map.b*(.54+.44*sin(t*1.7+p.x+p.y*4.));
+    float wavelet=.5+.5*cos(p.y*8.7-t*1.82+v.x*2.+4.71*dust);
+    float swell=max(0.,1.-abs(p.y+.24)*.364);
+    float nearStone=1.-smoothstep(1.3,4.,distance(feet,p.xz));
+    vec3 lit=mix(vec3(.018,.399,.54),vec3(.61,.124,.295),spectrum);
+    vec3 col=c*(.41+.91*dust+.29*crack+.31*lip);
+    col+=vec3(.019,.051,.113)*(map.g+cuts.g*.37+flecks+.1*lip);
+    col+=lit*((.037+.16*wavelet*wavelet)*swell+map.g*(.083+nearStone*.3+wave(p.xz)));
+    vec3 d=p-cameraPosition;
+    gl_FragColor=vec4(mix(vec3(.017,.017,.079),col,exp(-.00076*dot(d,d))),1.);
+    #include <colorspace_fragment>
+   }`
+ })
+}
+// Painted sectors of the tide clock use a single clear disc. The physical
+// teeth, lamps and pendants stay fixed as the constellations turn past them.
+function tideDial(small){
+ const map=paint(small?512:1024,small?512:1024,c=>{
+  if(small)c.scale(.5,.5);
+  c.translate(512,512);
+  const gold='#ffd38c',mint='#9bffff',deep='#18264a';
+  function band(r,w,col){strokeCircle(c,0,0,r,col,w)}
+  band(405,56,deep);band(364,10,'#1a3863');band(463,12,deep);
+  for(const r of [347,378,432,443,467])band(r,r===432?5:2.5,r===378?mint:gold);
+  for(let j=0;j<120;j++){
+   c.rotate(TAU/120);
+   c.fillStyle=j%5?'#6fdcdf':'#fff2b5';c.fillRect(-1.3,349,2.7,j%5?7:21);
+   if(j%5!==0)continue;
+   c.save();c.translate(0,404);c.rotate(PI/4);
+   c.fillStyle='#214c73';c.fillRect(-16,-16,32,32);
+   c.strokeStyle=gold;c.lineWidth=2;c.strokeRect(-16,-16,32,32);
+   c.rotate(-PI/4);
+   if(j%10===0)compassStar(c,0,0,14,4,mint,.28);
+   else{
+    c.beginPath();c.arc(0,0,11,0,TAU);c.fillStyle=gold;c.fill();
+    c.beginPath();c.arc(5,-4,9,0,TAU);c.fillStyle='#214c73';c.fill()
+   }
+   c.restore();
+   if(j%15)continue;
+   c.beginPath();c.moveTo(0,360);c.quadraticCurveTo(3,316,46,288);c.quadraticCurveTo(13,331,0,360);
+   c.fillStyle='#ffe6a7b5';c.fill();
+   c.beginPath();c.moveTo(0,360);c.quadraticCurveTo(-3,316,-46,288);c.quadraticCurveTo(-13,331,0,360);c.fill();
+   compassStar(c,0,275,22,4,'#b7fffa',.12)
+  }
+  for(let j=0;j<8;j++){
+   c.rotate(PI/4);
+   c.beginPath();c.arc(0,322,117,PI,TAU);
+   c.strokeStyle='#9ceeffaf';c.lineWidth=1.8;c.stroke()
+  }
+ });
+ const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+ const dial=new T.Mesh(new T.PlaneGeometry(12.13,12.13),material);
+ dial.name='月汐星軌';dial.position.set(0,7.34,-21.04);
+ dial.renderOrder=1;scene.add(dial);
+ return dial
+}
+function lampCaps(uniforms,small){
+ const cap=new T.LatheGeometry([[.002,.58],[.39,.527],[.78,.36],[.988,.078],[1,-.041],[.91,-.157],[.189,-.063],[.001,-.066]].map(a=>new T.Vector2(...a)),small?7:10);
+ const material=new T.ShaderMaterial({
+  uniforms,vertexColors:true,side:T.DoubleSide,
+  vertexShader:`
+   varying vec3 p,c;varying vec2 v;
+   void main(){
+    p=position;c=color*(.81+.22*normal.y+.165*normal.z);
+    v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:chordGLSL+`
+   varying vec3 p,c;varying vec2 v;
+   uniform vec2 feet;uniform float t;
+   void main(){
+    float pulse=wave(p.xz);
+    float nearCap=1.-smoothstep(.52,3.34,distance(feet,p.xz));
+    float dots=length(vec2(fract(9.*v.x)-.5,(v.y-.3)*6.));
+    float stars=length(vec2(fract(15.*v.x+.25)-.5,(v.y-.424)*10.));
+    float glow=1.-smoothstep(.091,.19,min(dots,stars));
+    float ribs=.5+.5*sin(v.x*144.);
+    float y=v.y+.013*sin(v.x*44.);
+    float rim=1.-smoothstep(.012,.053,abs(y-.621));
+    float shimmer=(.57+.43*cos(4.2*t+9.8*p.x+p.z*6.3))*nearCap;
+    vec3 col=c*(.19+.67*y+.147*ribs);
+    col+=vec3(.79,.92,.98)*(.7*glow+rim+.136*(1.-y));
+    col+=vec3(.63,.47,.59)*(shimmer+.75*pulse)*(.25+glow+.3*rim);
+    if(y>.7)col=mix(c,vec3(.91,.78,.38),.38+.51*ribs);
+    gl_FragColor=vec4(col,1.);
+    #include <colorspace_fragment>
+   }`
+ });
+ return (x,y,z,r,color)=>b.emit(cap,matrix(x,y,z,r,r,r,.099*sin(x*2.),x,.16*cos(z*4.)),color,material)
+}
+// One flexible bell and its trailing ribbons are shared by the whole shoal.
+function lanternJellies(uniforms,small){
+ const mat=new T.ShaderMaterial({
+  uniforms,side:T.DoubleSide,
+  vertexShader:`
+   varying vec3 q,c;
+   uniform float t;
+   void main(){
+    q=position;c=instanceColor;
+    vec3 p=position;
+    float delay=max(.0,-p.y-.13);
+    float beat=t*3.45+instanceMatrix[3].z;
+    p.x+=delay*.135*sin(beat+q.x*2.-delay*4.4);
+    p.z+=delay*.104*cos(beat+q.z*3.-delay*4.8);
+    p.y+=.056*length(p.xz)*sin(7.*atan(p.x,p.z)+beat);
+    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 q,c;
+   uniform float t;
+   void main(){
+    float d=max(.0,-q.y-.15);
+    float turn=atan(q.x,q.z);
+    float curl=.5+.5*sin(t*2.61+turn*6.+q.y*4.);
+    vec3 col=c*(.55+.21*curl)+.19*vec3(.71,.86,.93);
+    if(d>.0){
+     col*=.72+.21*sin(d*17.-t*6.);
+     col+=c*.63*max(.0,d-.71);
+    }else{
+     float edge=1.-smoothstep(.0,.04,abs(q.y+.09));
+     float spokes=pow(.5+.5*cos(turn*8.),6.);
+     float dots=1.-smoothstep(.021,.043,length(vec2(.28*fract(turn*2.54648)-.14,q.y-.052)));
+     col+=(.55*spokes+.61*dots+edge)*vec3(.99,.93,.84);
+     col+=max(.0,q.y)*vec3(.73,.8,.89);
+    }
+    gl_FragColor=vec4(col,1.);
+    #include <colorspace_fragment>
+   }`
+ });
+ const template=batch('浮燈水母',()=>{
+  const shape=[[.001,.43],[.29,.357],[.471,.219],[.561,.011],[.551,-.14],[.354,-.066],[.001,-.111]];
+  const shell=new T.LatheGeometry(shape.map(p=>new T.Vector2(...p)),small?12:20);
+  b.emit(shell,matrix(0,0,0,1,1,1,0,0,0),ivory,mat);
+  const ribbon=new T.CylinderGeometry(.009,.037,1,small?3:4,small?4:7,true);
+  spokes(small?6:8,i=>{
+   const length=1.09+(i%3)*.248;
+   b.emit(ribbon,matrix(0,-.1-length*.5,.38,1,length,1,PI,0,0),ivory,mat);
+   orb(0,-.1-length,.38,.037,.087,.037,ivory,mat)
+  })
+ },new T.Group(),false);
+ const obj=new T.InstancedMesh(template.children[0].geometry,mat,12);
+ obj.name='浮燈水母';obj.frustumCulled=false;
+ for(let i=0;i<12;i++)obj.setColorAt(i,tint(pick([0xff9ed6,0x79fcea,0x9be1ff,0xffccb0])));
+ scene.add(obj);
+ return (t,lift)=>{
+  obj.visible=lift>.023;
+  if(!obj.visible)return;
+  for(let i=0;i<obj.count;i++){
+   const a=i*.78+t*.23,h=lift*(4.8+4.4*sin(i*4.31)*.68+2.2)-2;
+   const s=.71+sin(t*2+i)*.13;
+   obj.setMatrixAt(i,matrix(18.5+4.21*sin(a),h+sin(t*1.26+i)*.72,-4.82+3.28*cos(a),
+    s*lift,(1.3-s*.5)*lift,s*lift,0,a,.23*cos(t+i)))
+  }
+  obj.instanceMatrix.needsUpdate=true
+ }
+}
 function cave(api){
+ const small=document.documentElement.classList.contains('touch');
  const spectrum={value:api.get('rose',false)?1:0};
- const {geode,shard}=crystalFactory(spectrum);
- const basalt=0x223351,glacier=0x42618b,surface=0x6385a1;
+ const prior=seed,ore=mineralMap(small);seed=prior;
+ const uniforms={t:clockUniform,spectrum,ore:{value:ore},bloomTex:{value:halo},feet:{value:new T.Vector2()},chord:{value:48}};
+ const {glimmer,mount}=caveLamps(uniforms);
+ const {geode,shard}=crystalFactory(uniforms,small,glimmer);
+ const wood=shellWalk(small),tile=pearlStone(small);seed=prior;
+ const brasswork=new T.MeshPhongMaterial({side:T.DoubleSide,vertexColors:true,shininess:41,specular:0xffdfa2,emissive:0x351604});
+ const gilt=0xe69e47,lemon=0xffdd8e,copper=0xb96937,navy=0x132a48,lagoon=0x237b90,foam=0x89fff0;
+ function curve(points,r,c,m=brasswork,n=12,k=5){
+  const path=new T.CatmullRomCurve3(points.map(p=>V(...p)));
+  path.arcLengthDivisions=48;
+  const geo=new T.TubeGeometry(path,small?Math.max(4,Math.round(n*.65)):n,r,small?Math.max(3,k-1):k,false);
+  b.emit(geo,matrix(0,0,0,1,1,1,0,0,0),c,m);geo.dispose()
+ }
+ function crescent(x,y,z,size){
+  const outline=[];
+  for(let i=0;i<=24;i++){
+   const a=-.43+((PI+.86)*i)/24;
+   outline.push([x+size*cos(a),y-size*sin(a)])
+  }
+  for(let i=1;i<24;i++){
+   const a=i*PI/24;
+   outline.push([x-size*cos(a)*.909,y+size*(.417-.943*sin(a))])
+  }
+  face(outline,z-.05,lemon,brasswork,.087);
+  charm(x,y+.155*size,z+.058,.496*size,ivory);
+  glimmer(x,y+.155*size,z+.091,2.45*size,0xffc96f,.48)
+ }
+ // Polished lantern stems are set just outside the walking corridor.
+ function lantern(u,v){
+  at(u,0,v,0,()=>{
+   const n=small?6:8;
+   disk(0,.03,0,.122,2.36,navy,base,n);
+   for(const [r,y,d,c] of [[.19,.055,.092,copper],[.173,.15,.126,gilt],[.146,.786,.058,gilt],[.169,.932,.084,lemon],[.214,1.078,.067,copper],[.206,1.119,.042,lemon]]){
+    disk(0,y,0,r,d,c,brasswork,n)
+   }
+   if(!small)spokes(4,()=>box(0,.477,.124,.031,.48,.017,gilt,brasswork));
+   cyl(0,1.021,0,.19,.103,.146,lagoon,base,n);
+   cyl(0,1.241,0,.156,.127,.219,0xffc974,unlit,n);
+   cyl(0,1.46,0,.036,.156,.226,0xffefc6,unlit,n);
+   spokes(4,()=>{
+    beam(0,1.132,.16,0,1.352,.182,.016,gilt,brasswork,4,.018,true);
+    beam(0,1.352,.182,0,1.557,.051,.018,lemon,brasswork,4,.013,true)
+   });
+   disk(0,1.584,0,.059,.089,gilt,brasswork,n);
+   orb(0,1.661,0,.047,.073,.047,foam,unlit);
+   glimmer(0,1.349,0,1.98,0xffbb65,.77);
+   pool(0,.005,0,1.68,0xe58744)
+  })
+ }
+ function tideArch(){
+  at(0,0,12,0,()=>{
+   for(const s of sides){
+    const path=[[2.815,1],[2.815,3.392],[2.646,4.468],[2.132,5.187],[1.396,5.589],[.631,5.939],[0,6.517]];
+    const arch=(y,z)=>path.map(([x,h])=>[s*x,h+y,z]);
+    curve(arch(0,0),.173,navy,base,21,8);
+    curve(arch(.139,0),.066,gilt,brasswork,21);
+    curve(arch(-.147,0),.044,lemon,brasswork,21);
+    for(const d of sides){
+     curve(arch(.037,.167*d),.031,gilt,brasswork,21);
+     curve(arch(-.036,.164*d),.014,foam,unlit,21,4)
+    }
+    const x=s*2.815;
+    for(const [y,h,r] of [[1.714,.178,.232],[1.863,.068,.207],[3.089,.108,.223],[3.221,.071,.244],[3.363,.129,.274],[3.524,.048,.264]]){
+     disk(x,y,0,r,h,gilt,brasswork,10)
+    }
+    orb(x,2.532,0,.247,.534,.252,lagoon,base,1);
+    for(const d of sides){
+     orb(x,2.546,.209*d,.101,.286,.115,foam,unlit);
+     glimmer(x,2.54,.26*d,1.08,crystalBlue,.42)
+    }
+    // Paired scrolls branch away from the arch like the ray's fins.
+    const curl=[[2.832,3.241],[2.382,4.469],[1.786,4.989],[1.432,5.073],[1.233,5.276],[1.379,5.39],[1.436,5.262]];
+    curve(curl.map(([u,h])=>[s*u,h,0]),.053,lemon,brasswork,19);
+    for(let j=0;j<3;j++){
+     const u=(2.167-j*.261)*s,y=4.728+j*.105;
+     const length=.418+(j===1?.246:0);
+     beam(u,y+.13,0,u,y-length,0,.014,gilt,brasswork,4,.014,true);
+     orb(u,y-length,0,.075,.168,.075,j===1?ivory:foam,unlit);
+     glimmer(u,y-length,0,.551,j===1?gold:crystalBlue,.49)
+    }
+    for(let j=0;j<6;j++){
+     const l=1.55-.159*j,h=5.721+.069*j;
+     beam(s*l,h,.013,s*(l+.233),h+.237+.099*j,.013,.078,j%2?lemon:lagoon,j%2?brasswork:base,5,.004);
+     beam(s*l,h,.091,s*(l+.233),h+.237+.099*j,.021,.018,lemon,brasswork,4,.003)
+    }
+    curve([[0,5.619,0],[.589*s,5.296,0],[1.037*s,5.364,0],[1.536*s,5.587,0]],.024,gilt,brasswork,12,4);
+    for(let i=0;i<8;i++)orb(s*(.379+i*.137),5.288+(i-1)**2*.007,0,.031,.037,.031,lemon,unlit)
+   }
+   ring(0,5.827,0,.535,.032,gilt,brasswork,0,0,0,32);
+   crescent(0,5.772,.011,.429);
+   beam(0,5.323,0,0,5.048,0,.019,gilt,brasswork,4);
+   orb(0,5.013,0,.099,.202,.099,foam,unlit);
+   glimmer(0,5.037,0,.853,0x64f1ff,.7);
+   orb(0,6.517,0,.166,.324,.147,foam,unlit);
+   glimmer(0,6.517,0,1.464,crystalBlue,.54)
+  })
+ }
+ const basalt=0x293553,glacier=0x42618b;
+ const crag=caveStone(uniforms),dial=tideDial(small),cap=lampCaps(uniforms,small);
  let tuned=spectrum.value,called=false,distance=0,twinkle=false;
- cavernWater(spectrum);
+ cavernWater(uniforms);
  dustField(api,0,7,0,27,10,25,1500,0x81e7ff,.31);
  dustField(api,0,3,2,17,5,19,320,0xffc981,.24);
  const animalLight=new T.PointLight(crystalBlue,19,18);scene.add(animalLight);
  function shelf(x,y,z,r){
-  cyl(x,(y-4)/2,z,r,r*1.13,y+4,basalt,flat,6);
-  cyl(x,y-.13,z,r*1.03,r,.26,pick([glacier,0x324b6a,0x413672,0x385e77]),flat,6);
+  cyl(x,(y-4)/2,z,r,r*1.13,y+4,basalt,crag,6);
+  cyl(x,y-.13,z,r*1.03,r,.26,pick([glacier,0x324b6a,0x413672,0x385e77]),crag,6);
  }
  function fungi(x,y,z,s,c){
   at(x,y,z,rand(0,TAU),()=>{
    for(let i=0;i<7;i++){
     const a=TAU*i/7,w=rand(.21,.55),h=rand(.47,1.64),u=.71*sin(a),v=.71*cos(a);
-    beam(u*.78,0,v*.78,u,h,v,.094,0x9dcddd,base,6,.044);
-    orb(u,h,v,w,.48*w,w,c,unlit,1);
-    orb(u,h-.02,v,w,.28*w,w,ivory,unlit);
-    for(let k=0;k<4;k++)orb(u+w*.51*sin(k*1.57),h+w*.38,v+w*.51*cos(k*1.57),w*.12,w*.09,w*.12,ivory,unlit)
+    if(small&&i%3===1)continue;
+    beam(u*.78,0,v*.78,u,h,v,.094,0x9dcddd,base,6,.044,true);
+    cap(u,h,v,w,c);
+    if(i===0||i===4)glimmer(u,h-.041,v,w*4,c,.34)
    }
    pool(0,0,0,5,c);
   },s);
@@ -619,14 +1140,21 @@ function cave(api){
  batch('萬年晶脈',()=>{
   for(let j=0;j<110;j++){
    const a=TAU*j/110,r=rand(40,46),x=r*sin(a),z=r*cos(a);
-   orb(x,10,z,rand(5,11),rand(15,30),rand(6,13),pick([0x26254d,0x21244a,0x202b4e]),flat,1,a);
+   orb(x,10,z,rand(5,11),rand(15,30),rand(6,13),pick([0x26254d,0x21244a,0x202b4e]),crag,0,a);
    const k=rand(.74,.93),h=rand(5,21);
    shelf(x*k,h,z*k,rand(1.5,3.5));
    if(j%2===0)geode(x*k,h-.7,z*k,rand(5.5,12),j%5);
   }
   for(let i=0;i<240;i++){
    const x=rand(-34,34),z=rand(-39,33),h=rand(4,18);
-   cyl(x,28-.5*h,z,rand(1,4),.033,h,pick([basalt,0x3b294e,0x303965]),flat,6,rand(-.12,.12),0,rand(-.17,.17))
+   const r=rand(1,4),c=pick([basalt,0x3b294e,0x303965]),a=rand(-.12,.12),q=rand(-.17,.17);
+   if(small&&i%2)continue;
+   cyl(x,28-.5*h,z,r,.033,h,c,crag,6,a,0,q);
+   if(i%4===0){
+    const u=x+q*h/2,v=z-a*h/2;
+    shard(u,28.9-h,v,.118*r,1.1+.91*r,q,PI+a*.34,i%3?0x4eaecc:0xb067ef);
+    glimmer(u,27.8-h,v,1.72,crystalBlue,.37)
+   }
   }
   box(0,29,0,120,3,120,0x171632);
   for(const s of sides){
@@ -646,32 +1174,87 @@ function cave(api){
    }
    for(let i=0;i<17;i++){
     const a=i/16,x=(9-6*a*a)*s,y=14.7*a,z=-23.5;
-    orb(x,y,z,2.24,2.38,1.58,basalt,flat,0,a*1.41);
+    orb(x,y,z,2.24,2.38,1.58,basalt,crag,0,a*1.41);
     if(i%3===0)shard(x,y,z,.82,rand(2.5,5.61),s*PI/2,.8,crystalBlue)
    }
   }
-  for(let i=0;i<17;i++)orb(rand(-4,4),rand(14.2,16.7),-23.6,2.84,2.38,2,basalt,flat,0,rand(-.6,.6));
-  for(const r of [4.71,5.09])ring(0,7.5,-22,r,.026,0xb5f5ff,unlit,0,0,0,72);
-  at(0,7.5,-22,0,()=>around(24,i=>{
-   const size=i%3===0?.34:.14;
-   box(0,4.91,0,size,size,.12,0xffdba2,unlit,0,0,PI/4)
-  }));
+  for(let i=0;i<17;i++)orb(rand(-4,4),rand(14.2,16.7),-23.6,2.84,2.38,2,basalt,crag,0,rand(-.6,.6));
+  // Deep, unbroken recesses behind the curtains of water keep distant
+  // geodes from appearing to grow out of the falls.
+  box(0,8,-24.3,18,22,2.6,0x192545,crag);
+  for(const s of sides)box(s*26.91,8.7,0,2.9,23,14,0x192041,crag);
+  at(0,7.34,-21.15,0,()=>{
+   ring(0,0,0,5.32,.142,brass,base,0,0,0,56);
+   ring(0,0,.137,5.32,.023,lemon,unlit,0,0,0,56);
+   around(16,i=>{
+    const r=i%4?.27:.58;
+    face([[0,5.05],[.81*r,5.38],[.87*r,5.533],[0,5.6+1.37*r],[-.87*r,5.533],[-.81*r,5.38]],.08,brass,base,.22);
+    face([[0,5.13],[.49*r,5.41],[0,5.46+1.24*r],[-.49*r,5.41]],.314,foam,unlit);
+    if(i%2===0)glimmer(0,5.62,.42,r*5,0x70f6ff,.69)
+   })
+  });
+  const bankSeed=seed;
+  for(const s of sides){
+   for(let i=0;i<14;i++){
+    const x=s*rand(5.2,14.7),h=rand(6.7,11.74)-Math.abs(x)*.12,r=rand(.66,1.79);
+    const z=-23+rand(-1.1,.31);
+    cyl(x,h*.5-1,z,r,r*1.187,h+2,0x263550,crag,7);
+    if(i%2===1)shard(x,h-.73,z,r*.724,r*3.68,s*PI/2,.29,i%3?0x53bbdc:0x826adb)
+   }
+   for(let i=0;i<8;i++){
+    const x=(5.84+i*.71)*s;
+    const y=11.3-3.39*sin(i*.43);
+    beam(x,28,-20.41,x,y,-20.41,.025,gilt,base,4,.018,true);
+    orb(x,y,-20.41,.132,.373,.132,i%2?gold:crystalBlue,unlit);
+    if(i%2===0)glimmer(x,y,-20.41,1.63,foam,.75)
+   }
+   for(const [x,z,rot] of [[24.84*s,0,-s*PI/2],[0,25,PI]])at(x,0,z,rot,()=>{
+    for(let i=0;i<8;i++){
+     const x=s*(i+.5)*.896,y=11.06-.52*Math.abs(x)+rand(-1.21,1.286);
+     const r=rand(.763,1.39);
+     orb(x,y+5,.36,r*1.81,5.94,r,basalt,crag);
+     shard(x,y+.62,.55,r*.46,r*2.2,0,PI-.1,i%3?crystalBlue:0xb580ff);
+     beam(x,y,.57,x,y-3*r,.57,.021,lemon,unlit,4,.012,true);
+     orb(x,y-3*r,.57,.137,.294,.137,i%2?crystalBlue:ivory,unlit);
+     glimmer(x,y-3*r,.57,1.38,crystalBlue,.57)
+    }
+   });
+   for(let i=0;i<13;i++){
+    const x=s*rand(.4,9.6),z=rand(25.41,27.9),h=rand(.71,2.1)+.24*x*s;
+    shelf(x,h,z,1.24);
+    if(i%2===0)geode(x,h-.34,z,rand(2.15,3.87),i%4,true)
+   }
+   for(let i=0;i<5;i++){
+    const x=s*rand(1.3,4.8);
+    pool(x,-1.094,-21.1,6.4,0x22dbfa);
+    glimmer(x,-.5,-21.1,5.69,0x60f6ff,.62)
+   }
+  }
+  seed=bankSeed;
   for(const [x,z,sz] of [[-4.5,14,4.74],[4.7,10,4.7],[7.2,-5.98,5.91],[-7.63,-6,6.32],[10.1,-3.82,3.62],[-11.8,-3.21,3.18]]){
    shelf(x,.36,z,1.51);geode(x,.16,z,sz,x<0?2:0,true);
   }
  },scene,false);
  function platform(x,z,w,d){
   box(x,-1.23,z,w,2.41,d,basalt,stone);
-  box(x,-.087,z,w,.174,d,surface,floor);
-  for(const s of sides)for(let k=-w/2;k<=w/2;k+=1.2)shelf(x+k,-.12,z+s*d/2,.75);
-  for(const s of sides)for(let k=-d/2;k<=d/2;k+=1.2)shelf(x+s*w/2,-.12,z+k,.75);
+  box(x,-.087,z,w,.174,d,0xeaf6ff,tile);
+  for(const s of sides){
+   for(const inset of [.151,.274]){
+    box(x,.005,z+s*(d*.5-inset),w-inset*2,.011,.036,gilt,brasswork);
+    box(x+s*(w*.5-inset),.005,z,.036,.011,d-inset*2,gilt,brasswork)
+   }
+  }
+  const space=small?1.81:1.2;
+  for(const s of sides)for(let k=-w/2;k<=w/2;k+=space)shelf(x+k,-.12,z+s*d/2,.75);
+  for(const s of sides)for(let k=-d/2;k<=d/2;k+=space)shelf(x+s*w/2,-.12,z+k,.75);
  }
- function runway(x,z,w,d){
+ function runway(w,d){
   const count=Math.round(d/.48);
+  b.emit(unitPlane,matrix(0,.005,0,w-.105,d,1,-PI/2,0,0),0xffffff,wood,1,count/6);
   for(let j=0;j<count;j++){
    const q=-d/2+d*(j+.5)/count;
    box(0,-.11,q,w+rand(-.08,.12),.224,d/count-.022,pick([0x604762,0x493650,0x674658,0x513e5a]));
-   for(const s of sides)disk(s*(w/2-.37),.019,q,.034,.021,brass,base,6);
+   for(const s of sides)disk(s*(w/2-.43),.016,q,.04,.018,gilt,brasswork,6);
   }
   const countPosts=Math.ceil(d/3.05);
   for(const s of sides){
@@ -679,26 +1262,144 @@ function cave(api){
    box(u,-.32,0,.34,.46,d+.21,basalt);
    for(let j=0;j<=countPosts;j++){
     const v=-d/2+d*j/countPosts;
-    disk(u,.03,v,.14,2.36,0x55394e,base,8);
-    disk(u,1.08,v,.23,.09,brass,base,8);
-    orb(u,1.29,v,.114,.21,.114,ivory,unlit);
-    if(j%2===0)glow(u,1.32,v,2,0xffb767,.81);
+    lantern(u,v);
     if(j<countPosts){
      const step=d/countPosts;
-     for(let k=0;k<8;k++){
-      const f=k/8,l=(k+1)/8;
-      beam(u,.93-.25*sin(f*PI),v+step*f,u,.93-.25*sin(l*PI),v+step*l,.043,brass,base,5)
+     for(const [h,sag,r,col] of [[.943,.241,.046,copper],[.795,.393,.015,lemon]]){
+      curve([[u,h,v],[u,h-sag,v+step/2],[u,h,v+step]],r,col,brasswork,10,5)
+     }
+     for(let k=small?2:1;k<8;k+=small?2:1){
+      const f=k/8,h=.796-.393*sin(f*PI);
+      orb(u,h,v+step*f,.032,k===4?.121:.037,.032,k%2?gilt:foam,k%2?brasswork:unlit)
      }
     }
    }
   }
  }
+ // The lyre, tuning lens and luminous caps grow out of a common
+ // eight-petalled bronze base. Inlay and trim share the bridge materials.
+ function plinth(x,z,gem){
+  at(x,0,z,0,()=>{
+   shadow(0,.01,0,3.39);
+   for(const [y,r,h,c] of [[.11,.91,.22,navy],[.055,.927,.045,copper],[.207,.909,.043,gilt],[.293,.809,.129,lagoon],[.345,.829,.029,lemon],[.434,.667,.084,gilt],[1.09,.439,.076,gilt],[1.34,.721,.097,copper],[1.405,.728,.054,lemon],[1.443,.609,.031,navy]]){
+    disk(0,y,0,r,h,c,c===navy||c===lagoon?base:brasswork,8)
+   }
+   cyl(0,.782,0,.412,.681,.68,navy,base,8);
+   cyl(0,1.219,0,.71,.423,.212,lagoon,base,8);
+   spokes(8,()=>{
+    beam(0,.437,.667,0,1.111,.407,.032,gilt,brasswork,4,.022,true);
+    at(0,0,0,PI/8,()=>{
+     const petal=[[-.027,0],[.138,.21],[.124,.36],[0,.598],[-.124,.36],[-.138,.21]];
+     at(0,.454,.65,0,()=>{
+      face(petal,0,gilt,brasswork);
+      face([[0,.099],[.101,.23],[.09,.349],[0,.545],[-.09,.349],[-.101,.23]],.008,lagoon,brasswork);
+      orb(0,.296,.014,.046,.104,.046,gem,unlit)
+     },1,-.367);
+     beam(0,1.104,.396,0,1.301,.684,.027,gilt,brasswork,5,.011,true)
+    })
+   });
+   ring(0,1.468,0,.501,.016,gem,unlit,PI/2,0,0,24);
+   disk(0,1.46,0,.44,.013,gem,unlit,16);
+   glimmer(0,1.55,0,2.06,gem,.35)
+  });
+  obstacle(x,z,.89,2.73)
+ }
+ function moonLyre(){
+  const stringMat=new T.ShaderMaterial({
+   uniforms,vertexColors:true,side:T.DoubleSide,
+   vertexShader:`
+    uniform float chord,t;
+    varying vec3 c;
+    void main(){
+     vec3 p=position;
+     float key=floor(p.x*8.+.5);
+     float delay=chord-.39*(key+4.);
+     float strike=smoothstep(.0,.28,delay)*(1.-smoothstep(.15,6.7,delay));
+     float f=max(.0,sin((p.y-1.51)*2.88));
+     p.x+=f*strike*sin(53.*t+key*.8)*.044;
+     float halo=1.-smoothstep(.0,.19,abs(p.y-1.68-.31*delay));
+     c=color+vec3(.93,.66,.49)*(halo+strike*.56);
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    }`,
+   fragmentShader:`
+    varying vec3 c;
+    void main(){
+     gl_FragColor=vec4(c,1.);
+     #include <colorspace_fragment>
+    }`
+  });
+  at(0,0,-3.75,0,()=>{
+   const cross=[[-.861,2.768,0],[-.607,2.901,0],[-.312,2.767,0],[0,2.663,0],[.312,2.767,0],[.607,2.901,0],[.861,2.768,0]];
+   curve(cross,.078,navy,base,28,7);
+   for(const s of sides){
+    const line=[[.194,1.521],[.534,1.67],[.793,1.91],[.895,2.17],[.844,2.528],[.774,2.746],[.91,2.916],[1.071,2.811],[.973,2.728]];
+    const f=(dx,z)=>line.map(([x,y])=>[s*(x+dx),y,z]);
+    curve(f(0,0),.098,navy,base,28,8);
+    curve(f(-.082,.024),.033,gilt,brasswork,26);
+    curve(f(.09,.018),.028,lemon,brasswork,26);
+    curve(f(.019,.097),.026,gilt,brasswork,26);
+    curve(cross.map(([x,y,z])=>[x,y+s*.061,z+.029]),.027,lemon,brasswork,28);
+    orb(.951*s,2.786,.044,.089,.101,.091,foam,unlit);
+    glimmer(.951*s,2.786,.145,.582,foam,.61);
+    // The lower sound box opens into matching fan-shaped fins.
+    for(let i=0;i<5;i++){
+     const x=.478+.094*i,y=1.57+.122*i,w=.427-.042*i,h=.21+.067*i;
+     const fin=[[x,y-.07],[x+w*.51,y+.024],[x+w*.93,y+.442*h],[x+w,y+h],[x+.069,y+.109]];
+     face(fin.map(([a,b])=>[a*s,b]),-.07,lemon,brasswork,.135);
+     face(fin.map(([a,b])=>[(x+(a-x)*.866)*s,y+(b-y)*.811]),.073,i%2?lagoon:navy,brasswork);
+     orb((x+w*.63)*s,y+.33*h,.081,.045,.037,.018,i%2?foam:ivory,unlit)
+    }
+    for(const [x,y,r] of [[.894,2.177,.129],[.84,2.491,.073],[.784,2.644,.062]]){
+     orb(x*s,y,.079,r,r*1.42,r*.53,gilt,brasswork,1);
+     orb(x*s,y,.137,r*.64,r*1.02,r*.28,foam,unlit)
+    }
+   }
+   const string=new T.CylinderGeometry(.012,.012,1,5,8,true);
+   for(let i=-4;i<=4;i++){
+    const x=i*.126,h=2.659+.23*Math.sin(Math.abs(x)*2.9)**2;
+    b.emit(string,matrix(x,.792+h*.5,0,1,h-1.584,1,0,0,0),i%2?0xafffff:lemon,stringMat);
+    orb(x,h,.068,.047,.054,.061,gilt,brasswork);
+    orb(x,h,.126,.024,.028,.016,i%2?foam:ivory,unlit)
+   }
+   curve([[-.684,1.789,0],[-.409,1.616,0],[0,1.562,0],[.409,1.616,0],[.684,1.789,0]],.123,lagoon,base,16,6);
+   curve([[-.707,1.846,.067],[-.363,1.704,.078],[0,1.672,.077],[.363,1.704,.078],[.707,1.846,.067]],.037,lemon,brasswork,16);
+   ring(0,1.631,.123,.181,.034,gilt,brasswork,0,0,0,20);
+   orb(0,1.631,.117,.167,.167,.049,navy,base,1);
+   charm(0,1.631,.171,.141,foam);
+   crescent(0,2.961,.04,.233);
+   glimmer(0,1.638,.227,.926,crystalBlue,.46);
+   glimmer(0,2.15,0,2.11,crystalBlue,.19)
+  })
+ }
+ function prismLens(){
+  at(-18.43,2.322,2.23,2.297,()=>{
+   const top=0xff8eba,bottom=0x86d7ff;
+   ring(0,0,0,.831,.076,navy,base);
+   for(const s of sides){
+    ring(0,0,s*.069,.817,.029,gilt,brasswork,0,0,0,36);
+    ring(0,0,0,.911,.019,s>0?foam:lemon,unlit,.51*s,0,.633,36);
+    orb(.848*s,0,0,.101,.14,.125,gilt,brasswork,1)
+   }
+   around(16,i=>{
+    box(0,.828,.095,.09,.09,.033,i%4?lemon:ivory,unlit,0,0,PI/4);
+    if(i%2===0)orb(0,.683,.032,.057,.111,.064,i<8?top:bottom,unlit)
+   });
+   shard(0,-.034,0,.31,.614,0,0,top);
+   shard(0,.034,0,.31,.614,0,PI,bottom);
+   ring(0,0,0,.337,.031,lemon,brasswork,PI/2,0,0,24);
+   orb(0,0,.284,.114,.114,.062,navy,base,1);
+   charm(0,0,.364,.109,ivory);
+   glimmer(0,.28,.12,1.56,top,.56);
+   glimmer(0,-.28,.12,1.56,bottom,.56)
+  })
+ }
  batch('汐光棧道',()=>{
   platform(0,.47,14,10.94);platform(0,21,10,6);
-  at(0,0,12,0,()=>runway(0,0,5.6,12.16));
+  at(0,0,12,0,()=>runway(5.6,12.16));
+  tideArch();
   for(const s of sides){
    platform(s*18.5,0,9.1,10);
-   at(s*10.5,0,.5,PI/2,()=>runway(0,0,3.8,7.11));
+   at(s*10.5,0,.5,PI/2,()=>runway(3.8,7.11));
    for(const [x,z,h,c] of [[4.8,-3.68,3.24,2],[5.82,4.92,2.98,0],[21.4,-3.73,5.43,1],[15.42,-4,3.61,3],[21.16,3.87,4.7,0],[17.54,4.2,2.66,4],[4,21.6,3.66,3]]){
     geode(s*x,-.13,z,h,c,true);obstacle(s*x,z,.42*h,h);
     pool(s*x,.01,z,h*1.87,0x379cfe);shadow(s*x,.01,z,h)
@@ -713,52 +1414,24 @@ function cave(api){
    box(0,.013,2.93,.124,.039,.124,ivory,unlit,PI/4);
    if(i%3===0)for(const s of sides)beam(0,.024,2.62,.63*s,.024,1.25,.027,gold,unlit,5)
   });
-  for(const [x,z] of [[18.54,-.66],[0,-3.75],[-18.43,2.23]]){
-   shadow(x,.01,z,3.39);
-   disk(x,.14,z,.91,.28,basalt,base,8);
-   disk(x,.29,z,.81,.11,gold,base,8);
-   cyl(x,.83,z,.36,.76,1.09,glacier,stone,8);
-   disk(x,1.35,z,.74,.14,brass,base,8);
-   disk(x,1.43,z,.69,.046,crystalBlue,unlit,8);
-   obstacle(x,z,.89,2.73)
-  }
-  // The prongs of the tide harp frame the swimming creature.
-  for(const s of sides){
-   beam(.51*s,1.43,-3.75,.78*s,2.32,-3.75,.102,brass,base,9,.045);
-   beam(.78*s,2.32,-3.75,.5*s,2.72,-3.75,.052,gold);
-   orb(.5*s,2.72,-3.75,.085,.115,.085,ivory,unlit);
-   for(let j=0;j<3;j++)beam((.1+j*.16)*s,1.42,-3.75,(.1+j*.16)*s,2.62,-3.75,.013,crystalBlue,unlit,4);
-  }
-  beam(-.59,2.62,-3.75,.59,2.62,-3.75,.057,gold);
-  glow(0,2,-3.75,3.1,crystalBlue,.58);
-  shard(-18.43,1.51,2.23,.39,1.42,0,0,lilac);
-  ring(-18.43,2.15,2.23,.84,.074,brass);
+  plinth(18.54,-.66,0xff92c6);plinth(0,-3.75,foam);plinth(-18.43,2.23,lilac);
+  moonLyre();prismLens();
   fungi(18.54,1.46,-.66,.71,0xff95ea)
  });
  gateway(api,0,22.41,'campus',0xffcb85,PI);
  gateway(api,-18.47,-3.37,'dungeon',0xfa7647,0);
- const {animal,swim}=mantaRay();
+ const {animal,swim}=mantaRay(small);
  const tide=batch('潮汐回音',()=>{
   for(const r of [3,3.28,3.42])ring(0,0,0,r,.041,crystalBlue,unlit,PI/2,0,0,72);
   spokes(8,()=>orb(0,0,3.26,.09,.11,.24,gold,unlit))
  },scene,false);
- const jellies=[];
- for(let j=0;j<12;j++){
-  const c=pick([0xff9ed6,0x79fcea,0x9be1ff,0xffccb0]);
-  const obj=batch('浮燈水母',()=>{
-   orb(0,0,0,.57,.39,.57,c,unlit,1);
-   ring(0,-.15,0,.54,.043,ivory,unlit,PI/2,0,0,14);
-   spokes(6,i=>{
-    beam(0,-.13,.35,.1,-.73,.37,.02,c,unlit,5);
-    beam(.1,-.73,.37,0,-1.13-(i%3)*.21,.31,.027,c,unlit,5,.004)
-   })
-  },scene,false);
-  jellies.push(obj)
- }
+ const jellies=lanternJellies(uniforms,small);
  const aura=glow(0,4,-12,11,crystalBlue,.28);
+ mount();
+ tideMinnows(api,uniforms.chord,spectrum);
  let lift=0;
  api.action({x:0,z:-3.75,y:3.1,r:3.41,done:()=>called,label:()=>called?'放飛晶潮鰩':'撥動潮汐琴，呼喚晶潮鰩',run(){
-  called=!called;api.burst(0,2.31,-3.75,crystalBlue);
+  called=!called;uniforms.chord.value=0;api.burst(0,2.31,-3.75,crystalBlue);
   if(called){
    api.stamp('晶潮鰩印');api.say('晶潮鰩正朝琴聲游來。抬頭看看牠翅膀上的星圖。')
   }else api.say('晶潮鰩向瀑布游去，尾端的星光在水面散開。')
@@ -772,7 +1445,10 @@ function cave(api){
   twinkle=!twinkle;api.burst(18.54,2.2,-.66,lilac);
   api.say(twinkle?'水母從湖底浮上來了。牠們在洞頂尋找星光。':'浮燈水母收起觸手，沉回湖中。')
  }});
- api.tick((t,dt)=>{
+ api.tick((t,dt,p)=>{
+  uniforms.feet.value.set(p.x,p.z);
+  dial.rotation.z=t*.032+.28*spectrum.value;
+  uniforms.chord.value=Math.min(48,uniforms.chord.value+dt*8.2);
   const ease=1-Math.exp(-dt*1.42);
   spectrum.value+=(tuned-spectrum.value)*ease;
   distance+=((called?1:0)-distance)*(1-Math.exp(-dt*.91));
@@ -785,13 +1461,7 @@ function cave(api){
   const f=1.14+.17*sin(t*1.97);
   tide.scale.set(f,1,f);
   lift+=((twinkle?1:0)-lift)*(1-Math.exp(-dt*1.02));
-  for(const [i,o] of jellies.entries()){
-   o.visible=lift>.023;
-   const a=i*.78+t*.23,h=lift*(4.8+4.4*sin(i*4.31)*.68+2.2)-2;
-   o.position.set(18.5+4.21*sin(a),h+sin(t*1.26+i)*.72,-4.82+3.28*cos(a));
-   const s=.71+sin(t*2+i)*.13;
-   o.scale.set(s*lift,(1.3-s*.5)*lift,s*lift);o.rotation.z=.23*cos(t+i)
-  }
+  jellies(t,lift)
  })
 }
 registerZone({id:'cave',name:'晶潮洞窟',spawn:[0,15.32,0,-.094],

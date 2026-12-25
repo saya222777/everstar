@@ -85,17 +85,18 @@ function zoneAPI(zone) {
 }
 function assemble(zone){
  if(zone.ready)return;
- const before=new Set(scene.children),priorSeed=seed;
+ const before=new Set(scene.children),priorSeed=seed,priorCompact=compactScenery;
  seed=zone.id.split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),47181)>>>0;
  const w0=walls.length,c0=circles.length;
  try{
+  compactScenery=zone.id==='cave'||zone.id==='orrery';
   zone.build?.(zoneAPI(zone));
   const parts=scene.children.filter(o=>!before.has(o));
   if(parts.length)zone.root.add(...parts);
   zone.box.push(...walls.splice(w0));zone.round.push(...circles.splice(c0));
-  if(zone===campus)batchCampusLamps(zone);
+  if(zone===campus||compactScenery)batchZoneLamps(zone);
   scene.add(zone.root);zone.ready=true;
- }finally{seed=priorSeed}
+ }finally{seed=priorSeed;compactScenery=priorCompact}
 }
 function activateZone(id){
  const zone=zones.get(id);
