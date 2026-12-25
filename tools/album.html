@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星河遊記 · 暮星學院</title>
+<style>
+:root{--gold:#eecb89;--line:#dfb87858;--paper:#ffeed0;--serif:"Noto Serif TC","PMingLiU",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);font-family:var(--serif);background:#10172b}
+body:before{position:fixed;inset:0;content:"";background:linear-gradient(115deg,#0d263aee,#151931dd 68%,#241d31f5),var(--sky);background-size:cover;filter:blur(20px);z-index:-1}
+main{width:min(92vw,158vh,1920px);margin:auto;font-size:clamp(13px,min(1.1vw,1.94vh),23px);padding:3.6vh 0 3vh;letter-spacing:.08em}
+button,a{font:inherit;background:none;padding:0;border:0;color:inherit;text-decoration:none;cursor:pointer;letter-spacing:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold)}
+header,footer,nav,.controls{display:flex;gap:1.7em;align-items:center}
+header{border-bottom:1px solid var(--line);padding-bottom:1.1em}
+header strong{font-size:1.56em;letter-spacing:.27em}header h1{font-size:1em;font-weight:normal;letter-spacing:.24em;color:var(--gold);margin:0}
+header svg{width:3em;height:3em;margin-right:-1em;color:var(--gold)}
+nav{margin-left:auto;color:#dfd9ca;font-size:.94em}nav a:hover,.controls button:hover{color:#ffcc6d}
+#featured{display:grid;grid-template-columns:2.55fr 1fr;gap:2.28em;padding:1.95em 0 1.59em}
+figure{margin:0;position:relative;align-self:center}
+figure button{display:block;width:100%;cursor:zoom-in;border:1px solid var(--gold)}
+figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+figure:before,figure:after{position:absolute;content:"✦";text-shadow:0 2px 6px black;color:#fee2a5;z-index:1;font-size:1.8em;pointer-events:none}
+figure:before{top:-.57em;left:-.42em}figure:after{bottom:-.57em;right:-.42em}
+aside{display:flex;flex-direction:column;justify-content:center;padding-right:.75em}
+small{font:italic 1.08em Georgia,serif;letter-spacing:.17em;color:var(--gold)}
+#place{font-size:1.04em;letter-spacing:.24em;color:#e9ca90;margin:1.68em 0 0}
+h2{font-size:2em;letter-spacing:.1em;line-height:1.4;margin:.42em 0}
+p{line-height:1.95;margin:.3em 0 1em;letter-spacing:.07em}
+#note{font-size:1.065em;min-height:4.1em;color:#efdecb}
+#hint{padding:.61em 1em;border-left:2px solid var(--gold);background:linear-gradient(90deg,#efcd8a12,transparent);min-height:4.6em;font: .9em /1.79 "Microsoft JhengHei",sans-serif;color:#c1d6e1}
+#visit{display:block;color:#252136;background:#efcd90;border:1px solid #ffe8b5;box-shadow:inset 0 0 0 3px #c5a16b;padding:.83em 1.31em;text-align:center;font-weight:bold;margin:.81em 0}
+#visit:hover{background:#fff1c0}
+.controls{justify-content:space-between;margin-top:.76em;font-size:.97em;gap:1.1em}
+.controls button{color:#f6d598;padding:.3em .15em}#index{letter-spacing:.2em;color:#bec8d4}
+footer{margin-bottom:1em;color:#d5cfbc;justify-content:space-between;font-size:.88em}
+footer span+span{font-family:Georgia;letter-spacing:.2em}
+#strip{display:flex;overflow-x:auto;gap:1.12em;padding:.45em .27em 1.13em;scrollbar-width:thin;scrollbar-color:#bea07066 transparent}
+#strip button{flex:0 0 calc((100% - 6.72em)/7);text-align:left;opacity:.7;position:relative}
+#strip button:hover,#strip button[aria-current=true]{opacity:1}
+#strip button[aria-current=true] img{outline:1px solid var(--gold);outline-offset:3px}
+#strip img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+#strip span{position:absolute;left:.37em;bottom:.25em;line-height:1;padding:.22em;font:italic .86em Georgia;text-shadow:0 2px 5px black;background:#151423b0}
+dialog{padding:0;margin:auto;inset:0;text-align:center;position:fixed;background:none;border:none;cursor:zoom-out}
+dialog::backdrop{background:#090b17f7}
+dialog img{display:block;width:min(94vw,161vh);height:auto;max-height:92vh;object-fit:contain}
+@media(max-width:850px){header{gap:1em}header svg{margin-right:0}header strong{font-size:1.14em}nav a:first-child,footer span:last-child{display:none}#featured{display:block}aside{padding-top:1em}main{font-size:14px}#strip button{flex-basis:30%}#place{margin-top:1em}#note,#hint{min-height:0}h2{font-size:1.61em}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <svg viewBox="0 0 96 96" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="48" cy="48" r="36"/><circle cx="48" cy="48" r="30"/><path d="M48 0L54 22L48 14L42 22ZM48 96L54 74L48 82L42 74ZM0 48L22 54L14 48L22 42ZM96 48L74 54L82 48L74 42Z" fill="currentColor"/><path d="M47 27a21 21 0 1 0 21 34A23 23 0 0 1 47 27ZM57 26L60 39L73 42L60 45L57 58L54 45L41 42L54 39Z" fill="currentColor"/></svg>
+ <strong>暮星學院</strong><h1>星河遊記</h1>
+ <nav><a href="暮星學院－星河巡禮.mp4">▷　實景短片</a><a href="暮星學院.html">回到長橋　↗</a></nav>
+</header>
+<section id="featured">
+ <figure><button id="enlarge" title="放大照片"><img id="photo" alt=""></button></figure>
+ <aside><small id="no"></small><div id="place"></div><h2 id="title"></h2><p id="note"></p><p id="hint"></p>
+ <a id="visit">前往此地　→</a>
+ <div class="controls"><button id="prev">←　上一張</button><span id="index"></span><button id="next">下一張　→</button></div>
+ </aside>
+</section>
+<footer><span>旅途剪影　·　點照片放大，按 ← → 翻頁</span><span>EVENSTAR　✧　TRAVEL JOURNAL</span></footer>
+<div id="strip"></div>
+</main>
+<dialog id="zoom"><img id="large" alt=""></dialog>
+<script>
+const pages=/* RECORDS */[];
+const $=id=>document.getElementById(id),number=n=>String(n).padStart(2,'0');
+let current=0;
+function turn(i){
+ current=(i+pages.length)%pages.length;
+ const p=pages[current];
+ $('photo').src=p.src;$('photo').alt=p.title;
+ if($('zoom').open)$('large').src=p.src;
+ for(const [id,txt] of Object.entries({title:p.title,place:'✦　'+p.place,note:p.line,hint:p.hint,no:'Plate　'+number(current+1),index:number(current+1)+' / '+number(pages.length)}))$(id).textContent=txt;
+ $('visit').href=p.link;
+ document.body.style.setProperty('--sky','url('+p.src+')');
+ [...$('strip').children].forEach((b,j)=>b.setAttribute('aria-current',String(current===j)));
+ const active=$('strip').children[current];
+ $('strip').scrollTo({left:active.offsetLeft-$('strip').offsetLeft-($('strip').clientWidth-active.offsetWidth)/2,behavior:'smooth'});
+}
+pages.forEach((p,i)=>{
+ const button=document.createElement('button'),img=document.createElement('img'),tag=document.createElement('span');
+ img.src=p.src;img.alt=p.title;button.title=p.title;tag.textContent=number(i+1);
+ button.append(img,tag);button.onclick=()=>turn(i);$('strip').append(button)
+});
+$('prev').onclick=()=>turn(current-1);$('next').onclick=()=>turn(current+1);
+$('enlarge').onclick=()=>{$('large').src=pages[current].src;$('zoom').showModal()};
+$('zoom').onclick=()=>$('zoom').close();
+addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();turn(current+(e.code==='ArrowRight'?1:-1))}});
+turn(0)
+</script>
+</body></html>

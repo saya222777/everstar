@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暮星學院 · 星河巡禮</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#171e34;color:#fff3d4;font-family:"Microsoft JhengHei",sans-serif;user-select:none}
+canvas#view{display:block;width:100vw;height:100vh;cursor:grab}#view:active{cursor:grabbing}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:none}button:focus-visible{outline:2px solid #ffe299}
+#hud{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#19163132),linear-gradient(0deg,#140e2399,transparent 13%,transparent 83%,#15153444);transition:opacity .26s}
+#hud.off{opacity:0;visibility:hidden}
+#memory{position:absolute;bottom:11vh;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center}
+#memory button{background:#171d34e6;border:1px solid #d4b375;padding:9px 14px;border-radius:4px;font-size:clamp(13px,1.1vw,20px);letter-spacing:.08em}
+#memory button:hover{background:#433142}
+#message{display:block;background:#1a1d36db;padding:7px 10px;font-size:14px;margin-top:7px}
+#message:empty{display:none}#hud:not(.off) button{pointer-events:auto}
+#loc{position:absolute;top:3.8vh;left:2.7vw;display:flex;align-items:center;gap:16px;text-shadow:0 2px 6px #1d142f,0 0 15px #2e163a}
+#loc svg{width:clamp(49px,4.6vw,84px);filter:drop-shadow(0 3px 5px #29153688)}
+#loc small{font-size:clamp(12px,1vw,19px);color:#ffe4a6;letter-spacing:.4em}
+h1,h2{font-family:"Noto Serif TC","PMingLiU","Microsoft JhengHei",serif;font-weight:600;letter-spacing:.22em;margin:5px 0 0;font-size:clamp(23px,2vw,43px)}
+#nav{position:absolute;right:2.7vw;top:3.8vh;padding:0;width:clamp(116px,10.4vw,194px);filter:drop-shadow(0 3px 7px #1e112888);transition:filter .2s}
+#nav:hover{filter:brightness(1.32)}#nav canvas{width:100%;display:block}
+#nav>span{position:absolute;bottom:0;left:50%;transform:translateX(-50%);border:1px solid #c29861;background:#20223a;padding:1px 9px;border-radius:20px;color:#f6cf91;font:14px Georgia}
+footer{position:absolute;bottom:3.5vh;left:2.8vw;right:2.8vw;display:flex;align-items:center;gap:1.75vw;font-size:clamp(13px,1vw,21px);letter-spacing:.08em;text-shadow:0 1px 4px #251121}
+footer span,footer button{display:flex;align-items:center;gap:.6em;padding:0}
+kbd{display:inline-block;line-height:1.1;font:500 .93em Georgia,"Microsoft JhengHei";text-align:center;letter-spacing:.1em;padding:.25em .51em;background:#1a18348c;border:1px solid #efd4a8ab;border-radius:.3em;color:#fff1cd;box-shadow:0 1px 4px #33192b18}
+#hide{margin-left:auto}footer button:hover{color:#ffcc69}
+#cover,#atlas{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(ellipse at center,#26364c,#101225);z-index:4;letter-spacing:.22em}
+#atlas{background:#0c1223bf;backdrop-filter:blur(7px);z-index:3}
+#atlas[hidden],#cover[hidden]{display:none}
+#atlas section{width:min(94vw,640px,86vh);background:#172338f7;border:1px solid #ac8d60;outline:1px solid #b89c6866;outline-offset:5px;position:relative;padding:2.3vh 3vw 2.6vh}
+#atlas h2{font-size:clamp(20px,3vh,32px)}
+#close{position:absolute;right:10px;top:10px;font:30px Georgia;color:#ffdb85}
+#plan{cursor:pointer;letter-spacing:0;width:min(100%,60vh);display:block;margin:1vh auto}
+#atlas p{margin:0;color:#dbc9ab;letter-spacing:.09em;font-size:clamp(12px,1.7vh,17px);line-height:1.8}
+#places{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:1.2vh}
+#places button{font-size:clamp(13px,1.75vh,17px);padding:.46em .65em;border:1px solid #b89c685e;background:#11182b}
+#places button:hover{background:#7b5634}
+@media(max-width:780px){footer{gap:10px;font-size:12px}footer .minor{display:none}#loc{gap:8px}#nav{width:100px}}
+</style>
+<link rel="stylesheet" href="src/atlas.css">
+</head>
+<body>
+<canvas id="view" aria-label="暮星學院 3D 場景"></canvas>
+<div id="hud">
+ <header id="loc">
+ <svg viewBox="0 0 80 88" fill="none" stroke="#ffe3a0" xmlns="http://www.w3.org/2000/svg">
+ <path fill="#19223bd9" d="M40 3 74 44 40 85 6 44Z"/><circle cx="40" cy="44" r="29" fill="#24233d" stroke-width="1.8"/>
+ <circle cx="40" cy="44" r="25" stroke-dasharray="1 3"/><path d="M43 23c-28 13-9 42 15 29-14 24-51-2-26-24Z" fill="#fbd681" stroke="none"/>
+ <path fill="#ffeaaa" d="m48 23 2 12 9 4-9 2-3 11-2-11-8-3 8-2Z"/><path d="m40 0 3 9-3 8-3-8ZM40 71l3 8-3 8-3-8ZM0 44 9 41l7 3-7 3ZM65 44l6-3 9 3-9 3Z" fill="#fbd681"/>
+ </svg>
+ <div><small>暮星學院</small><h1 id="zone">映月長橋</h1></div>
+ </header>
+ <button id="nav" title="校園地圖 (M)" aria-label="校園地圖"><canvas id="radar" width="336" height="336"></canvas><span>M</span></button>
+ <div id="tools">
+  <button id="dawn" title="晨曦與日暮（Y）" aria-label="晨曦與日暮" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M6 15a6 6 0 0 1 12 0M12 2v4M3 6l3 3m12 0 3-3M1 14h2m18 0h2"/></svg></button>
+  <button id="night" title="日暮與星夜（N）" aria-label="日暮與星夜" aria-pressed="false">
+  <svg viewBox="0 0 24 24"><path d="M18.8 15A9 9 0 0 1 9 4a8.7 8.7 0 1 0 9.8 11Z"/><path d="m16 2 1.3 3.7L21 7l-3.7 1.3L16 12l-1.3-3.7L11 7l3.7-1.3z" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button id="music" title="原創配樂（B）" aria-label="原創配樂" aria-pressed="false">
+   <svg viewBox="0 0 24 24"><path d="M8 17V6l12-3v12M8 9l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.3"/><ellipse cx="17" cy="16" rx="3" ry="2.3"/><path id="silent" d="M3 2l19 19" stroke-width="2.2"/></svg>
+  </button>
+  <button id="climate" title="天候變換（T）" aria-label="天候變換" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 17a4.5 4.5 0 1 1 1.5-8.7A6 6 0 0 1 20 11a3.2 3.2 0 0 1-1 6Z"/><path d="m9 20-1 2m6-2-1 2m6-2-1 2"/></svg></button>
+  <button id="photoMode" title="風景攝影（P）" aria-label="風景攝影">
+  <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ </div>
+ <button id="book" title="探索手冊（J）"><span class="quill">✧</span> <span id="progress">0 / 7</span> <kbd>J</kbd></button>
+ <aside hidden id="lesson" aria-live="polite"></aside>
+ <div id="marks"></div>
+ <div id="sealNotice" hidden><div class="seal">✦</div><strong></strong><small></small></div>
+ <button id="action" hidden><kbd>E</kbd> <span></span></button>
+ <div id="toast" role="status" hidden></div>
+ <div id="memory" hidden>
+  <input type="file" accept="image/jpeg,image/png,image/webp" id="photo" hidden>
+  <button id="choose"><kbd>E</kbd> 放入紀念照</button>
+  <button id="save" hidden>另存含照片的地圖</button>
+  <span id="message" role="status"></span>
+ </div>
+ <footer>
+  <span><kbd>W A S D</kbd> 移動</span><span class="minor"><kbd>Shift</kbd> 快跑</span><span class="minor">拖曳轉向</span>
+  <button id="interaction"><kbd>E</kbd> 互動</button>
+  <button id="perspective"><kbd>V</kbd> 視角</button>
+  <button id="world"><kbd>M</kbd> 地圖</button>
+  <button id="guide" class="minor"><kbd>空白鍵</kbd> 引路星</button>
+  <button id="home" class="minor"><kbd>R</kbd> 回橋上</button>
+  <button id="hide"><kbd>H</kbd> 隱藏介面</button>
+ </footer>
+</div>
+<div id="aim" hidden></div>
+<div id="rideTip" hidden><strong id="rideNote"></strong><div><div id="rideBar"></div></div><span>拖曳環顧　·　V 切換視角　·　Esc 返回</span></div>
+<div id="passage" aria-hidden="true"></div>
+<div id="atlas" hidden>
+ <section>
+  <header><div class="heading"><span>✦</span> 暮星學院</div><button id="showMap" aria-pressed="true">旅行地圖</button><button id="showLog" aria-pressed="false">探索手冊</button>
+  <button id="showSecrets" aria-pressed="false">祕境</button><button id="showKit" aria-pressed="false">旅人行囊</button><button id="showRail" aria-pressed="false">星海列車</button><button id="close" aria-label="關閉地圖" title="返回遊戲（Esc）">×</button></header>
+  <div id="folio">
+   <div id="chart"><img alt="學院與周邊地區的手繪地圖" src="art/atlas.png" draggable="false"><div id="pins"></div></div>
+   <div id="local" hidden>
+    <div id="routeBox"><canvas id="plan" width="1024" height="1024"></canvas><div id="legend">◇ 互動　　◆ 通道　　▲ 目前位置</div></div>
+    <div id="indexBox"><h3>選擇引路目的地</h3><div id="fieldIndex"></div></div>
+   </div>
+   <aside>
+    <small id="chapter">EXPLORATION</small>
+    <h2 id="areaTitle"></h2>
+    <p id="story"></p>
+    <div id="clue"></div>
+    <button id="travel">前往此地</button>
+    <div id="stampHeader"><strong>巡禮印記</strong><span id="badgeCount"></span></div>
+    <div id="badges"></div>
+    <p id="saveInfo"></p>
+   </aside>
+  </div>
+  <div id="hiddenPaths" hidden><div id="secretCards"></div><div id="secretNote"></div></div>
+  <div id="rail" hidden><div class="railHeading"><strong>✦　星海列車</strong><span id="railHint"></span></div><div id="departures"></div></div>
+  <div id="kit" hidden>
+    <div class="mirror"><canvas id="mirror" width="680" height="848" aria-label="拖曳旋轉旅人"></canvas>
+     <div class="turn"><button id="leftTurn" title="向左旋轉">↶</button><span>拖曳可轉身</span><button id="rightTurn" title="向右旋轉">↷</button></div>
+    </div>
+    <div id="closet">
+     <small>✦　旅人衣櫥</small>
+     <h2 id="attire"></h2>
+     <p id="hemline"></p>
+     <div id="fabrics"></div>
+     <div id="haircare"><small>髮色</small><div id="dyes"></div></div>
+     <div id="looks"><button id="specs">金絲眼鏡</button><button id="mantle">披風</button><button id="twin">辮髮</button></div>
+     <small id="relics">旅途中獲得的禮物</small><div id="gifts"></div>
+    </div>
+    <div id="errands"><small>✧　課後去處</small><div id="activities"></div></div>
+    <div id="archiveTools" hidden><span id="copyHint">將進度、所在位置和已放入相框的照片，一起存在可離線玩的私人副本中。</span><button id="carry">另存旅程副本　↓</button></div>
+  </div>
+  <div id="shortcuts"><span>學院捷徑</span><div id="places"></div><div id="moreKeys">鍵盤操作 <kbd>?</kbd></div></div>
+  <div id="controls" hidden></div>
+ </section>
+</div>
+<audio id="score" preload="none" loop src="music/evening.mp3"></audio>
+<div id="cover"><h2>暮星學院</h2><p>正在點亮橋上的燈火…</p></div>
+<script>
+window.addEventListener('error',()=>{document.querySelector('#cover p').textContent='場景載入失敗。請完整解壓縮資料夾，再用 Chrome 或 Edge 開啟。'});
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="src/core.js"></script>
+<script src="src/valley.js"></script>
+<script src="src/ornaments.js"></script>
+<script src="src/campus.js"></script>
+<script src="src/grounds.js"></script>
+<script src="src/library.js"></script>
+<script src="src/traveller.js"></script>
+<script id="keepsake" type="application/json">""</script>
+<script id="travelCopy" type="application/json">null</script>
+<script src="src/memory.js"></script>
+<script src="src/lighting.js"></script>
+<script src="src/world.js"></script>
+<!-- districts -->
+<script src="src/sky.js"></script>
+<script src="src/season.js"></script>
+<script src="src/trail.js"></script>
+<script src="src/voyage.js"></script>
+<script src="src/interiors.js"></script>
+<script src="src/underworld.js"></script>
+<script src="src/village.js"></script>
+<script src="src/forest.js"></script>
+<script src="src/atlas.js"></script>
+<script src="src/residents.js"></script>
+<script src="src/gateways.js"></script>
+<!-- secret-districts -->
+<script src="src/glasshouse.js"></script>
+<script src="src/orrery.js"></script>
+<script src="src/lagoon.js"></script>
+<script src="src/loft.js"></script>
+<script src="src/forge.js"></script>
+<script src="src/ferry.js"></script>
+<script src="src/banquet.js"></script>
+<script src="src/fair.js"></script>
+<script src="src/eclipses.js"></script>
+<script src="src/secrets.js"></script>
+<script src="src/arcades.js"></script>
+<script src="src/aerie.js"></script>
+<script src="src/lakeside.js"></script>
+<script src="src/clockgarden.js"></script>
+<script src="src/inkfox.js"></script>
+<script src="src/cloudsky.js"></script>
+<script src="src/cloudbed.js"></script>
+<script src="src/clouddiary.js"></script>
+<script src="src/clouddesk.js"></script>
+<script src="src/moonhare.js"></script>
+<script src="src/haven.js"></script>
+<script src="src/ruinsky.js"></script>
+<script src="src/sungate.js"></script>
+<script src="src/sunbird.js"></script>
+<script src="src/sundancer.js"></script>
+<script src="src/solarium.js"></script>
+<script src="src/moonbook.js"></script>
+<script src="src/sugarcase.js"></script>
+<script src="src/sugarchef.js"></script>
+<script src="src/sugarrail.js"></script>
+<script src="src/confection.js"></script>
+<script src="src/parlour.js"></script>
+<script src="src/jadevalley.js"></script>
+<script src="src/glowvillage.js"></script>
+<script src="src/jadedragon.js"></script>
+<script src="src/jadebody.js"></script>
+<script src="src/jadeflight.js"></script>
+<script src="src/dragoncourt.js"></script>
+<script src="src/frosttown.js"></script>
+<script src="src/frosttree.js"></script>
+<script src="src/frostsleigh.js"></script>
+<script src="src/frost.js"></script>
+<script src="src/elixirhall.js"></script>
+<script src="src/elixirtutor.js"></script>
+<script src="src/elixircat.js"></script>
+<script src="src/elixir.js"></script>
+<script src="src/expressengine.js"></script>
+<script src="src/expresscar.js"></script>
+<script src="src/expresshall.js"></script>
+<script src="src/express.js"></script>
+<script src="src/crafts.js"></script>
+<script src="src/wardrobe.js"></script>
+<script src="src/cloudfleet.js"></script>
+<script src="src/glide.js"></script>
+<script src="src/dawn.js"></script>
+<script src="src/play.js"></script>
+</body>
+</html>

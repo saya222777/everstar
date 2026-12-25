@@ -1,0 +1,10 @@
+# Local playtest output and generated exports
+/checks/
+/versions/
+/music/*.dat
+/music/*.wav
+/*.mp4
+/暮星學院－我的紀念版*.html
+/暮星學院－旅程副本*.html
+/暮星學院－*.png
+

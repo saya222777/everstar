@@ -1,0 +1,12 @@
+#partyTags{position:absolute;pointer-events:none;inset:0;overflow:hidden}
+.partyNameplate{
+ position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;justify-content:center;
+ border-radius:3px;color:var(--friend);font:600 clamp(13px,1.05vw,21px) "Microsoft JhengHei",sans-serif;
+ letter-spacing:.09em;padding:.26em .84em .35em;white-space:nowrap;max-width:22em;
+ background:linear-gradient(93deg,#13152dc7,#101c3bd9);border:1px solid var(--friend);
+ box-shadow:0 2px 8px #0e12295e;text-shadow:0 1px 3px #010925
+}
+.partyNameplate::after{
+ content:"";position:absolute;bottom:-.43em;background:var(--friend);width:.54em;height:.54em;transform:rotate(45deg)
+}
+.partyNameplate.saluting{background:linear-gradient(105deg,#734365e8,#442e60e8);color:#fff0ac;border-color:#f6d390}

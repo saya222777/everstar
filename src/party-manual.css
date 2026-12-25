@@ -1,0 +1,72 @@
+/* Hand-delivered invitations */
+#manualParty{
+ --mp-gold:#f5d59a;--mp-line:#cbad7769;--mp-ink:#0a172b;--mp-paper:#fff0d0;
+ color-scheme:dark;box-sizing:border-box;margin:auto;inset:0;position:fixed;
+ width:min(94vw,39em);max-width:calc(100vw - 18px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+ overflow:auto;touch-action:pan-y pinch-zoom;overscroll-behavior:contain;scrollbar-color:#ba9e71 #14233b;
+ padding:1.6em 1.85em 1.25em;border:1px solid #e3ba79;border-radius:5px;
+ background:radial-gradient(ellipse at 3% -4%,#235569ab,transparent 47%),
+  radial-gradient(ellipse at 100% 100%,#42305583,transparent 55%),
+  linear-gradient(130deg,#182d43,#10182e 64%);
+ box-shadow:inset 0 0 0 4px #10172a,inset 0 0 0 5px #b49b6875,0 24px 80px #03071ea6;
+ color:var(--mp-paper);font:clamp(14px,1.1vw,20px)/1.62 "Microsoft JhengHei",sans-serif;letter-spacing:.045em;
+}
+#manualParty::backdrop{background:#060b20be;backdrop-filter:blur(5px)}
+#manualParty *{box-sizing:border-box}
+#manualParty [hidden],#manualParty p:empty{display:none!important}
+#manualParty .mpHead{display:flex;align-items:center;gap:1em;padding-bottom:1em;border-bottom:1px solid var(--mp-line)}
+#manualParty .mpSeal{width:4.27em;color:var(--mp-gold);filter:drop-shadow(0 1px 8px #ffc77d40)}
+#manualParty .mpHead small{color:var(--mp-gold);letter-spacing:.2em;font-size:.86em}
+#manualParty h2{font:600 1.65em/1.27 var(--serif,"PMingLiU",serif);letter-spacing:.16em;margin:.16em 0 0;color:#fff4d9}
+#manualParty p{margin:0}
+#manualParty #mpHint{margin:1.1em 0;line-height:1.8;color:#eee7df}
+#manualParty :is(button,input,textarea){font:inherit;border:1px solid var(--mp-line);border-radius:3px}
+#manualParty :is(input,textarea){background:var(--mp-ink);padding:.55em .72em;color:#fff5db;user-select:text;-webkit-user-select:text;min-width:0;width:100%}
+#manualParty :is(input,textarea)::placeholder{color:#a6afc5}
+#manualParty #mpName:read-only{background:#253750;color:#d8dce5}
+#manualParty :is(input,textarea)[aria-invalid=true]{border-color:#ffa187}
+#manualParty :is(button,input,textarea):focus-visible{outline:2px solid #ffe4a5;outline-offset:2px}
+#manualParty button{color:var(--mp-gold);cursor:pointer;background:#1a2e45;letter-spacing:.091em;font-weight:600;min-height:2.93em;padding:.59em 1em}
+#manualParty button:hover{border-color:var(--mp-gold);filter:brightness(1.13)}
+#manualParty button.mpGold{background:linear-gradient(116deg,#ffecb8,#ecc281);color:#201d31;border-color:#ffe7a9;box-shadow:inset 0 0 0 2px #a37432}
+#manualParty #mpClose{display:grid;place-items:center;margin-left:auto;padding:0;line-height:1;letter-spacing:0;min-height:0;width:1.52em;height:1.52em;border-radius:50%;background:transparent;font:1.8em Georgia}
+#manualParty .mpRow{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1.06em;color:var(--mp-gold)}
+#manualParty .mpOption{display:flex;cursor:pointer;gap:.7em;align-items:flex-start;margin-top:1.1em}
+#manualParty #mpStun{accent-color:var(--mp-gold);width:1.17em;height:1.17em;margin:.2em 0 0;flex-shrink:0;cursor:pointer}
+#manualParty .mpNote,#manualParty .mpBottom,#manualParty #mpCopied{font-size:.88em;line-height:1.68;color:#c5cede}
+#manualParty .mpNote{margin:.27em 0 0 2.12em}
+#manualParty #mpChoice,#manualParty #mpMail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:1em}
+#manualParty #mpChoice,#manualParty #mpSetup{margin-top:1.28em}
+#manualParty #mpMail>div{min-width:0}
+#manualParty #mpMail label{color:var(--mp-gold);font-weight:600}
+#manualParty #mpMail textarea{display:block;resize:vertical;min-height:5em;max-height:31vh;margin:.55em 0 .76em;font:1em/1.5 Consolas,monospace;letter-spacing:0;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#a09b8a #101b33}
+#manualParty #mpOutput{color:#a7e8dc}
+#manualParty #mpMail button{width:100%}
+#manualParty #mpSetup:not([hidden])+#mpMail #mpReceive{margin-top:1.1em}
+#manualParty #mpCopied{margin-top:.45em;color:#a6edd8;text-align:center}
+#manualParty :is(#mpError,#mpStatus){padding:.55em .75em;margin-top:1em;line-height:1.62;font-size:.94em;outline:none}
+#manualParty #mpStatus{color:#bddfdc;background:#5896921f;border-left:2px solid #8edbc4}
+#manualParty #mpError{color:#ffd0bf;background:#bc554927;border-left:2px solid #ffa187}
+#manualParty .mpBottom{display:flex;align-items:center;gap:1em;color:#c5c5d4;border-top:1px solid var(--mp-line);margin-top:1.44em;padding-top:.94em}
+#manualParty #mpBack{min-width:max-content;padding:.38em .74em}
+@media(max-width:560px),(max-height:540px){
+ #manualParty{padding:1.1em}
+ #manualParty .mpHead{gap:.75em;padding-bottom:.61em}
+ #manualParty h2{font-size:1.37em}
+ #manualParty .mpSeal{width:3.52em}
+ #manualParty #mpHint{margin:.78em 0}
+ #manualParty #mpChoice,#manualParty #mpSetup{margin-top:.8em}
+ #manualParty .mpBottom{margin-top:1em;padding-top:.7em}
+}
+@media(max-width:500px){
+ #manualParty #mpChoice{grid-template-columns:1fr 1fr;gap:.66em}
+ #manualParty button{padding:.48em .62em;letter-spacing:.04em}
+ #manualParty #mpHost:has(+[hidden]){grid-column:1/-1}
+ #manualParty #mpMail textarea{height:4.44em;min-height:4.44em}
+}
+@media(max-width:375px) and (max-height:630px){
+ #manualParty #mpMail{gap:.55em}
+ #manualParty #mpMail textarea{height:3.9em;min-height:3.9em;margin:.36em 0 .5em}
+ #manualParty #mpStatus{margin-top:.6em}
+ #manualParty .mpBottom{margin-top:.64em;padding-top:.53em}
+}

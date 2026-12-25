@@ -1,0 +1,498 @@
+'use strict';
+// The little sun seen on the floor of the prison is the far shore of the oasis.
+function sunFerry(api){
+ const baseX=0,z=.91;
+ const awake=()=>!!journal.stamps.dungeon;
+ const lines=batch('沉鐘下的金線',()=>{
+  cyl(0,.038,z,2.45,2.45,.055,0x201c35,base,56);
+  for(const r of [1.51,1.721,2.171,2.393])ring(0,.078,z,r,.021,0xffcf68,unlit,PI/2);
+  for(let i=0;i<16;i++)at(0,0,z,TAU*i/16,()=>{
+   box(0,.077,1.965,.23,.015,.23,i%2?0xffd474:0x92ffeb,unlit,PI/4);
+   box(0,.077,.959,.082,.018,i%2?.456:.856,0xf8b054,unlit)
+  });
+  cyl(0,.087,z,.516,.535,.02,0xffdc86,unlit,36);
+  pool(0,.088,z,6.482,0xffb457)
+ },scene,false);
+ const rising=batch('時砂之門・十二道日光',()=>{
+  for(let i=0;i<12;i++)at(0,0,0,i*TAU/12,()=>{
+   for(const v of [-1,1])cyl(0,.111*v,2.232,v<0?.091:0,v<0?0:.091,.222,i%2?0xffd474:0x92ffeb,unlit,6);
+   beam(0,-.624,2.23,0,-.259,2.23,.013,0xffc453,unlit)
+  })
+ },scene,false);
+ const star=glow(0,.37,z,4.707,0xfac335,.64);
+ const dust=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),96);
+ dust.frustumCulled=false;scene.add(dust);
+ let awaken=awake()?0:-1;
+ api.tick(t=>{
+  const on=awake();
+  if(on&&awaken<0){awaken=t;api.burst(0,.624,z,0xffc563)}
+  lines.visible=rising.visible=star.visible=dust.visible=on;
+  if(!on)return;
+  const u=clamp((t-awaken)*.61,0,1);
+  rising.rotation.y=t*.56;rising.position.set(0,.548+u*(.741+.16*Math.cos(t*1.836)),z);
+  star.material.opacity=.65+.167*Math.sin(t*2);
+  for(let i=0;i<96;i++){
+   const f=(i*.5223+t*.274)%1,a=i*2.4+t*.429,r=(2.267+.351*Math.cos(i*3.994))*(1-.76*f*f);
+   const w=.036*Math.sin(f*PI);
+   dust.setMatrixAt(i,matrix(r*Math.cos(a),.16+f*3.707,z+r*Math.sin(a),w,w*1.971,w,t,a,i));
+   dust.setColorAt(i,tint(i%4?0xffca65:0x91faf3))
+  }
+  dust.instanceColor.needsUpdate=dust.instanceMatrix.needsUpdate=true
+ });
+ api.action({x:baseX,z,r:2.79,y:2.425,portal:'solarium',label:()=>awake()?'踏進時砂遺庭':'辨認門上的三印',run(){
+  if(!awake()){api.say('腳下有扇金門。先觸碰星、月、日三道封印，讓鐘聲停下來。',5280);return}
+  transfer('solarium')
+ }})
+}
+
+const sunGarden=(()=>{
+ const {sin,cos}=Math,sides=[-1,1],marble=0xf6cf95,sandstone=0xd79c63,clay=0x98513c,bronze=0xb06d32;
+ const navy=0x192f4c,water=0x127279,sea=0x33bdab,ruby=0xbf4033,gilt=0xf2b445,gleam=0xffecad;
+ const sunX=23.55;
+ const level=(x,z)=>z< -9?clamp((-9-z)/13,0,1)*4.2:Math.abs(z)<8.25?clamp((Math.abs(x)-10)/9,0,1)*2.4:0;
+ const paths=[[0,30.8,21.97,18.29],[0,15.72,8.24,14.84],[0,.5,20.478,19.518],
+  [-14.496,0,9.682,6.19],[14.496,0,9.682,6.19],[-25.83,0,14.094,15.91],[25.83,0,14.094,15.91],
+  [0,-15.5,7.124,13.643],[0,-26.993,45.914,10.413]];
+ function lotuses(){
+  const matWater=new T.ShaderMaterial({
+   uniforms:{clock:clockUniform},vertexShader:`varying vec3 p;
+    void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+   fragmentShader:noiseGLSL+`
+    varying vec3 p;uniform float clock;
+    void main(){
+      vec3 v=normalize(cameraPosition-p);float t=clock*.49;
+      float dist=distance(cameraPosition,p),f=pow(1.-abs(v.y),3.7);
+      vec2 q=p.xz*vec2(1.13,5.42);
+      float n=.54*noise(q+t)+.46*noise(q*1.967-vec2(t*.76,t));
+      float u=noise(p.xz*.4+vec2(t*.22,.12));
+      float blue=clamp(.08+.66*u+.38*n,0.,1.);
+      vec3 col=mix(vec3(.007,.15,.185),vec3(.064,.58,.511),blue);
+      col=mix(col,vec3(.94,.479,.271),f*.81);
+      float shine=pow(max(dot(v,normalize(vec3(-.422,.037,1.))),0.),138.);
+      col+=vec3(1.,.837,.377)*shine*smoothstep(.312,.62,n)*1.718;
+      col+=vec3(.39,.64,.54)*smoothstep(.695,.786,n)*(.33+.67*u);
+      col=mix(col,vec3(1.,.531,.274),smoothstep(43.,115.,dist)*.68);
+      gl_FragColor=vec4(col,1.);
+      #include <colorspace_fragment>
+    }`
+  });
+  batch('日影的倒映',()=>plane(0,-1.208,0,245,245,0xffffff,matWater,0,-PI/2),scene,false);
+  const flowers=batch('水上睡蓮',()=>{
+   for(const s of sides){
+    for(let i=0;i<187;i++){
+     const x=s*(i<100?rand(4.877,15.827):rand(6.173,22.744));
+     const z=i<100?rand(10.888,21.294):rand(-21.73,-9.712);
+     const r=rand(.234,.726);
+     at(x,-1.149,z,i,()=>{
+      cyl(0,0,0,r,r,.036,pick([0x218271,0x317359,0x70a051]),base,11);
+      beam(0,.025,0,0,.025,.87*r,.013,0xb3c877);
+      if(i%5)return;
+      const tone=pick([0xffb699,0xfe886e,0xf2d2a9]);
+      for(let j=0;j<8;j++)at(0,.069,0,j*PI/4,()=>{
+       orb(0,.137,.199,.104,.072,.248,tone,flat,0);
+       orb(0,.171,.129,.081,.164,.093,0xffd08c,flat,0)
+      },r*1.565,-.416);
+      orb(0,.315,0,.084,.113,.081,gleam,unlit)
+     })
+    }
+   }
+  },scene,false);
+  return flowers
+ }
+ function sunIcon(x,y,z,r,c,rays=12){
+  at(x,y,z,0,()=>{
+   cyl(0,0,0,.317,.317,.038,c,unlit,28,PI/2);
+   ring(0,0,0,.417,.027,c,unlit,0,0,0,32);
+   for(let i=0;i<rays;i++)at(0,0,0,0,()=>face([[-.072,.488],[0,i%2?.707:1],[.072,.488]],0,c,unlit,.023),1,0,i*TAU/rays)
+  },r)
+ }
+ function stonework(){
+  const freeze=mat({map:paint(1024,1024,(c,w,h)=>{
+   c.fillStyle='#bd855a';c.fillRect(0,0,w,h);
+   for(let j=0;j<5;j++)for(let i=0;i<5;i++){
+    c.fillStyle=pick(['#ebc390','#efc385','#e6b778','#ecc285','#f3cd93','#f3cd9f']);
+    c.beginPath();c.roundRect(204.8*i+1.8,204.8*j+1.8,201.2,201.2,6);c.fill();
+    c.fillStyle='#fff0c5c0';c.fillRect(i*204.8+8,j*204.8+4,189,3);
+    for(let k=0;k<5;k++){
+     c.strokeStyle='#7f473526';c.lineWidth=rand(1,2.7);
+     const x=i*204.8+rand(0,135),y=j*204.8+rand(18,173);
+     c.beginPath();c.moveTo(x,y);c.lineTo(x+24,y+4);c.lineTo(x+rand(46,63),y+rand(-19,16));c.stroke()
+    }
+   }
+  })});
+  const braid=paint(1024,128,(c,w,h)=>{
+   c.fillStyle='#133756';c.fillRect(0,0,w,h);
+   for(const y of [2,8,19,106,117,122]){
+    c.fillStyle='#ffb65e';c.fillRect(0,y,w,3)
+   }
+   for(let i=0;i<16;i++){
+    c.save();c.translate(i*64+32,64);c.rotate(PI/4);c.fillStyle=i%2?'#47abaa':'#bc4f38';
+    c.fillRect(-20,-20,40,40);c.strokeStyle='#faca72';c.lineWidth=3;c.strokeRect(-22,-22,44,44);
+    c.restore();compassStar(c,i*64+32,64,16,4,'#ffe58f')
+   }
+  });
+  const mosaic=mat({map:braid});
+  function island(x,y,z,w,d){
+   const h=y+2.76;
+   box(x,y-h/2-.127,z,w,h,d,sandstone,stone);
+   box(x,y-.083,z,w+.059,.166,d+.077,0xffffff,freeze);
+   for(const s of sides){
+    box(x,y-.325,z+s*d*.5,w,.259,.137,navy);
+    box(x+s*w*.5,y-.325,z,.137,.259,d,navy);
+    box(x,y-.67,z+s*d*.5,w,.117,.21,gilt);
+    box(x+s*w*.5,y-.67,z,.21,.117,d,gilt);
+    for(const t of sides){
+     box(x+s*(w*.5-.528),y-h/2,z+t*(d*.5-.531),1.485,h-.015,1.463,clay,stone);
+     box(x+s*(w*.5-.528),y-.209,z+t*(d*.5-.531),1.719,.361,1.719,marble)
+    }
+   }
+  }
+  function border(x,y,z,l,a=0){
+   const n=Math.ceil(l/8);
+   at(x,y,z,a,()=>{
+    for(let i=0;i<n;i++)plane(0,.018,l*((i+.5)/n-.5),l/n,.449,0xffffff,mosaic,PI*.5,-PI*.5)
+   })
+  }
+  function reedColumn(x,y,z,r,h){
+   shadow(x,y,z,5*r,6*r);
+   box(x,y+.253,z,2.628*r,.506,2.628*r,clay,stone);
+   cyl(x,y+.619,z,1.18*r,1.279*r,.237,gilt,base,12);
+   cyl(x,y+h*.518,z,.704*r,r,h-.616,marble,base,16);
+   for(const [dy,r1,d,c] of [[.886,1.125,.203,navy],[1.104,1.142,.103,gilt],[1.428,1.053,.413,water],[1.686,1.068,.11,gilt],[h-.741,.904,.167,gilt],[h-.538,.868,.171,navy]]){
+    cyl(x,y+dy,z,r*r1,r*r1,d,c,base,16)
+   }
+   for(let i=0;i<12;i++)at(x,y,z,TAU*i/12,()=>{
+    beam(0,1.765,.944*r,0,h-.767,.73*r,.031,bronze,base,6);
+    beam(0,h-.45,.728*r,0,h+.469,1.226*r,.053*r,gilt,base,5,.127*r)
+   });
+   cyl(x,y+h,z,r*1.287,r*.743,1.029,water,base,16);
+   cyl(x,y+h+.539,z,r*1.354,r*1.342,.185,gilt,base,16);
+   box(x,y+h+.707,z,2.69*r,.244,2.671*r,marble);
+   obstacle(x,z,1.263*r,y+h+.83)
+  }
+  function stoneLight(x,y,z,s=1){
+   at(x,y,z,0,()=>{
+    box(0,.144,0,.942,.271,.939,navy);
+    cyl(0,.677,0,.276,.479,.842,clay,base,8);
+    for(const [h,r,c] of [[.332,.473,gilt],[.863,.404,navy],[1.052,.395,gilt],[1.443,.672,gilt]])cyl(0,h,0,r,r,.103,c,base,8);
+    cyl(0,1.264,0,.657,.314,.351,navy,base,8);
+    cyl(0,1.525,0,.548,.551,.034,0xffc65f,unlit,10);
+    for(let i=0;i<8;i++)at(0,0,0,PI*i/4,()=>{
+     beam(0,1.499,.576,0,1.837,.654,.074,gilt,base,6,.011);
+     beam(0,1.512,.346,0,1.676+.241*Math.cos(i*2.314),.27,.147,0xff883c,unlit,6,.002)
+    });
+    beam(0,1.497,0,.118,2.443,.165,.309,0xffd366,unlit,9,.006);
+    glow(0,1.997,0,3.797,0xff9943,.789);
+    pool(0,.027,0,3.489,0xff943b)
+   },s);
+   obstacle(x,z,.568*s,y+2.31*s)
+  }
+  function palm(x,y,z,s){
+   at(x,y,z,rand(0,TAU),()=>{
+    shadow(0,.012,0,4.419);
+    for(let k=0;k<13;k++){
+     const t=k*.412;
+     cyl(.031*t*t,t+.2,0,.282,.366,.452,k%3===0?0x774333:0x8c4c34,base,8)
+    }
+    for(let j=0;j<11;j++)at(.834,5.315,0,j*2.399,()=>{
+     const l=rand(2.41,3.372),rise=rand(.668,2.115),bend=1.749+rand(-.4,.732);
+     const y=f=>rise*2*f-bend*1.44*f*f;
+     const c=pick([0x487243,0x719240,0x447f53,0x37845d]);
+     for(let i=0;i<9;i++){
+      const f=i/9,v=f+1/9,u=(v+f)/2;
+      beam(0,y(f),f*l,0,y(v),v*l,.042,0x908734,base,5,.028);
+      for(const sign of sides){
+       const r=.127+.547*sin(u*PI);
+       beam(0,y(u),u*l,sign*r,y(u)-.256,(u+.119)*l,.127,c,base,5,.008)
+      }
+     }
+    });
+    for(let i=0;i<6;i++)orb(.773+.34*cos(i),5.132+.16*cos(i*2.33),.36*sin(i),.199,.283,.191,0x6d4333,flat,1)
+   },s);
+   obstacle(x,z,.644*s,y+7*s)
+  }
+  batch('遺庭・太陽甬道',()=>{
+   island(0,0,30.87,22.2,18.62);
+   island(0,0,.518,20.63,19.465);
+   island(0,-.006,15.905,8.273,11.409);
+   island(0,4.2,-31.573,46.286,19.797);
+   for(const s of sides){
+    island(s*25.872,2.4,0,14.224,16.12);
+    for(let i=0;i<18;i++){
+     const u=10.25+i*.5,h=(i+1)*2.4/18-(i===17?.007:0);
+     box(s*u,h-1.724,0,.53,3.448,6.263,0xffffff,freeze);
+     box(s*(u-.187),h+.006,0,.047,.019,6.28,bronze);
+     for(const d of sides)box(s*u,h+.079,d*3.011,.51,.167,.314,i%3?clay:gilt)
+    }
+    for(const z of [-2.473,2.473])border(s*24.37,2.4,z,10.817,PI/2);
+    for(const x of [20.196,30.297])for(const d of sides)stoneLight(s*x,2.4,3.513*d,.861);
+    for(const d of sides){
+     reedColumn(30.45*s,2.4,5.953*d,.797,6.263);
+     palm(s*20.821,2.4,d*6.771,1.144);
+     palm(s*8.835,0,d*7.201,1.387);
+     stoneLight(s*6.736,0,d*5.824,.99);
+     stoneLight(s*8.331,0,d*3.773,.786)
+    }
+    for(const z of [24.35,31.74,38.12]){
+     reedColumn(8.654*s,0,z,1.006,7.922);
+     if(z!==38.12)stoneLight(5.536*s,0,z,1.133)
+    }
+    for(const z of [11.309,16.028,20.701])stoneLight(3.581*s,0,z,.813);
+    for(let i=0;i<19;i++){
+     const z=9.897+i*.711;
+     if(i%6===0)box(s*3.964,.534,z,.391,1.083,.398,marble);
+     else cyl(s*3.964,.475,z,.111,.144,.907,water,base,8)
+    }
+    box(s*3.963,.951,16.303,.207,.168,13.082,gilt);
+    for(const z of [27.72,34.616])palm(s*9.395,0,z,1.641);
+    border(s*2.537,0,22.21,32.46);
+    border(s*2.597,4.2,-26.353,8.956);
+    for(const u of [5.446,14.664,20.711])stoneLight(u*s,4.2,-23.066,.982);
+    for(const x of [9.113,17.94])reedColumn(s*x,4.2,-26.355,.969,7.133);
+    palm(s*21.875,4.2,-25.381,1.241)
+   }
+   for(const r of [4.331,4.753,5.994,6.296])ring(0,.027,0,r,.046,navy,base,PI/2,0,0,72);
+   for(let i=0;i<32;i++)at(0,0,0,i*TAU/32,()=>{
+    box(0,.025,5.344,.597,.034,.597,i%2?navy:water,base,PI/4);
+    box(0,.05,5.344,.302,.032,.302,i%2?gilt:gleam,base,PI/4)
+   });
+   for(let i=0;i<5;i++){
+    const z=9+i*6.15;
+    box(0,.016,z,.556,.031,.556,navy,base,PI/4);
+    box(0,.038,z,.337,.019,.337,gilt,base,PI/4)
+   }
+   for(let i=0;i<14;i++){
+    const u=i*PI/7;
+    box(2.57*sin(u),.042,2.57*cos(u),.119,.076,.371,amberGold,base,u)
+   }
+   wall(0,-31.389,46.13,.444,23)
+  });
+ }
+ const amberGold=0xfcbd46;
+ function build(api){
+  if(typeof buildRuinSky==='function')buildRuinSky(api);
+  const lilies=lotuses();
+  stonework();
+  const gate=typeof buildSunGate==='function'?buildSunGate(api):null;
+  let bridge=api.get('bridge',false),progress=bridge?1:0;
+  const mirrorState=[api.get('dawn',0),api.get('dusk',0)],target=[2,1];
+  const aligned=()=>mirrorState.every((v,i)=>v===target[i]);
+  const bridges=[];
+  const open=()=>progress>=1;
+  const ease=f=>{const a=clamp(f,0,1);return a*a*(3-2*a)};
+  const panels=paint(1536,512,(c,w,h)=>{
+   const colors=['#d4ede8','#ffc863','#76ffec'];
+   for(let i=0;i<3;i++){
+    const color=colors[i];c.save();c.translate(256+i*512,256);
+    const g=c.createRadialGradient(0,0,4,0,0,249);
+    g.addColorStop(0,['#59274c','#b05739','#126c72'][i]);g.addColorStop(.87,'#14243d');g.addColorStop(1,color);
+    c.fillStyle=g;c.beginPath();c.arc(0,0,254,0,TAU);c.fill();strokeCircle(c,0,0,219,color,5);strokeCircle(c,0,0,190,'#f9ae50',3);
+    for(let j=0;j<16;j++){c.rotate(PI/8);compassStar(c,0,205,8,4,color)}
+    if(i===0)compassStar(c,0,0,163,8,color,.327);
+    if(i===1){
+     c.fillStyle='#ffdf8a';c.beginPath();c.arc(0,0,72,0,TAU);c.fill();
+     strokeCircle(c,0,0,84,color,4);
+     for(let j=0;j<12;j++){c.rotate(PI/6);c.beginPath();c.moveTo(-13,-95);c.lineTo(0,-159);c.lineTo(13,-95);c.fill()}
+    }
+    if(i===2){
+     c.fillStyle=color;c.beginPath();c.moveTo(-151,-12);c.quadraticCurveTo(-139,111,0,125);c.quadraticCurveTo(127,111,151,-12);
+     c.quadraticCurveTo(60,5,0,93);c.quadraticCurveTo(-63,4,-151,-12);c.fill();
+     c.fillStyle='#b6ffdb';c.beginPath();c.moveTo(0,-147);c.bezierCurveTo(-61,-72,-76,-28,0,65);c.bezierCurveTo(76,-28,61,-72,0,-147);c.fill();
+     for(const s of [-1,1]){
+      c.beginPath();c.moveTo(106*s,-88);c.quadraticCurveTo(42*s,-48,41*s,11);c.lineTo(98*s,-19);c.closePath();c.fill()
+     }
+    }
+    c.restore()
+   }
+  });
+  const signs=Array.from({length:3},(_,i)=>{
+   const tex=panels.clone();tex.repeat.set(1/3,1);tex.offset.set(i/3,0);tex.needsUpdate=true;
+   return new T.MeshBasicMaterial({map:tex,alphaTest:.55,side:T.DoubleSide,vertexColors:true})
+  });
+  function facet(i,r,d){
+   cyl(0,0,d,r,r,.127,navy,base,36,PI/2);
+   plane(0,0,d+.074,1.968*r,1.968*r,0xffffff,signs[i]);
+   ring(0,0,d+.028,r,.073*r,gilt,base,0,0,0,40)
+  }
+  // The upper platform is accessible only after the last moving tread locks.
+  for(let i=0;i<26;i++){
+   const stair=batch('出水的方石',()=>{
+    box(0,-.378,0,7.19,.738,.503,sandstone,stone);
+    box(0,-.082,0,7.22,.164,.511,marble);
+    box(0,-.118,.263,7.238,.051,.023,gilt);
+    for(const s of sides){
+     box(s*2.68,.018,0,.49,.03,.486,navy);
+     box(s*2.68,.036,0,.217,.019,.217,gilt,base,PI/4);
+     box(s*3.49,.227,0,.319,.457,.5,i%3?water:gilt);
+     if(i%4===0){
+      box(s*3.481,.579,0,.266,.617,.313,navy);
+      cyl(s*3.48,.912,0,.269,.273,.076,gilt,base,8);
+      orb(s*3.48,1.022,0,.153,.213,.151,gleam,unlit,1)
+     }
+    }
+   },scene,false);
+   stair.position.z=-9.25-i*.5;bridges.push(stair)
+  }
+  // Two real rotating triangular drums with matching faces and illuminated rails.
+  const glyph=['星','日','蓮'],mirrors=[];
+  for(let i=0;i<2;i++){
+   const s=sides[i],x=sunX*s,col=i===0?0x83fff3:0xffdb76;
+   const h=2.4;
+   batch('照日鏡・基座',()=>{
+    at(x,h,0,0,()=>{
+     for(const [r,y,d,c] of [[2.095,.171,.316,clay],[2.003,.328,.114,gilt],[1.854,.505,.263,navy],[1.794,.663,.104,water],[1.514,.755,.142,gilt]])cyl(0,y,0,r,r,d,c,base,16);
+     for(let k=0;k<16;k++)at(0,0,0,k*PI/8,()=>{
+      box(0,.569,1.812,.158,.158,.074,gleam,unlit,0,0,PI/4);
+      box(0,.016,2.477,.114,.049,.526,gilt)
+     });
+     for(const r of [2.712,2.917])ring(0,.041,0,r,.039,navy,base,PI/2)
+    })
+   });
+   const drum=batch('照日鏡・三面琺瑯',()=>{
+    for(let j=0;j<3;j++)at(0,0,0,TAU*j/3,()=>{
+     box(0,0,.702,2.424,2.548,.132,navy);
+     for(const d of sides){
+      box(d*1.177,0,.766,.082,2.513,.088,gilt);
+      box(0,d*1.167,.774,2.402,.071,.091,gilt);
+      for(const k of sides)box(d*.921,k*.922,.811,.194,.194,.062,col,unlit,0,0,PI/4)
+     }
+     facet(j,1.003,.818)
+    });
+    for(const d of sides){
+     cyl(0,d*1.304,0,1.588,1.588,.177,gilt,base,12);
+     cyl(0,d*1.422,0,1.391,1.442,.117,water,base,12)
+    }
+    for(const d of sides)cyl(0,1.999+d*.51,0,d===1?0:.449,d===1?.449:0,1.02,col,unlit,6);
+    ring(0,1.869,0,.581,.043,gilt,base,PI/2)
+   },scene,false);
+   drum.position.set(x,4.773,0);
+   obstacle(x,0,1.839,7.96);
+   const light=glow(x,6.881,0,3.356,col,.722);
+   const place=i?'東':'西';
+   const goal=target[i];
+   const ray=batch('照日鏡・稜線',()=>{
+    beam(0,0,0,0,0,1,.056,col,unlit,8);
+    for(let j=0;j<6;j++){
+     const u=j*PI/3;
+     beam(.157*sin(u),.157*cos(u),0,.157*sin(u),.157*cos(u),1,.014,col,unlit,5)
+    }
+   },scene,false);
+   ray.position.set(x,6.815,0);
+   const mirror={drum,light,ray,x,s,yaw:-PI/2*s-TAU*mirrorState[i]/3};
+   mirrors.push(mirror);
+   api.action({x,z:0,r:4.125,y:7.908,reflector:i,done:()=>mirrorState[i]===goal,
+    label:()=>place+'鏡　·　'+glyph[mirrorState[i]]+(mirrorState[i]===goal?'　已對準':'　轉動鏡面'),
+    run(){
+     if(mirrorState[i]===goal){api.say(aligned()?'雙鏡已相合。去中央啟動天秤。':'這面鏡子已鎖定。另一邊的光還散在水面上。');return}
+     mirrorState[i]=(mirrorState[i]+1)%3;
+     api.set(i?'dusk':'dawn',mirrorState[i]);
+     api.burst(x,6.477,0,col);
+     if(aligned())api.say('兩束光都匯到了天秤上。回到庭園中央，讓石橋重新升起。',5300);
+     else api.say(mirrorState[i]===goal?'鏡面鎖住了。沿著光束，去找另一面鏡子。':'西方的河流裡有一朵花。試著讓花瓣朝向天秤。')
+    }
+   })
+  }
+  batch('雙生天秤',()=>{
+   for(const [r,y,d,c] of [[1.892,.209,.415,navy],[1.988,.436,.093,gilt],[1.722,.575,.191,water],[1.405,.848,.449,clay],[1.61,1.098,.14,gilt],[1.464,1.34,.447,navy]]){
+    cyl(0,y,0,r,r,d,c,base,16)
+   }
+   for(const s of sides){
+    const x=s*1.029;
+    cyl(x,2.373,0,.148,.252,2.701,navy,base,10);
+    for(const h of [1.751,2.88,3.692])cyl(x,h,0,.252,.261,.107,gilt,base,10);
+    at(x,2.477,.397,s*.253,()=>facet(s<0?2:1,.693,0));
+    beam(x,3.727,0,0,4.977,0,.118,gilt,base,8)
+   }
+   beam(0,1.438,0,0,5.042,0,.147,gilt);
+   for(let i=0;i<12;i++)at(0,0,0,TAU*i/12,()=>box(0,1.271,1.445,.251,.251,.076,gleam,unlit,0,0,PI/4))
+  });
+  obstacle(0,0,1.884,6.903);
+  const balance=batch('天秤・鎖日之眼',()=>{
+   for(const d of sides)ring(0,0,0,1.321,.069,gilt,base,0,d*.715,0,48);
+   ring(0,0,0,1.572,.046,navy);
+   for(const s of sides)cyl(0,.551*s,0,s===1?0:.656,s===1?.656:0,1.102,0xffe69c,unlit,7);
+   for(let j=0;j<8;j++)at(0,0,0,0,()=>box(0,1.563,0,.242,.242,.168,gilt,base,0,0,PI/4),1,0,j*TAU/8)
+  },scene,false);balance.position.set(0,5.048,0);
+  const centralGlow=glow(0,5.018,0,5.653,0xfebb39,.676);
+  const spine=batch('雙光合一',()=>{
+   beam(0,5.041,0,0,10,-31.32,.103,0xffdd72,unlit,9);
+   beam(0,5.111,0,0,10.05,-31.32,.042,0xfffce4,unlit,9)
+  },scene,false);
+  api.action({x:0,z:0,r:4.36,y:6.946,scales:true,done:()=>bridge,label:()=>bridge?'重讀日輪的預言':aligned()?'讓日光喚醒浮橋':'讀雙生天秤的謎詩',
+   run(){
+    if(bridge){api.say(open()?'橋已升起。到神殿門前，找一片會飛的金羽。':'河床裡的石頭正一塊塊浮上來。');return}
+    if(!aligned()){api.say('「西邊的蓮，在東邊的日光裡盛開。」轉動左右兩座石鏡，讓它們照向中央。',5900);return}
+    bridge=true;api.set('bridge',true);api.burst(0,5,0,0xffde89);
+    api.say('雙鏡合光，時砂在倒流。沿著升起的石橋，前往神殿。',6400)
+   }
+  });
+  // The raised plinth stands clear of the animated temple door.
+  const perch=V(0,5.384,-25.697);
+  batch('曙光之巢',()=>{
+   for(const [r,y,h,c] of [[2.614,4.382,.372,navy],[2.444,4.596,.087,gilt],[2.259,4.862,.457,water],[2.333,5.118,.084,bronze],[2.13,5.234,.224,navy],[2.179,5.364,.064,gilt]]){
+    cyl(0,y,perch.z,r,r,h,c,base,24)
+   }
+   for(let j=0;j<20;j++)at(0,4.78,perch.z,j*PI/10,()=>{
+    box(0,.05,2.249,.227,.227,.091,marble,base,0,0,PI/4)
+   })
+  });
+  obstacle(0,perch.z,2.484,6.25);
+  const ritual=typeof buildSundancer==='function'?buildSundancer(api,perch,open):null;
+  batch('遺庭南門',()=>{
+   at(0,0,38.681,PI,()=>{
+    cyl(0,2.661,0,2.503,2.503,.419,navy,base,48,PI/2);
+    sunIcon(0,2.661,.27,1.722,0xffd765);
+    for(const r of [2.134,2.443,2.57])ring(0,2.657,.183,r,.079,gilt,base,0,0,0,56);
+    plane(0,2.641,.261,4.418,4.418,0xff7234,litMat);
+    for(const d of sides){
+     box(2.58*d,2.854,0,.628,5.696,.726,clay,stone);
+     for(let j=0;j<7;j++)box(2.58*d,j*.779+.462,.396,.264,.264,.078,gilt,base,0,0,PI/4);
+     cyl(d*2.581,6.191,0,0,.57,1.116,gilt,base,4)
+    }
+    box(0,5.422,0,5.773,.57,.731,navy);
+    plane(0,5.427,.388,2.341,.493,0xffffff,brassSign('沉鐘地牢'))
+   })
+  });
+  wall(0,38.639,5.727,.714,6.631);
+  api.portal(0,37.758,'dungeon',3.168,[0,4.354,0,-.115]);
+  const block={x0:-4.49,x1:4.49,z0:-21.84,z1:-9.143,top:8,bottom:-5};
+  if(!bridge)walls.push(block);
+  const isle=zones.get('solarium');
+  function unlock(){
+   const lift=list=>{const j=list.indexOf(block);if(j>=0)list.splice(j,1)};
+   lift(isle.box);if(active===isle)lift(walls);
+   api.burst(0,4.241,-21.684,0xffe5ac);api.burst(0,10,-31.306,0xffce47)
+  }
+  const mixed=new T.Color();
+  api.tick((t,dt)=>{
+   if(bridge&&progress<1){progress=Math.min(1,progress+dt*.199);if(progress===1)unlock()}
+   lilies.position.y=.026*sin(t*1.256);
+   for(let i=0;i<bridges.length;i++){
+    const stair=bridges[i],k=ease((progress-i*.026)/.35);
+    stair.visible=k>.021;
+    stair.position.y=-3.103+(3.103+(i+1)*4.2/26-(i===25?.006:0))*k;
+    if(k>.384&&k<1&&i%5===0&&!stair.userData.rise){
+     stair.userData.rise=true;
+     if(progress<1)api.burst(i%2?2.927:-2.927,stair.position.y+.25,stair.position.z,0xb1ffea)
+    }
+   }
+   for(let i=0;i<2;i++){
+    const m=mirrors[i],a=-PI/2*m.s-TAU*mirrorState[i]/3;
+    m.yaw+=(a-m.yaw)*(1-Math.exp(-dt*6.79));m.drum.rotation.y=m.yaw;
+    const ready=target[i]===mirrorState[i];
+    m.light.material.opacity=ready?.93:.375+.125*sin(t*2.268);
+    const d=a-m.yaw;
+    const end=ready?V(0,5.048,0):V(m.s*(mirrorState[i]===0?13.16:5.74),-.773,mirrorState[i]===0?-14.847:14.899);
+    m.ray.lookAt(end);m.ray.scale.z=m.ray.position.distanceTo(end);
+    m.ray.scale.x=m.ray.scale.y=(.71+.29*cos(t*2.284))*Math.max(.063,1-Math.abs(d)*.591)*(ready?1:.435)
+   }
+   centralGlow.material.color.copy(mixed.setHex(aligned()?0xffbe57:0xb567ff));
+   balance.rotation.set(.32*sin(t*.42),t*(bridge?.875:.212),.145*cos(t*.976));
+   spine.visible=bridge&&!open();spine.scale.x=spine.scale.y=1-ease((progress-.65)/.35);gate?.animate(t,progress);
+   ritual?.(t,dt)
+  })
+ }
+ return registerZone({id:'solarium',name:'時砂遺庭',spawn:[0,31.698,0,-.073],paths,
+  fog:[0xffd1a0,.0042],terrain:level,light:[0xfff1dd,1.912,0xe4b2b0,0xffde94,2.26],build})
+})();
+

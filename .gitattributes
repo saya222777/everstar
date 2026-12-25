@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# The game embeds each script verbatim. Keep existing builds and their
+# matching ZIP entries byte-identical on Windows and Unix checkouts.
+src/*.js -text
+/*.html -text
+*.jpg binary
+*.png binary
+*.mp3 binary
+*.zip binary
