@@ -80,16 +80,16 @@ function door(x,z,w,a=PI){
   rosette(0,h+.56,.22,.393)
  },1)
 }
-function skyPainting(night){
- // One wraparound illustration per room. The dorm's high window frames
+function moonPainting(){
+ // One wraparound illustration. The dorm's high window frames
  // the moon. Each smaller window looks down on a different part of town.
  const small=document.documentElement.classList.contains('touch');
- let rng=night?7727:1943;
+ let rng=7727;
  const roll=(a=0,b=1)=>a+(b-a)*((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
  const map=paint(small?1024:2048,small?512:1024,(c,w)=>{
   if(small)c.scale(.5,.5);
   const sky=c.createLinearGradient(0,0,0,1024);
-  const colors=night?['#101a46','#344e80','#717bb0','#ef9b91','#ffdc90']:['#24445f','#717397','#d08686','#ffcd89','#ffe1ac'];
+  const colors=['#101a46','#344e80','#717bb0','#ef9b91','#ffdc90'];
   colors.forEach((s,i)=>sky.addColorStop([0,.28,.51,.71,1][i],s));
   c.fillStyle=sky;c.fillRect(0,0,2048,1024);
   const path=(p,col)=>{
@@ -102,22 +102,20 @@ function skyPainting(night){
    rect(x-r,y-r,r*2,r*2,bloom)
   };
   const circle=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=col;c.fill()};
-  for(let i=0;i<(night?920:285);i++){
-   const x=roll(0,2048),y=roll(0,night?645:465);
+  for(let i=0;i<920;i++){
+   const x=roll(0,2048),y=roll(0,645);
    if(i%19)circle(x,y,roll(.5,1.82),'#fff2c9ba');
    else{light(x,y,14,'#ffe6b594');compassStar(c,x,y,roll(3.3,8),4,'#fff2d5',.18)}
   }
-  if(night){
-   light(1024,320,344,'#fcdfa6ba');
-   circle(1024,320,99,'#fff1c3');
-   strokeCircle(c,1024,320,123,'#fcdfaa9c',1.42);
-   for(const [u,v] of [[-1,0],[1,0],[0,1],[0,-1]])compassStar(c,1024+u*123,320+v*123,12,4,'#fff9d6',.21)
-  }else light(656,592,483,'#ffeeabc7');
+  light(1024,320,344,'#fcdfa6ba');
+  circle(1024,320,99,'#fff1c3');
+  strokeCircle(c,1024,320,123,'#fcdfaa9c',1.42);
+  for(const [u,v] of [[-1,0],[1,0],[0,1],[0,-1]])compassStar(c,1024+u*123,320+v*123,12,4,'#fff9d6',.21)
   for(let i=0;i<26;i++){
    const u=roll(0,2048),v=roll(305,644);
    for(let k=0;k<6;k++){
     c.beginPath();c.ellipse(u+roll(-104,104),v+roll(-12,12),roll(18,148),roll(1,8),-.061,0,TAU);
-    c.fillStyle=night?'#fbd0c11a':'#ffd89a26';c.fill()
+    c.fillStyle='#fbd0c11a';c.fill()
    }
   }
   // Distant hills and spires, then stepped gables, chimneys and tiny lit
@@ -125,12 +123,12 @@ function skyPainting(night){
   for(let j=0;j<3;j++){
    const hill=[[0,1024]];
    for(let x=0;x<=2048;x+=8)hill.push([x,609+j*74+48*Math.cos(x*TAU/1024+j)+32*Math.sin(x*TAU/512+j)]);
-   path([...hill,[2048,1024]],(night?['#5e6092','#424f79','#36426b']:['#a67280','#815f71','#5d526c'])[j])
+   path([...hill,[2048,1024]],['#5e6092','#424f79','#36426b'][j])
   }
   for(let tier=0;tier<3;tier++){
-   const wall=(night?['#444670','#26365e','#172643']:['#715068','#503d58','#30314e'])[tier];
-   const roof=(night?['#393f65','#222951','#131c36']:['#553e5a','#402f4c','#25263d'])[tier];
-   const rim=night?'#9ba7c4':'#efa673';
+   const wall=['#444670','#26365e','#172643'][tier];
+   const roof=['#393f65','#222951','#131c36'][tier];
+   const rim='#9ba7c4';
    for(let x=-32;x<2048;){
     const w=roll(47,112),spire=roll()<.16;
     const y=roll(664,727)+tier*111+45*Math.cos(x*TAU/1024+tier)-(spire?85:0);
@@ -159,22 +157,17 @@ function skyPainting(night){
  });
  map.wrapT=T.ClampToEdgeWrapping;
  return new T.ShaderMaterial({
-  uniforms:{land:{value:map},night:{value:night}},
+  uniforms:{land:{value:map}},
   vertexShader:`
-   uniform bool night;varying vec2 view;
+   varying vec2 view;
    void main(){
     vec3 p=position;
     vec2 eye=cameraPosition.xz;
-    if(night){
-     bool centre=p.z< -11.&&abs(p.x)<3.6;
-     float mid=centre?.5:p.z>11.?.77:p.x>0.?.17:.84;
-     float u=centre||p.z>11.?0.:p.z*.022;
-     float drift=dot(eye,vec2(-p.z,p.x))*.00029;
-     view=vec2(mid+u+(uv.x-.5)*(centre?.5:.296)+drift,.5+(uv.y-.5)*(centre?1.:.61)-(centre?0.:.119));
-    }else{
-     float along=abs(p.x)>12.?p.z*sign(p.x):p.x*-sign(p.z);
-     view=vec2(.5+.025*along+.004*(abs(p.x)>12.?eye.y:eye.x),uv.y);
-    }
+    bool centre=p.z< -11.&&abs(p.x)<3.6;
+    float mid=centre?.5:p.z>11.?.77:p.x>0.?.17:.84;
+    float u=centre||p.z>11.?0.:p.z*.022;
+    float drift=dot(eye,vec2(-p.z,p.x))*.00029;
+    view=vec2(mid+u+(uv.x-.5)*(centre?.5:.296)+drift,.5+(uv.y-.5)*(centre?1.:.61)-(centre?0.:.119));
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
    }`,
   fragmentShader:`
@@ -187,7 +180,7 @@ function skyPainting(night){
 }
 function roundGlass(x,y,z,r,graphic){
  at(x,y,z,0,()=>{
-  disk(0,0,0,r,graphic);
+  if(graphic)disk(0,0,0,r,graphic);
   for(const [size,weight,c] of [[1.03,.065,walnut],[1.086,.023,brass],[.97,.019,gleam],[.804,.013,walnut],[.78,.01,gleam]]){
    ring(0,0,.105,r*size,r*weight,c,base,0,0,0,64)
   }
@@ -274,25 +267,23 @@ function floorBoards(){
  })})
 }
 function circularRug(){
- // One large embroidered portrait in an oval of forget-me-nots.
+ // The original woven border frames the sleeping winged cat.
  return mat({map:dormCanvas(1024,1024,.625,c=>{
-  c.translate(512,512);
-  const carpet=c.createRadialGradient(0,0,0,0,0,512);
-  carpet.addColorStop(0,'#974247');carpet.addColorStop(.62,'#822f40');carpet.addColorStop(1,'#401f31');
-  c.fillStyle=carpet;c.fillRect(-512,-512,1024,1024);
-  for(const [r,width,color] of [[501,17,'#381e2d'],[448,86,'#1d4547'],[502,5,'#bd874a'],[490,5,'#eac887'],[399,5,'#deb16c'],[389,2,'#de9f61'],[355,6,'#ae5739']])strokeCircle(c,0,0,r,color,width);
+  c.fillStyle='#8b364a';c.fillRect(0,0,1024,1024);c.translate(512,512);
+  for(const [r,width,color] of [[493,34,'#412338'],[460,44,'#22485a'],[228,43,'#462d4b'],[505,6,'#e09853'],[483,5,'#e9a25b'],[440,6,'#eab46e'],[430,3,'#eab46e'],[246,9,'#865356']])strokeCircle(c,0,0,r,color,width);
   function oval(x,y,w,h,a,col){c.beginPath();c.ellipse(x,y,w,h,a,0,TAU);c.fillStyle=col;c.fill()}
   function cut(path,col){c.fillStyle=col;c.fill(new Path2D(path))}
-  for(let j=0;j<24;j++){
-   c.save();c.translate(0,-446);
-   cut('M10 1 Q32 -19 55 -20 Q39 1 10 1 M-10 1 Q-32 -19 -55 -20 Q-39 1 -10 1','#789269');
-   cut('M18 8 Q36 26 58 19 Q42 6 18 8 M-18 8 Q-36 26 -58 19 Q-42 6 -18 8','#d0ac63');
-   for(let k=0;k<6;k++){oval(0,-15,7,12,0,j%2?'#da8251':'#e4bf89');c.rotate(PI/3)}
-   oval(0,0,7,7,0,'#864843');c.restore();
-   compassStar(c,0,-356,j%2?8:23,4,'#e7b96e',.47);c.rotate(PI/12)
+  for(let j=0;j<80;j++){
+   compassStar(c,0,461,j%2?13:24,4,'#eab46e',.46);
+   if(j%5===0){
+    oval(0,329,41,92,.032,j%10?'#6d2839':'#a24444');c.strokeStyle='#c16c44';c.lineWidth=3;c.stroke();
+    compassStar(c,0,330,j%10?35:52,8,'#eeaf66',.26)
+   }
+   c.rotate(PI/40)
   }
   // The winged cat curls up in the crook of a crescent moon.
-  oval(0,0,306,306,0,'#222e43');strokeCircle(c,0,0,306,'#d09959',7);
+  oval(0,0,217,217,0,'#222e43');strokeCircle(c,0,0,217,'#eab46e',4);
+  c.save();c.scale(217/306,217/306);
   cut('M-179 -194 C-251 62 -50 256 207 143 C21 382 -405 146 -179 -194','#e7ac5d');
   cut('M-157 4 C-111 -156 128 -141 186 -15 C247 106 84 159 -42 111 Q-139 88 -157 4','#c67547');
   cut('M-49 61 Q-39 -159 183 -169 Q115 -89 164 -98 Q80 -66 131 -66 Q68 -3 108 -8 Q52 45 -49 61','#f4d69c');
@@ -310,6 +301,7 @@ function circularRug(){
   cut('M166 -27 C174 71 86 53 30 71 C-41 88 16 141 84 126 C199 103 229 29 166 -27','#f0b16a');
   cut('M38 69 Q34 116 83 126 C-18 151 -38 74 38 69','#ffde9c');
   for(const [x,y,r] of [[-39,-212,47],[46,-157,19],[-98,-159,14],[138,-209,18],[241,-12,21],[-239,-84,21],[212,-119,37],[-20,-131,9]])compassStar(c,x,y,r,4,'#f6cd88',.27);
+  c.restore();
   for(let i=0;i<48000;i++){
    const u=Math.sin(i*184.1)*7113,v=Math.cos(i*2581.1)*6377;
    c.fillStyle=i%2?'#200d1b29':'#fed49e1a';c.fillRect(1024*(u-Math.floor(u))-512,1024*(v-Math.floor(v))-512,2,1)
@@ -686,27 +678,11 @@ function teaTable(){
 }
 function hearth(){
  teaTable();
- // Painted tiles, bevelled surround and an arched cast iron fireback.
- const tiles=mat({map:dormCanvas(192,192,2/3,c=>{
-  c.scale(.75,.75);
-  const g=c.createLinearGradient(0,0,110,256);
-  g.addColorStop(0,'#60816c');g.addColorStop(.65,'#2b4c44');g.addColorStop(1,'#132a32');
-  c.fillStyle=g;c.fillRect(0,0,256,256);
-  for(const [s,col] of [[0,'#191925'],[5,'#b3aa73'],[13,'#3b554a'],[22,'#d4ae79']]){
-   c.strokeStyle=col;c.lineWidth=4;c.strokeRect(s,s,256-2*s,256-2*s)
-  }
-  c.translate(128,128);
-  for(let i=0;i<4;i++){
-   c.rotate(PI/2);c.beginPath();c.moveTo(0,-9);c.quadraticCurveTo(71,-48,0,-91);c.quadraticCurveTo(-71,-48,0,-9);c.fillStyle='#678576';c.fill();c.stroke();
-   compassStar(c,72,72,19,4,'#f2c27d',.38)
-  }
-  compassStar(c,0,0,43,8,'#e0a963',.37)
- })});
+ // A plain surround leaves the brass arch and the fire in focus.
  box(0,1.573,-11.163,5.567,3.159,1.587,0x6f3d38,stone);
- box(0,1.417,-10.315,3.871,2.239,.212,0x281524);
- box(0,1.115,-10.183,3.429,1.779,.15,0x170f1a);
+ box(0,1.417,-10.405,3.871,2.239,.212,0x281524);
+ box(0,1.115,-10.343,3.429,1.779,.15,0x170f1a);
  for(const s of sides){
-  for(let k=0;k<5;k++)plane(1.829*s,.647+k*.414,-10.078,.385,.414,0xffffff,tiles);
   for(const [x,y,w,h,c] of [[2.355,1.524,.655,2.25,0x492431],[2.355,1.528,.485,1.864,0x814b38],[2.355,1.55,.338,1.644,0x512330],[2.355,1.55,.267,1.582,0x67322f]]){
    box(s*x,y,-10.124,w,h,.524-w*.296,c)
   }
@@ -714,18 +690,18 @@ function hearth(){
    box(2.371*s,y,-10.133,.794,.128,.533,y<.6||y>2.5?walnut:brass);
   }
   for(const h of [.902,2.192])box(2.353*s,h,-9.874,.15,.15,.058,brass,base,0,0,.785);
-  box(1.609*s,1.039,-10.037,.086,1.313,.104,iron);
+  box(1.819*s,1.465,-10.07,.398,2.08,.3,iron);
+  box(1.62*s,.995,-9.88,.076,1.19,.064,brass);
   lamp(s*1.953,3.273,-10.44,.818,false);
  }
- for(let i=-3;i<=3;i++)plane(i*.452,2.435,-10.079,.452,.417,0xffffff,tiles);
  const arc=[];
  for(let j=0;j<=24;j++){
   const x=3.24*j/24-1.62,y=1.57+.688*(1-(x/1.62)**2);
   arc.push([x,y]);
-  if(j)beam(...arc[j-1],-10.04,x,y,-10.04,.061,brass,base,6,.062,true)
+  if(j)beam(...arc[j-1],-9.88,x,y,-9.88,.061,brass,base,6,.062,true)
  }
- face([...arc,[1.62,2.505],[-1.62,2.505]],-10.088,iron);
- box(0,2.534,-10.015,4.784,.067,.105,brass);
+ face([...arc,[1.62,2.505],[-1.62,2.505]],-9.92,iron);
+ box(0,2.534,-9.929,4.037,.067,.105,brass);
  for(const [h,w,d,c] of [[.123,6.632,2.56,walnut],[.249,6.221,2.464,0x946455],[2.71,5.53,1.63,walnut],[2.839,5.64,1.693,umber],[2.989,5.836,1.818,brass],[3.123,6.141,2.141,walnut]])
   box(0,h,-10.725,w,.195,d,c);
  for(let j=-9;j<=9;j++)box(j*.285,2.799,-9.85,.145,.23,.143,0x854e38);
@@ -857,7 +833,7 @@ function sleepRoom(api) {
  // complementary shade, preserving each bed's individual palette.
  const lining=[0x4f7667,0x9a5360,0x5f7696,0x4d6d82];
  const quilt=mat({map:dye,color:lining[textile],side:T.DoubleSide});
- const night=skyPainting(true),boards=floorBoards(),rug=circularRug(),plaster=panelling();
+ const night=moonPainting(),boards=floorBoards(),rug=circularRug(),plaster=panelling();
  const blues=basicMap(dormCanvas(768,768,2/3,(ctx,w,h)=>{
   const g=ctx.createLinearGradient(0,0,w,0);g.addColorStop(0,'#161728');g.addColorStop(.45,'#1b344c');g.addColorStop(1,'#1d1e34');
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
@@ -967,7 +943,7 @@ function sleepRoom(api) {
  const tones=[new T.Color(),new T.Color(),new T.Color()];
  const fireGeometry=new T.BufferGeometry(),tips=[],faces=[],kind=[];
  for(let i=0;i<12;i++){
-  const z=-9.989+rand(-.061,.067);
+  const z=-10.09+rand(-.047,.042);
   for(let k=0;k<3;k++){
    const rings=7,slices=6;
    for(let j=0;j<=rings;j++)for(let q=0;q<slices;q++){
@@ -1218,11 +1194,14 @@ function runnerCloth(){
  return mat({map:tex})
 }
 // Fixed mullions are solid. Only the tied-back velvet folds are fabric.
-function stainedPane(x,z,w,top,a,glass) {
+function stainedPane(x,z,w,top,a) {
  at(x,0,z,a,()=>{
   const bottom=1.387,h=top-.419,y=bottom+h/2,r=w/2;
-  box(0,y,0,w+.35,h+.309,.204,walnut);
-  plane(0,y,.118,w,h,0xffffff,glass);
+  // Open the actual frame, including the jambs seen at a grazing angle.
+  for(const s of sides){
+   box(s*(r+.079),y,0,.179,h+.309,.204,walnut);
+   box(0,y+s*(h/2+.07),0,w+.35,.163,.204,walnut)
+  }
   const lit=h+bottom;
   for(const s of sides){
    box(s*r,y,.18,.167,h+.172,.156,oak);
@@ -1286,8 +1265,24 @@ function vault(z){
   beam(x,7.978,z,9.907*s,8.902,z,.173,oakEdge,base,6,.18,true)
  }
 }
+// The long windows and the high roundels share one outdoor scene. Match
+// the openings to the plane of the frame so an oblique view stays clear.
+function gableWall(s){
+ const wall=new T.Shape();
+ wall.moveTo(-13.17,-.12);wall.lineTo(-13.17,16.82);wall.lineTo(13.17,16.82);
+ wall.lineTo(13.17,-.12);wall.closePath();
+ const circle=new T.Path();circle.absarc(0,10.57,3.16,0,TAU,false);wall.holes.push(circle);
+ for(const side of sides){
+  const a=6.42*side-2.36,b=a+4.72,window=new T.Path();
+  window.moveTo(a,1.39);window.lineTo(b,1.39);window.lineTo(b,10.6);
+  window.lineTo(a,10.6);window.closePath();wall.holes.push(window)
+ }
+ const panel=new T.ShapeGeometry(wall,40);
+ b.emit(panel,matrix(0,0,s*19.054,1,1,1,0,s>0?PI:0,0),0x775b4d,stone,1/6,1/6);
+ panel.dispose()
+}
 function conservatory(){
- const windows=skyPainting(false),parquet=oldParquet(),rug=runnerCloth();
+ const parquet=oldParquet(),rug=runnerCloth();
  const sky=basicMap(feastPaint(512,(c,n)=>{
   c.fillStyle='#192f39';c.fillRect(0,0,n,n);
   for(let j=0;j<14;j++){
@@ -1311,15 +1306,18 @@ function conservatory(){
  b.emit(unitPlane,matrix(0,.005,0,26,40,1,-PI/2,0,0),0xffffff,parquet,4,6);
  b.emit(unitPlane,matrix(0,.018,5.847,3.911,24.613,1,-PI/2,0,0),0xffffff,rug,1,6);
  for(const s of sides){
-  box(13.2*s,4.251,0,.476,8.784,40.64,0x6b5141,stone);
-  box(0,8.38,20.28*s,26.4,16.88,.697,0x775b4d,stone);
+  box(12.9*s,.642,0,.284,1.512,38.64,0x6b5141,stone);
+  box(12.9*s,8.364,0,.356,.449,38.64,0x6b5141,stone);
+  for(let j=-3;j<=3;j++)box(12.9*s,4.77,j*6.44,.29,6.83,.589,oak);
+  gableWall(s);
   wall(s*13,0,1.13,40.64,12);wall(0,20*s,26.7,1.067,16);
-  box(0,1.203,19.696*s,26.22,2.406,.31,oak);
-  for(let i=-9;i<=9;i++)box(i*1.38,1.2,19.515*s,1.237,1.823,.098,darkJade);
-  for(const y of [.283,2.189,5.49,11.78])box(0,y,19.417*s,26,.144,.202,oakEdge);
+  box(0,.646,19.012*s,26.22,1.292,.245,oak);
+  for(let i=-9;i<=9;i++)box(i*1.38,.66,18.884*s,1.237,.827,.098,darkJade);
+  for(const y of [.186,1.198])box(0,y,18.81*s,26,.122,.149,oakEdge);
+  for(const sign of sides)box(8.193*sign,11.78,18.981*s,9.957,.144,.202,oakEdge);
   for(let j=0;j<6;j++){
    const z=(j-2.5)*6.44;
-   stainedPane(12.794*s,z,5.876,7.197,-s*PI/2,windows);
+   stainedPane(12.794*s,z,5.876,7.197,-s*PI/2);
    at(s*9.603,0,z,-s*PI/2,()=>{
     for(const s of sides)oakTrim([[3.2*s,4.29,0],[3.06*s,5.96,0],[2.09*s,7.59,0],[0,8.27,0]],.202,oak,10,6)
    });
@@ -1342,17 +1340,17 @@ function conservatory(){
   box(9.591*s,8.681,0,1.174,.684,40.085,oak);
   for(const y of [8.361,8.954])box(9.591*s,y,0,1.239,.09,40.18,oakEdge);
   for(const side of sides){
-   stainedPane(6.42*s,18.998*side,4.733,9.64,side>0?PI:0,windows);
+   stainedPane(6.42*s,18.998*side,4.733,9.64,side>0?PI:0);
    for(const x of [3.657,9.226]){
     box(s*x,5.389,side*18.985,.625,10.778,.64,oak);obstacle(s*x,18.985*side,.426,10.868)
    }
    foliage(s*10.841,0,side*17.939,1.868,true);obstacle(s*10.841,side*17.939,.942,3.332)
   }
-  at(0,10.57,19.12*s,s>0?PI:0,()=>roundGlass(0,0,0,3.167,windows))
+  at(0,10.57,18.984*s,s>0?PI:0,()=>roundGlass(0,0,0,3.167))
  }
  for(let i=-3;i<=3;i++)vault(i*6.44);
- door(0,19.183,1.645);wall(0,19.203,5.765,1.002,5.472);
- at(0,0,-19.148,0,()=>door(0,0,1.393,0));wall(0,-19.241,5.019,.875,4.726)
+ door(0,18.732,1.645);wall(0,19.203,5.765,1.002,5.472);
+ door(0,-18.732,1.393,0);wall(0,-19.241,5.019,.875,4.726)
 }
 // The hall is set for four different suppers. All four use the same
 // two lengths of woven linen and the same dark, turned beech chairs.
@@ -2172,6 +2170,7 @@ function bakery(api){
 function feast(api){
  feastPhone=document.documentElement.classList.contains('touch');
  batch('花果長廊',conservatory);
+ buildSupperView(api,feastPhone);
  const cloth=diningLinen();
  const note=basicMap(paint(256,152,c=>{
   c.fillStyle='#fae6bd';c.fillRect(0,0,256,152);
@@ -2193,6 +2192,7 @@ function feast(api){
 }
 registerZone({
  id:'feast',name:'燭宴餐廳',spawn:[0,12.772,0,-.046],paths:[[0,0,25.31,39.2]],outdoor:false,
+ viewpoints:{viaduct:[-10.83,-3.30,-1.378,-.109],clock:[10.83,3.66,1.476,-.154]},
  fog:[0x875450,.0132],light:[0xffefdc,1.884,0xd29da4,0xffcb88,1.32],build:feast
 });
 })();

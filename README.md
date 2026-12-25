@@ -18,6 +18,8 @@
 
 ## 今晚去哪裡
 
+- [西窗的晚班車](https://saya222777.github.io/everstar/#visit=feast&view=viaduct)　看列車駛過夕陽下的石拱橋。錯過一班，等大約半分鐘就會有下一班。
+- [東窗的鐘塔](https://saya222777.github.io/everstar/#visit=feast&view=clock)　沿著燭宴餐廳的長窗走，看炊煙從屋頂升起。窗景連結會直接進入第一人稱，按 **V** 或點「視角」可以切換。
 - [星絨宿舍的來信](https://saya222777.github.io/everstar/#visit=dorm&x=-2.65&z=-7.71)　到壁爐左邊找知更鳥釦子，按 **E** 或點「互動」讀榛糖的信。看看床尾的織色書、手作玩偶和綿綿地毯。
 - [燭宴餐廳的留座](https://saya222777.github.io/everstar/#visit=feast&x=4.31&z=1.558)　走到右邊第二張餐桌，選一份果醬司康帶回宿舍。和室友分著吃，再讀一次茶几上的字條。可以先去餐廳，多人同行時各自選口味。
 - [晶潮洞窟](https://saya222777.github.io/everstar/#visit=cave)　沿著木橋暖燈走到鑲晶石座。撥動潮汐琴，等三秒，看看瀑布上的月汐星軌。往左能喚起玫瑰潮，往右輕碰菇傘就能喚醒水母。

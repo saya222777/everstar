@@ -23,12 +23,19 @@ assert.ok(!(live&&upgrade),'Use --upgrade with a local copy of the previous buil
    if(live)return route.continue();
    return route.fulfill({path:path.join(dir,old?'baseline.html':'../pages/index.html'),contentType:'text/html; charset=utf-8'})
   });
-  async function load(zone){
+  async function load(zone,view){
    await p.goto('about:blank');
    const spot=zone==='dorm'?'&x=-2.65&z=-7.71':'&x=4.31&z=1.558';
-   const result=await p.goto(site+'#visit='+zone+(old?'':spot),{timeout:90000});assert.ok(result.ok());
+   const result=await p.goto(site+'#visit='+zone+(old?'':view?'&view='+view:spot),{timeout:90000});assert.ok(result.ok());
    await p.waitForFunction(id=>document.querySelector('#cover')?.hidden&&active.id===id,zone,{timeout:50000});
-   if(!old)assert.ok(await p.evaluate(()=>!!trail?.dest.tea),'Incorrect destination for tea link');
+   if(view){
+    await p.waitForFunction(()=>active.elapsed>.1);
+    assert.ok(await p.evaluate(view=>{
+     const [x,z,a]=active.viewpoints[view];
+     return first&&Math.hypot(player.x-x,player.z-z)<.02&&Math.abs(yaw-a)<.01&&
+      !blocked(x,z,player.y+.42,.34)&&active.root.getObjectByName('晚茶鎮・屋頂與鐘樓')?.visible
+    },view),'Incorrect window viewpoint');
+   }else if(!old)assert.ok(await p.evaluate(()=>!!trail?.dest.tea),'Incorrect destination for tea link');
    assert.equal(await p.evaluate(()=>touchTravel.enabled),touch);assert.deepEqual(errors,[])
   }
   const shot=name=>live?Promise.resolve():p.screenshot({path:path.join(dir,label+'-'+name+'.jpg'),scale:'css',type:'jpeg',quality:95});
@@ -132,6 +139,16 @@ assert.ok(!(live&&upgrade),'Use --upgrade with a local copy of the previous buil
   await load('dorm');await use('tea');await card('留在杯底的字條','reply');
   assert.deepEqual(await p.evaluate(()=>[journal.stamps.dorm,journal.stamps.feast,active.root.getObjectByName('榛糖的茶杯').visible]),['袖珍星系','四季花雨',true]);
   await choose('visit');await room('feast');await use('tea');await card('今天也替你留了','again');
-  assert.deepEqual(errors,[]);console.log('Linen, fire, loom, kitten, cake, toast, tea post, two trails, reload and replay passed')
+  assert.deepEqual(errors,[]);console.log('Linen, fire, loom, kitten, cake, toast, tea post, two trails, reload and replay passed');
+  if(!upgrade){
+   for(const view of ['clock','viaduct']){
+    await load('feast',view);
+    const train=()=>p.evaluate(()=>active.root.getObjectByName('山谷晚班車').position.z);
+    const from=await train();await p.waitForTimeout(500);assert.ok(Math.abs((await train())-from)>.05);
+    assert.equal(await state(),touch?'shared-orange':'shared-berry');
+    await shot(view)
+   }
+   assert.deepEqual(errors,[]);console.log('Both window views, train movement and saved tea passed')
+  }
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

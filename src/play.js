@@ -215,7 +215,11 @@ if(travelCopy&&zones.has(travelCopy.zone)){
   if(id==='solarium'&&!journal.stamps.dungeon){
    transfer('dungeon');guideStar()
   }else{
-   transfer(id,dock?.slice(1));
+   // Only named, tested poses may replace the entrance on a scenery link.
+   const views=zones.get(id).viewpoints,key=args.get('view');
+   const view=views&&Object.prototype.hasOwnProperty.call(views,key)?views[key]:null;
+   if(view)first=true;
+   transfer(id,view||dock?.slice(1));
    const goal=active.events.find(a=>Math.hypot(a.x-x,a.z-z)<.115);
    if(goal)guideStar(!goal.enabled||goal.enabled()?goal:undefined)
   }

@@ -279,5 +279,5 @@ function makeSchoolParty(){
    e.stopPropagation();tell('同行時的天候與光線由房主設定。')
   }
  });
- return {frame,draw}
+ return {frame,draw,get hasPeers(){return members.size>0}}
 }
