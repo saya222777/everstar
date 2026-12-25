@@ -1,32 +1,64 @@
 // Use --online explicitly for real PeerServer signaling. All test identities are disposable.
+// PARTY_URL selects the bundled web build. Otherwise use the local PARTY_GAME file.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..'),manual=!process.argv.includes('--online');
-const dir=path.join(root,'checks',manual?'party-manual':'party');
+const web=process.env.PARTY_URL?.trim()?new URL(process.env.PARTY_URL.trim()):null;
+if(web){
+ assert.ok(['http:','https:'].includes(web.protocol),'PARTY_URL must be an HTTP(S) page');
+ if(web.origin==='https://saya222777.github.io'&&web.pathname==='/everstar')web.pathname+='/';
+}
+const dir=path.join(root,'checks',web?'party-pages':manual?'party-manual':'party');
 const game=path.resolve(process.env.PARTY_GAME||path.join(root,'暮星學院－好友同行.html'));
-const wait=(p,fn,arg,timeout=25000)=>p.waitForFunction(fn,arg,{timeout});
+const target=web?.href||pathToFileURL(game).href;
+const wait=(p,fn,arg,timeout=web?45000:25000)=>p.waitForFunction(fn,arg,{timeout});
 const shot=async(p,n,delay=450)=>{await p.waitForTimeout(delay);await p.screenshot({path:path.join(dir,n+'.jpg'),quality:95,maskColor:'#17243a',mask:n==='lobby'?[]:[p.locator('#partyRoomCode:visible'),p.locator('#partyCode:visible')]})};
 const click=(p,s)=>p.locator(s).click({timeout:10000});
 (async()=>{
  fs.mkdirSync(dir,{recursive:true});
  const b=await chromium.launch({headless:true,channel:'chrome',args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
  const errors=[],pages=[];
+ let invitation=null;
  try{
   for(const name of ['栗燈','月桂']){
    const p=await b.newPage({viewport:{width:1280,height:800}});pages.push(p);
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
    p.on('console',e=>{if(e.type()==='error'){console.error(e.text().slice(0,115));errors.push(e.text().slice(0,80))}});
-   p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push('Unexpected HTTP resource')});
+   // Each isolated page may fetch its own initial document once. Any subresource,
+   // redirect, second navigation or HTTP fetch still violates the bundled build.
+   let initial=!!web;
+   p.on('request',r=>{
+    if(!/^https?:/i.test(r.url()))return;
+    if(initial&&r.url()===target.split('#')[0]&&r.method()==='GET'&&r.isNavigationRequest()&&r.frame()===p.mainFrame()){
+     initial=false;return
+    }
+    errors.push('Unexpected HTTP resource')
+   });
    let ws=0;p.on('websocket',()=>ws++);
    await p.addInitScript(()=>{
     const old=window.RTCPeerConnection;window.testPC=[];
     window.RTCPeerConnection=class extends old{constructor(...a){super(...a);testPC.push(this)}};
+    // Capture the test room link here instead of replacing the user's clipboard.
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.inviteText=t}}});
    });
-   await p.goto(pathToFileURL(game).href);
-   await wait(p,()=>document.querySelector('#cover').hidden);
-   await p.keyboard.press('1');
-   await p.locator('#partyName').fill(name,{timeout:4000});
+   const response=await p.goto(invitation||target,web?{timeout:90000}:undefined);
+   if(web)assert.ok(response?.ok()&&!initial,'Web build did not load successfully (HTTP '+response?.status()+')');
+   await wait(p,()=>document.querySelector('#cover').hidden,null,web?60000:25000);
+   if(invitation){
+    await wait(p,()=>el('partyDialog').open);
+    assert.ok(await p.locator('#partyCode').inputValue()===invitation.split('#room=')[1],'Incorrect room prefill');
+    assert.equal(new URL(p.url()).hash,'');
+   }else await p.keyboard.press('1');
+   await p.locator('#partyName').fill(name,{timeout:web?12000:4000});
    assert.equal(ws,0);
    if(pages.length===1)await shot(p,'lobby');
+   if(web&&!manual&&pages.length===1){
+    await click(p,'#partyHost');
+    await wait(p,()=>['waiting','error'].includes(el('partyDialog').dataset.state));
+    assert.equal(await p.locator('#partyDialog').getAttribute('data-state'),'waiting',await p.locator('#partyMessage').innerText());
+    await click(p,'#partyLink');
+    invitation=await p.evaluate(()=>window.inviteText);
+    assert.ok(invitation===new URL('./',target).href+'#room='+await p.locator('#partyRoomCode').textContent(),'Invite must point to the same game and room');
+   }
    if(manual){await click(p,'#partyManual');await p.locator('#mpName').fill(name)}
   }
   const [h,g]=pages;
@@ -37,6 +69,8 @@ const click=(p,s)=>p.locator(s).click({timeout:10000});
    await g.locator('#mpInput').fill(await h.locator('#mpOutput').inputValue());await click(g,'#mpSubmit');
    await wait(g,()=>document.querySelector('#mpOutput').value.startsWith('MSA1.'));
    await h.locator('#mpInput').fill(await g.locator('#mpOutput').inputValue());await click(h,'#mpSubmit');
+  }else if(invitation){
+   await click(g,'#partyJoin');
   }else{
    await click(h,'#partyHost');
    await wait(h,()=>['waiting','error'].includes(el('partyDialog').dataset.state));
@@ -45,7 +79,7 @@ const click=(p,s)=>p.locator(s).click({timeout:10000});
    await g.locator('#partyCode').fill(code);await click(g,'#partyJoin')
   }
   const online=async p=>{
-   await wait(p,()=>['online','error'].includes(el('partyDialog').dataset.state),null,35000);
+   await wait(p,()=>['online','error'].includes(el('partyDialog').dataset.state),null,web?50000:35000);
    assert.equal(await p.locator('#partyDialog').getAttribute('data-state'),'online',await p.locator('#partyMessage').innerText());
    await wait(p,()=>el('partyPlayers').children.length===2)
   };
@@ -89,7 +123,7 @@ const click=(p,s)=>p.locator(s).click({timeout:10000});
   console.log('Area change, meet, cat and postcard passed');
   if(!manual){
    await g.evaluate(()=>testPC.find(pc=>pc.connectionState==='connected').close());
-   await wait(g,()=>testPC.length>=2&&el('partyDialog').dataset.state==='online',null,32000);
+   await wait(g,()=>testPC.length>=2&&el('partyDialog').dataset.state==='online',null,web?50000:32000);
    await remote(h);console.log('Room reconnected automatically');
   }
   await g.keyboard.press('1');await click(g,'#partyLeave');
