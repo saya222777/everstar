@@ -89,7 +89,7 @@ function assemble(zone){
  seed=zone.id.split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),47181)>>>0;
  const w0=walls.length,c0=circles.length;
  try{
-  compactScenery=zone.id==='cave'||zone.id==='orrery';
+  compactScenery=zone.id==='cave'||zone.id==='orrery'||zone.id==='dorm'||zone.id==='feast';
   zone.build?.(zoneAPI(zone));
   const parts=scene.children.filter(o=>!before.has(o));
   if(parts.length)zone.root.add(...parts);

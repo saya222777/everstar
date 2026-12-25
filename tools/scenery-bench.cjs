@@ -1,11 +1,11 @@
 // Compare identical views at fixed resolution. No real phone is implied by touch emulation.
 // Run node tools/build-pages.cjs on each revision. Copy the reference build
 // from checks/pages/index.html to checks/detail/baseline.html before rebuilding.
-// node tools/scenery-bench.cjs [--baseline] [--quick] [--quiet]
+// node tools/scenery-bench.cjs [--baseline] [--quick] [--quiet | --home]
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
-const study=process.argv.includes('--quiet')?'quiet':'detail';
+const home=process.argv.includes('--home'),study=home?'home':process.argv.includes('--quiet')?'quiet':'detail';
 const checks=path.resolve(__dirname,'../checks'),out=path.join(checks,study);
 fs.mkdirSync(out,{recursive:true});
 const baseline=process.argv.includes('--baseline'),quick=process.argv.includes('--quick');
@@ -30,7 +30,10 @@ const shot=(p,n)=>p.screenshot({path:path.join(dir,n+'.jpg'),scale:'css',type:'j
    });
    assert.equal(config.touch,dpr>1);
    console.log(name,config);
-   for(const [zone,views] of [
+   for(const [zone,views] of home?[
+    ['dorm',[[0,4.333,0,-.027],[.9,-.48,1.04,.02],[0,-5.23,0,-.23]]],
+    ['feast',[[0,12.772,0,-.046],[1.66,2.13,1.31,.08],[0,-4.13,0,-.28]]]
+   ]:[
     ['cave',[[0,15.32,0,-.094],[0,.12,0,-.16],[14.3,.52,1.57,-.095]]],
     ['orrery',[[.56,16.35,-.033,-.215],[17.15,0,Math.PI/2,-.2],[-5.65,0,Math.PI/2,-.32]]]
    ]){
@@ -64,7 +67,9 @@ const shot=(p,n)=>p.screenshot({path:path.join(dir,n+'.jpg'),scale:'css',type:'j
        if(!e)throw Error('Action missing: '+re);
        for(let i=0;i<n;i++)e.run()
       };
-      if(id==='cave'){action(/潮汐琴/);action(/玫瑰潮/);action(/喚醒浮燈水母/)}
+      if(id==='dorm'){action(/展開織夢儀/);action(/摸摸翼貓/);action(/魔法松果/)}
+      else if(id==='feast'){action(/催開/);action(/按下送餐鈴/);action(/舉杯/)}
+      else if(id==='cave'){action(/潮汐琴/);action(/玫瑰潮/);action(/喚醒浮燈水母/)}
       else{action(/鶴尾星儀/,2);action(/鶴翼星儀/,3);action(/鶴首星儀/,2);action(/啟動星盤/)}
       // Advance the animation to steady state, leaving player stats unchanged.
       for(let i=0;i<180;i++)tickZone(1/30)

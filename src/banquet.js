@@ -235,10 +235,12 @@ function buildBanquet(api){
  }
  let elapsed=20;
  const seats=[[-1,1,3],[-1,-1,3],[-1,1,2],[-1,-1,2],[1,1,1],[1,-1,1]];
+ const diners=[];
  const actors=seats.map(([table,side,j],i)=>{
   const [name,skin,hair,sheen,coat,trim]=guests[i];
   const x=table*5.287+side*1.958,z=7.137+(j-1.5)*1.52;
   const root=node(scene,x,0,z);
+  diners.push(root);
   root.name=name;root.rotation.y=-side*PI/2;
   piece(root,'校袍和皮靴',()=>legs(coat));
   const body=node(root,0,.728,0);
@@ -286,6 +288,30 @@ function buildBanquet(api){
  });
  const sparkles=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(3*122),3);
  sparkles.setAttribute('position',pos);
+ // Keep the students' pose hierarchy, but submit the moving pieces of
+ // all six outfits together. The original meshes also work on browsers
+ // without multi-draw or vertex texture support.
+ const poseBatches=[];
+ if(renderer.capabilities.isWebGL2&&renderer.extensions.has('WEBGL_multi_draw')){
+  const materials=new Map();
+  for(const rig of diners)rig.traverse(o=>{
+   if(!o.isMesh)return;
+   if(!materials.has(o.material))materials.set(o.material,[]);
+   materials.get(o.material).push(o)
+  });
+  for(const [material,meshes] of materials){
+   const count=meshes.reduce((n,o)=>n+o.geometry.attributes.position.count,0);
+   const indices=meshes.reduce((n,o)=>n+o.geometry.index.count,0);
+   const group=new T.BatchedMesh(meshes.length,count,indices,material);
+   group.name='晚餐同學';group.frustumCulled=false;group.sortObjects=false;
+   const parts=meshes.map(o=>{
+    const part=o.parent,index=group.addGeometry(o.geometry);
+    o.removeFromParent();o.geometry.dispose();
+    return {part,index}
+   });
+   scene.add(group);poseBatches.push({group,parts})
+  }
+ }
  const drops=new T.Points(sparkles,new T.PointsMaterial({color:0xffd168,size:.221,map:halo,
   blending:T.AdditiveBlending,transparent:true,depthWrite:false}));
  drops.frustumCulled=false;scene.add(drops);
@@ -300,6 +326,13 @@ function buildBanquet(api){
  api.tick((t,dt,p)=>{
   const before=elapsed;elapsed+=dt;
   for(const animate of actors)animate(t,p,dt);
+  if(poseBatches.length){
+   for(const rig of diners)rig.updateMatrixWorld();
+   for(const {group,parts} of poseBatches)for(const {part,index} of parts){
+    group.setVisibleAt(index,part.visible);
+    if(part.visible)group.setMatrixAt(index,part.matrixWorld)
+   }
+  }
   drops.visible=elapsed<4.892;
   if(!drops.visible)return;
   if(before<1.276&&elapsed>=1.276)api.burst(-5.287,2.097,9.363,0xffab4c);
