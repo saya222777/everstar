@@ -584,7 +584,8 @@ kbd{display:inline-block;line-height:1.1;font:500 .93em Georgia,"Microsoft Jheng
   <button id="interaction"><kbd>E</kbd> 互動</button>
   <button id="perspective"><kbd>V</kbd> 視角</button>
   <button id="world"><kbd>M</kbd> 地圖</button>
-  <button id="guide" class="minor"><kbd>空白鍵</kbd> 引路星</button>
+  <button id="jump" aria-keyshortcuts="Space"><kbd>空白鍵</kbd> 跳躍</button>
+  <button id="guide" class="minor" aria-keyshortcuts="4"><kbd>4</kbd> 引路星</button>
   <button id="home" class="minor"><kbd>R</kbd> 回橋上</button>
   <button id="hide"><kbd>H</kbd> 隱藏介面</button>
  </footer>
@@ -1779,18 +1780,20 @@ const contact=new T.Mesh(new T.PlaneGeometry(1.46,1.18),new T.MeshBasicMaterial(
 contact.rotation.x=-PI/2;scene.add(contact);
 function walk(t,phase,intensity){
  limbs[0].arm.rotation.set(0,0,0,"XYZ");
- const step=Math.sin(phase)*intensity;
- body.position.y=.043*Math.abs(step)+.012*Math.sin(t*2.7);
+ const air=playerJump.air,step=Math.sin(phase)*intensity*(1-air);
+ body.position.y=.043*Math.abs(step)+.012*Math.sin(t*2.7)-playerJump.compress;
+ body.rotation.x=-.097*air;
  body.rotation.y=-step*.087;
  for(const {s,arm,leg} of limbs){
-  leg.rotation.x=step*.69*s;arm.rotation.x=-step*.51*s+.055;
-  arm.rotation.z=leg.rotation.z=0;
+  leg.rotation.x=step*.69*s+air*(s<0?.43:-.62);
+  arm.rotation.x=-step*.51*s+.055+s*air*.27;
+  arm.rotation.z=s*air*.94;leg.rotation.z=s*air*.067;
  }
  const attr=capeGeo.attributes.position;
  for(let j=0;j<=14;j++)for(let i=0;i<=18;i++){
   const v=j/14,u=i/9-1;
-  const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+intensity*.275+.047*Math.sin(t*3.7+u*4))-.183*u*u;
-  attr.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*intensity),z);
+  const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+intensity*.275+air*.196+.047*Math.sin(t*3.7+u*4))-.183*u*u;
+  attr.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*intensity-.139*air),z);
  }
  attr.needsUpdate=true;capeGeo.computeVertexNormals()
 }
@@ -6621,7 +6624,7 @@ const chapters=[
  ['cave','晶潮洞窟',78,86,'❖','岩層深處一直有潮聲。每當水晶亮起，巨大的晶潮鰩便展開雙翼，把倒映在地下湖裡的星空馱起來。','沿著發光的晶簇走向琴座，奏響晶琴呼喚晶潮鰩。'],
  ['forest','霧鹿森庭',33,92,'♧','古樹把最深的年輪留給了霧。沿著水邊的螢光往前走，也許能遇見長著一整座森林的白鹿。','走訪兩座林間神龕，帶著鹿角蕨前往守護鹿身邊。']
 ];
-const helpKeys=[['1','好友同行、開房與會合'],['2','向房友揮手'],['3','和附近房友合照'],['W A S D','向鏡頭所指方向移動'],['Shift','移動時按住可快跑'],['滑鼠拖曳','環顧周圍，也可用方向鍵'],['滑鼠滾輪','調整第三人稱鏡頭距離'],['E','靠近菱形記號時互動'],['I','旅人行囊、換裝與課後去處'],['K、L、U','切換星羽、提燈或曙金冠'],['O、C','邀請墨尾書狐或小龍澄霄同行'],['Z、X','魔藥課後變成貓、向鏡頭招手'],['空白鍵','施放引路星尋找互動地點'],['M','打開旅行地圖，點地名傳送'],['J','開啟探索手冊和區域地圖'],['N','切換戶外的日暮與星夜'],['Y','切換晨曦與日暮，看熱氣球'],['T','晴空、初雪、落花、流星雨'],['B','開關原創配樂'],['F','在學院乘星鯨環遊或返回'],['G','追風試煉，接住八枚星光'],['P','切換無人的風景攝影模式'],['Q','將這一刻存成明信片'],['H','隱藏或顯示介面'],['V','切換第一或第三人稱'],['R','回到映月長橋'],['Esc','結束巡遊、攝影或關閉手冊'],['?','顯示這張操作表']];
+const helpKeys=[['1','好友同行、開房與會合'],['2','向房友揮手'],['3','和附近房友合照'],['W A S D','向鏡頭所指方向移動'],['Shift','移動時按住可快跑'],['滑鼠拖曳','環顧周圍，也可用方向鍵'],['滑鼠滾輪','調整第三人稱鏡頭距離'],['E','靠近菱形記號時互動'],['I','旅人行囊、換裝與課後去處'],['K、L、U','切換星羽、提燈或曙金冠'],['O、C','邀請墨尾書狐或小龍澄霄同行'],['Z、X','魔藥課後變成貓、向鏡頭招手'],['空白鍵','跳躍，移動中也能跳'],['4','施放引路星尋找互動地點'],['M','打開旅行地圖，點地名傳送'],['J','開啟探索手冊和區域地圖'],['N','切換戶外的日暮與星夜'],['Y','切換晨曦與日暮，看熱氣球'],['T','晴空、初雪、落花、流星雨'],['B','開關原創配樂'],['F','在學院乘星鯨環遊或返回'],['G','追風試煉，接住八枚星光'],['P','切換無人的風景攝影模式'],['Q','將這一刻存成明信片'],['H','隱藏或顯示介面'],['V','切換第一或第三人稱'],['R','回到映月長橋'],['Esc','結束巡遊、攝影或關閉手冊'],['?','顯示這張操作表']];
 let selection=chapters[0],pageType='map',showScene=false;
 const chapterOf=id=>chapters.find(x=>x[0]===id)||chapters[0];
 function previewChapter(entry){
@@ -29602,12 +29605,14 @@ function frostSkating(api){
   joy=clamp(joy+(crown?.48:-1)*dt,0,1);tree(t,joy);fire=Math.max(0,fire-dt);
   for(const f of jewels)f(t,p);
   const onIce=!riding&&!showScene&&Math.hypot(p.x,p.z)<15.42;
-  let reset=!onIce||!last||p.distanceToSquared(last)>2.25;
+  const inAir=playerJump.height>0;
+  let reset=!onIce||inAir||!last||p.distanceToSquared(last)>2.25;
   const stride=Math.sin(phase*.371),v=run;
   if(onIce){
-   actor.position.y=.063;
-   body.rotation.y=stride*.29*v;
+   actor.position.y=.063+playerJump.height;
+   if(!inAir)body.rotation.y=stride*.29*v;
    for(const {arm,leg,s} of limbs){
+    if(inAir)continue;
     arm.rotation.x=.142-.25*s*stride*v;arm.rotation.z=s*(.39+.85*v);
     leg.rotation.x=-(.248+.317*s*stride)*v;
     leg.rotation.z=s*(.068+.186*v*(1+stride*s))
@@ -29620,12 +29625,13 @@ function frostSkating(api){
    blade.visible=actor.visible&&onIce;
    if(onIce){
     leg.matrixWorld.decompose(blade.position,blade.quaternion,blade.scale);
+    if(inAir)continue;
     const a=V(0,-.821,.043).applyMatrix4(leg.matrixWorld);
     if(reset)for(let i=0;i<steps;i++)buf.setXYZ(i*2+j,a.x,.047,a.z);
     else buf.setXYZ(j,a.x,.041+rand(0,.07),a.z)
    }
   }
-  buf.needsUpdate=true;last=onIce?p.clone():null;dust.visible=onIce&&actor.visible&&run>.025
+  buf.needsUpdate=true;last=onIce&&!inAir?p.clone():null;dust.visible=onIce&&!inAir&&actor.visible&&run>.025
  });
  return {record,glitter:()=>fire>0||!!riding?.sleigh,joy:()=>joy,repeat(){
   mask=0;lapStart=null;api.set('ice',0);api.say('滑過第一顆星開始計時。'+(record()?'目前最快 '+record().toFixed(2)+' 秒。':'')+'途中隨時都能回來重試。',5590)
@@ -31881,12 +31887,13 @@ function buildElixirCat(parent){
    const a=TAU*j/6;star(.083*cos(a),.069*sin(a),.009*sin(a),j%2?.011:.018,j%2?gem:light)
   }
  },root,false);
- function animate(t,phase=0,run=0,joy=0){
+ function animate(t,phase=0,run=0,joy=0,air=0){
+  run*=1-air;
   const step=phase*2.14,wave=fade(joy),bob=.021*run*(.27-cos(2*step));
   const breath=.005*sin(t*2.691)*(1-run);
   body.position.y=.405+bob+breath+.013*wave;
   body.rotation.z=.033*run*sin(step)+.04*wave;
-  body.rotation.x=.033*run*cos(2*step)+.056*wave;
+  body.rotation.x=.033*run*cos(2*step)+.056*wave+.14*air;
   head.rotation.set(.036*sin(t*2.114)+.024*run*cos(2*step)+.114*wave,
    .153*sin(1.557*t)*(1-run)+.027*sin(step)*run,.049*cos(1.887*t)+.222*wave);
   const blinkT=(t+1.071)%5.691;
@@ -31913,8 +31920,8 @@ function buildElixirCat(parent){
    const signal=side===1&&!rear?wave:0;
    const stride=(.156*sin(q)+.019*sin(3*q))*run;
    const rise=run*.109*max(0,cos(q))**1.329;
-   const dy=.314+bob+breath-rise-signal*(.302+.033*sin(7.631*t));
-   const reach=stride*(1-signal)-signal*.34;
+   const dy=.314+bob+breath-rise-signal*(.302+.033*sin(7.631*t))-.113*air*(1-signal);
+   const reach=(stride+(rear?.17:-.18)*air)*(1-signal)-signal*.34;
    const bend=Math.acos(clamp(Math.hypot(dy,reach)/.419,.014,.998))*(rear?1:-1);
    const a=Math.atan2(-reach,dy);
    shoulder.position.y=.379+bob+breath;
@@ -31994,7 +32001,7 @@ const elixirClass=(()=>{
   const age=t-turn;
   const size=turn>=0&&age<.42?.21+.81*Math.sin(Math.min(1,age/.42)*PI/2):1;
   root.scale.setScalar(size);
-  cat.animate(t,phase,run,greeting)
+  cat.animate(t,phase,run,greeting,playerJump.air)
  }
  const sphere=cached('elixirSphere',()=>new T.SphereGeometry(1,18,12));
  const metal=new T.MeshPhongMaterial({vertexColors:true,shininess:42,specular:0x915530});
@@ -32606,7 +32613,7 @@ const elixirClass=(()=>{
   const guideHint=()=>{
    if(order.length===3)return '回到中央的星釀釜前按 E。';
    if(!recipes.some(r=>r.startsWith(order)))return '順序不對。再按一次剛才的材料，可以取回來。';
-   return '下一味　'+names[+next()]+'。按空白鍵讓引路星帶路。'
+   return '下一味　'+names[+next()]+'。按 4 讓引路星帶路。'
   };
   function update(){
    const best=recommended(),ok=recipes.some(r=>r.startsWith(order));
@@ -32616,7 +32623,7 @@ const elixirClass=(()=>{
     return '<span class="'+(held[i]===undefined?'':ok?'poured':'wrong')+'">'+(held[i]===undefined?'◇':'✦')+' '+names[id]+'</span>'
    });
    const guide=ok?(done?'星釀釜已經沸騰':'試作　'+coats[best]):'再選一次，取回放錯的材料';
-   card().innerHTML='<strong>'+guide+'</strong><div>'+row.join(' › ')+'</div><small>配方　'+count()+' / 3　·　'+(unlocked()?'Z 變身　X 招手':'空白鍵引路')+'</small>';
+   card().innerHTML='<strong>'+guide+'</strong><div>'+row.join(' › ')+'</div><small>配方　'+count()+' / 3　·　'+(unlocked()?'Z 變身　X 招手':'4 引路')+'</small>';
   }
   const parcels=colors.map((c,i)=>{
    const g=batch('遠送的魔法材料',()=>{
@@ -36346,6 +36353,70 @@ const dawnFlight=(()=>{
 
 </script>
 <script>
+'use strict';
+// The feet follow the local terrain. Only the vertical offset is shared with
+// companions, so a jump cannot move a player through a railing or a locked gate.
+const playerJump=(()=>{
+ const gravity=18.4,launch=6.2;
+ let height=0,velocity=0,landing=0,ring=null,age=0;
+ function pulse(x,y,z,down){
+  if(!ring){
+   const map=paint(256,256,c=>{
+    c.lineWidth=2;c.strokeStyle='#ffde91';
+    for(const r of [88,99]){
+     c.beginPath();c.arc(128,128,r,0,TAU);c.stroke();c.setLineDash([2,6])
+    }
+    for(let i=0;i<12;i++){
+     const a=i*TAU/12;
+     compassStar(c,128+99*Math.cos(a),128+99*Math.sin(a),i%3?6:15,4,'#ffefc2',.25)
+    }
+   });
+   ring=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+   ring.rotation.x=-PI/2;ring.name='起落星環';scene.add(ring)
+  }
+  age=down?.09:0;ring.visible=!first;ring.position.set(x,y+.052,z);
+  ring.scale.setScalar(.65);ring.material.opacity=.9
+ }
+ function start(){
+  if(velocity||height||riding||showScene||!el('atlas').hidden||document.querySelector('dialog[open]'))return;
+  velocity=launch;landing=0;
+  pulse(player.x,terrain(player.x,player.z),player.z,false)
+ }
+ function reset(){
+  player.y-=height;velocity=height=landing=0;
+  contact.material.opacity=1;contact.scale.setScalar(1);
+  if(ring)ring.visible=false
+ }
+ function tick(dt,ground){
+  if(ring?.visible){
+   age+=dt;
+   const u=Math.min(1,age/.46);
+   ring.visible=!first&&u<1;ring.scale.setScalar(.65+1.47*(1-(1-u)**2));
+   ring.material.opacity=.9*(1-u)
+  }
+  landing=Math.max(0,landing-dt);
+  if(!velocity&&!height)return;
+  let next=height+(velocity-gravity*dt*.5)*dt;
+  velocity-=gravity*dt;
+  // Keep the head underneath low ceilings without disabling ground blockers.
+  const head=ground+(elixirClass.isCat()?1.07:2.06);
+  if(next>height&&blocked(player.x,player.z,head+next,.17,true)){
+   next=height;velocity=0
+  }
+  height=Math.max(0,next);
+  if(!height&&velocity<=0){
+   velocity=0;landing=.16;
+   pulse(player.x,ground,player.z,true)
+  }
+  contact.material.opacity=1-height*.55;
+  contact.scale.setScalar(1-height*.19)
+ }
+ return {start,reset,tick,get height(){return height},get air(){return Math.sqrt(height/1.1)},
+  get compress(){return .083*Math.sin(PI*landing/.16)}}
+})();
+
+</script>
+<script>
 /*
 PeerJS 1.5.5
 Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com
@@ -36626,16 +36697,16 @@ var makePartyAvatar=(()=>{
    if(crown)crown.visible=style.crown===true;
    for(const w of wings)w.visible=style.wings===true
   }
-  function animate(t,stride,run,wave){
-   const step=Math.sin(stride)*run,beat=Math.sin(9.7*t);
+  function animate(t,stride,run,wave,air){
+   const step=Math.sin(stride)*run*(1-air),beat=Math.sin(9.7*t);
    torso.position.set(0,.043*Math.abs(step)+.012*Math.sin(t*2.7)+wave*(.011+.017*beat),0);
-   torso.rotation.set(.038*run,-step*.087+.084*wave,.054*wave-.019*step);
+   torso.rotation.set(.038*run-.097*air,-step*.087+.084*wave,.054*wave-.019*step);
    for(const {s,arm,leg} of limbsHere){
-    leg.rotation.set(step*.69*s,0,0);
+    leg.rotation.set(step*.69*s+air*(s<0?.43:-.62),0,s*air*.067);
     const signal=s<0?wave:0;
     arm.rotation.set(
-     (.055-step*.51*s)*(1-signal)-signal*.635,
-     -signal*.343,signal*(-2.16+.328*beat),'XZY'
+     (.055-step*.51*s+s*air*.27)*(1-signal)-signal*.635,
+     -signal*.343,s*air*.94*(1-signal)+signal*(-2.16+.328*beat),'XZY'
     )
    }
    const shut=Math.max(0,1-Math.abs(t%3.847-1.917)*9.43);
@@ -36655,8 +36726,8 @@ var makePartyAvatar=(()=>{
    const pos=mantle.geometry.attributes.position;
    for(let j=0;j<=14;j++)for(let i=0;i<=18;i++){
     const v=j/14,u=i/9-1;
-    const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+run*.275+.047*Math.sin(t*3.7+u*4))-.183*u*u;
-    pos.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*run),z)
+    const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+run*.275+air*.196+.047*Math.sin(t*3.7+u*4))-.183*u*u;
+    pos.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*run-.139*air),z)
    }
    pos.needsUpdate=true;mantle.geometry.computeVertexNormals()
   }
@@ -36714,12 +36785,18 @@ var makePartyAvatar=(()=>{
  return function makePartyAvatar(){
   const root=new T.Group(),assets=new Set(),shadow=contact.clone();
   root.name='同行旅人';root.add(shadow);
+  assets.add(shadow.material=contact.material.clone());
   shadow.position.set(0,.043,0);shadow.visible=true;
   let human,cat,lamp,dead=false,elapsed=0,phase=0,wave=0,idle=0,offset;
   function update(state,dt,t){
    if(dead||!state)return;
    const seconds=Number.isFinite(dt)?clamp(dt,0,.12):0;
    const style=state.style||{},coat=valid(state.cat,4),run=bounded(state.run);
+   const jump=Number.isFinite(state.jump)?clamp(state.jump,0,1.1):0,air=Math.sqrt(jump/1.1);
+   // The whole root follows the jump, except its footprint on the local floor.
+   shadow.position.y=.043-jump;
+   shadow.scale.setScalar(1-.21*air);
+   shadow.material.opacity=1-.42*air;
    // Give each visitor their own idle and blink phase.
    if(offset===undefined){
     const name=typeof state.name==='string'?state.name:'';
@@ -36735,14 +36812,14 @@ var makePartyAvatar=(()=>{
     if(human)human.person.visible=false;
     if(!cat)cat=companion(root);
     idle=0;cat.root.visible=true;cat.wear(coat-1);
-    cat.animate(clock,phase,run,wave)
+    cat.animate(clock,phase,run,wave,air)
    }else{
     if(cat){
      cat.root.visible=false;idle+=seconds;
      if(idle>24){cat.dispose();cat=null}
     }
     if(!human)human=traveller(root,assets);
-    human.person.visible=true;human.dress(style);human.animate(clock,phase,run,wave)
+    human.person.visible=true;human.dress(style);human.animate(clock,phase,run,wave,air)
    }
    if(style.lamp===true){
     if(!lamp)lamp=lantern(root,assets);
@@ -37289,7 +37366,9 @@ function makePartyNetwork(api){
  function pose(p){
   if(!p||!zones.has(p.zone)||![p.x,p.z,p.a].every(v=>Number.isFinite(v)&&Math.abs(v)<=256))return null;
   const s=p.style||{};
-  return {zone:p.zone,x:rounded(p.x),z:rounded(p.z),a:rounded(p.a),run:rounded(scalar(p.run,1)),wave:rounded(scalar(p.wave,1)),
+  // An optional offset, never a world altitude. Older peers omit it.
+  const jump=p.riding===true?0:rounded(scalar(p.jump,1.1));
+  return {zone:p.zone,x:rounded(p.x),z:rounded(p.z),a:rounded(p.a),jump,run:rounded(scalar(p.run,1)),wave:rounded(scalar(p.wave,1)),
    cat:int(p.cat,3),riding:p.riding===true,style:{outfit:int(s.outfit,5),dye:int(s.dye,4),specs:!!s.specs,twin:!!s.twin,
    cape:s.cape!==false,wings:!!s.wings,crown:!!s.crown,lamp:!!s.lamp}}
  }
@@ -37514,10 +37593,11 @@ function makeSchoolParty(){
  const tags=document.createElement('div');
  tags.id='partyTags';el('hud').append(tags);
  let me=null,skyState=null,previousSky=null,hello=-10,lastPanel=0,lastZone=null,lastOverlap=0;
+ const jumpHeight=()=>riding||typeof playerJump==='undefined'?0:playerJump.height;
  const localPose=()=>{
   const pos=riding?.origin||player;
   return {...partyLook(),x:pos.x,z:pos.z,zone:active.id,a:Math.atan2(Math.sin(actor.rotation.y),Math.cos(actor.rotation.y)),
-   run:riding?0:run,wave:riding?0:Math.max(greeting(),elixirClass.salute()),riding:!!riding}
+   jump:jumpHeight(),run:riding?0:run,wave:riding?0:Math.max(greeting(),elixirClass.salute()),riding:!!riding}
  };
  function greeting(){return clamp(Math.min((time-hello)*6,(hello+2.45-time)*5),0,1)}
  function area(row){
@@ -37563,10 +37643,11 @@ function makeSchoolParty(){
    if(!m){
     const label=document.createElement('div');label.hidden=true;label.className='partyNameplate';
     label.style.setProperty('--friend',colors[+r.id]);tags.append(label);
-    m={row:r,label,visible:false,avatar:null,walk:0};
+    m={row:r,label,visible:false,avatar:null,walk:0,jump:0,jumpAt:performance.now()};
     members.set(r.id,m);changed=true;
     tell(r.name+' 在'+area(r)+'。按 1 可以前往會合。',4200)
    }
+   if(m.row.jump!==r.jump||m.row.zone!==r.zone)m.jumpAt=performance.now();
    if(m.row.zone!==r.zone||m.row.riding!==r.riding){
     if(m.row.zone!==r.zone)tell(r.name+' 前往'+area(r)+'。按 1 可以跟上。');
     changed=true;m.visible=false
@@ -37687,10 +37768,10 @@ function makeSchoolParty(){
   tell(r.riding?r.name+' 正在巡遊，這裡是出發點。':'已抵達 '+r.name+' 身邊。按 2 打聲招呼！')
  }
  function clearOverlap(){
-  if(!me||riding||run>.1||showScene)return;
+  if(!me||riding||jumpHeight()>0||run>.1||showScene)return;
   // No pushing during movement. Only spread out when two players arrive at
   // precisely the same spawn point. The host never has to move.
-  const other=[...members.values()].find(({row:r})=>r.id<me&&r.zone===active.id&&!r.riding&&r.run<.1&&Math.hypot(player.x-r.x,player.z-r.z)<.16);
+  const other=[...members.values()].find(({row:r,jump})=>r.id<me&&r.zone===active.id&&!r.riding&&!jump&&r.run<.1&&Math.hypot(player.x-r.x,player.z-r.z)<.16);
   if(!other)return;
   const point=freeSpot(other.row,true);
   if(point){player.set(point[0],terrain(...point),point[1]);speed.setScalar(0);lastMap=-1}
@@ -37715,8 +37796,9 @@ function makeSchoolParty(){
   const lift=greeting();
   if(lift&&!elixirClass.isCat()&&!riding){
    const arm=limbs[0].arm;
-   arm.rotation.set(arm.rotation.x*(1-lift)-.635*lift,-.343*lift,lift*(-2.16+.328*Math.sin(time*9.7)),'XZY')
-  }else if(limbs[0].arm.rotation.y!==0)limbs[0].arm.rotation.set(limbs[0].arm.rotation.x,0,0,'XYZ');
+   arm.rotation.set(arm.rotation.x*(1-lift)-.635*lift,arm.rotation.y*(1-lift)-.343*lift,
+    arm.rotation.z*(1-lift)+lift*(-2.16+.328*Math.sin(time*9.7)),'XZY')
+  }else if(!jumpHeight()&&limbs[0].arm.rotation.y!==0)limbs[0].arm.rotation.set(limbs[0].arm.rotation.x,0,0,'XYZ');
   camera.updateMatrixWorld();
   for(const m of members.values()){
    const r=m.row,d=Math.hypot(player.x-r.x,player.z-r.z);
@@ -37733,12 +37815,17 @@ function makeSchoolParty(){
    const a=m.avatar.root,p=a.position;
    const snap=!m.visible||Math.hypot(p.x-r.x,p.z-r.z)>4.2;
    const f=snap?1:1-Math.exp(-dt*16);
-   p.x+=(r.x-p.x)*f;p.z+=(r.z-p.z)*f;p.y=terrain(p.x,p.z);
+   p.x+=(r.x-p.x)*f;p.z+=(r.z-p.z)*f;
+   // Never leave a suspended client hovering on the last airborne sample.
+   const height=now-m.jumpAt<700?r.jump:0;
+   m.jump+=(height-m.jump)*(snap?1:1-Math.exp(-dt*21));
+   if(!height&&m.jump<.004)m.jump=0;
+   p.y=terrain(p.x,p.z)+m.jump;
    a.visible=camera.position.distanceToSquared(waypoint.set(p.x,p.y+(r.cat?.66:1.5),p.z))>.34;
    const turn=r.a-a.rotation.y;
    a.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*f;
    m.walk+=(r.run-m.walk)*f;
-   m.avatar.update({...r,run:m.walk},dt,time);
+   m.avatar.update({...r,run:m.walk,jump:m.jump},dt,time);
    if(!m.visible||r.wave>.1&&!m.saluting)sparks(p.x,p.y+(r.cat?.89:1.76),p.z,0x9effec);
    m.saluting=r.wave>.1;m.visible=true;
    plate(m,p.x,p.y,p.z,d);
@@ -37804,7 +37891,7 @@ function title(){
  if(player.z< -12)return locations[2][0];
  return locations[player.x< -13?3:player.x>13?4:1][0];
 }
-function stop(){keys.clear();speed.setScalar(0);drag=null}
+function stop(){keys.clear();speed.setScalar(0);drag=null;playerJump.reset()}
 function go(place,stay=false){
  if(riding)endRide();
  if(!stay && (active!==campus||!campus.ready))activateZone('campus');
@@ -37838,12 +37925,12 @@ function step(dt){
  const blend=1-Math.exp(-dt*(skating?(f||s?4.17:2.76):15));
  speed.x+=((sy*f+cy*s)*amount-speed.x)*blend;
  speed.z+=((-cy*f+sy*s)*amount-speed.z)*blend;
- const {x,z}=player;
+ const {x,z}=player,footing=player.y-playerJump.height;
  const n=Math.ceil(dt*70);
  for(let i=0;i<n;i++){
   const px=player.x+speed.x*dt/n,pz=player.z+speed.z*dt/n;
-  if(!blocked(px,player.z,player.y+.42,.34))player.x=px;
-  if(!blocked(player.x,pz,player.y+.42,.34))player.z=pz;
+  if(!blocked(px,player.z,footing+.42,.34))player.x=px;
+  if(!blocked(player.x,pz,footing+.42,.34))player.z=pz;
  }
  const travel=Math.hypot(player.x-x,player.z-z);
  run+=(Math.min(1,travel/Math.max(.0001,dt*4.5))-run)*blend;phase+=travel*2.8;
@@ -37852,14 +37939,16 @@ function step(dt){
   actor.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*blend
  }
  const ground=terrain(player.x,player.z);
- player.y+=(ground-player.y)*(1-Math.exp(-dt*25));
- actor.position.set(player.x,ground,player.z);contact.position.set(player.x,ground+.043,player.z);
+ playerJump.tick(dt,ground);
+ player.y=footing+(ground-footing)*(1-Math.exp(-dt*25))+playerJump.height;
+ actor.position.set(player.x,ground+playerJump.height,player.z);contact.position.set(player.x,ground+.043,player.z);
  walk(time,phase,run);flutter(time);
  // Trace from the traveller toward the camera, including lintels and furniture.
  const salute=elixirClass.salute();
  const d=first?0:T.MathUtils.lerp(thirdDistance,2.803,salute),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const rise=Math.min(.95,d*.178),back=d*cp-rise*sp;
- const pivot=V(player.x,player.y+(elixirClass.isCat()?(first?.852:1.067-.27*salute):1.676),player.z);
+ const eyeLevel=player.y-(first?0:playerJump.height*.72);
+ const pivot=V(player.x,eyeLevel+(elixirClass.isCat()?(first?.852:1.067-.27*salute):1.676),player.z);
  const dest=V(-sy*back,d*sp+rise*cp,cy*back);
  const len=dest.length();dest.normalize();
  let limit=len;
@@ -37885,6 +37974,7 @@ function viewSwitch(){first=!first;if(first)pitch=clamp(pitch,-1.2,.94)}
 function hideHUD(){el('hud').classList.toggle('off');document.activeElement.blur()}
 function home(){thirdDistance=5.4;first=false;go(locations[0])}
 el('home').onclick=home;el('perspective').onclick=viewSwitch;
+el('jump').onclick=playerJump.start;
 el('hide').onclick=hideHUD;setupAtlas();
 locations.forEach(place=>{
  const btn=document.createElement('button');btn.textContent=place[0];btn.onclick=()=>go(place);el('places').append(btn)
@@ -37896,7 +37986,12 @@ if(zones.has('haven')){
 }
 window.addEventListener('blur',stop);
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ if(e.code==='Space'){
+  if(!el('atlas').hidden||document.querySelector('dialog[open]')||e.target.isContentEditable||e.target.matches?.('input,textarea,select'))return;
+  e.preventDefault();if(!e.repeat)playerJump.start();return
+ }
+ if(e.repeat)return;
  if(e.code==='Escape'){
   if(!el('controls').hidden)controls();else if(!el('atlas').hidden)closeBook();else if(showScene)photograph();else if(riding)endRide();else el('hud').classList.remove('off');return
  }
@@ -37913,7 +38008,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyT')weather.cycle();
  if(e.code==='KeyQ'){postcard();return}
  if(e.code==='KeyB')el('music').click();
- if(e.code==='Space'){e.preventDefault();guideStar();return}
+ if(e.code==='Digit4'||e.code==='Numpad4'){guideStar();return}
  if(e.code==='KeyK')toggleWings();
  if(e.code==='KeyL')toggleLamp();
  if(e.code==='KeyO')toggleInkFox();

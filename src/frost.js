@@ -401,12 +401,14 @@ function frostSkating(api){
   joy=clamp(joy+(crown?.48:-1)*dt,0,1);tree(t,joy);fire=Math.max(0,fire-dt);
   for(const f of jewels)f(t,p);
   const onIce=!riding&&!showScene&&Math.hypot(p.x,p.z)<15.42;
-  let reset=!onIce||!last||p.distanceToSquared(last)>2.25;
+  const inAir=playerJump.height>0;
+  let reset=!onIce||inAir||!last||p.distanceToSquared(last)>2.25;
   const stride=Math.sin(phase*.371),v=run;
   if(onIce){
-   actor.position.y=.063;
-   body.rotation.y=stride*.29*v;
+   actor.position.y=.063+playerJump.height;
+   if(!inAir)body.rotation.y=stride*.29*v;
    for(const {arm,leg,s} of limbs){
+    if(inAir)continue;
     arm.rotation.x=.142-.25*s*stride*v;arm.rotation.z=s*(.39+.85*v);
     leg.rotation.x=-(.248+.317*s*stride)*v;
     leg.rotation.z=s*(.068+.186*v*(1+stride*s))
@@ -419,12 +421,13 @@ function frostSkating(api){
    blade.visible=actor.visible&&onIce;
    if(onIce){
     leg.matrixWorld.decompose(blade.position,blade.quaternion,blade.scale);
+    if(inAir)continue;
     const a=V(0,-.821,.043).applyMatrix4(leg.matrixWorld);
     if(reset)for(let i=0;i<steps;i++)buf.setXYZ(i*2+j,a.x,.047,a.z);
     else buf.setXYZ(j,a.x,.041+rand(0,.07),a.z)
    }
   }
-  buf.needsUpdate=true;last=onIce?p.clone():null;dust.visible=onIce&&actor.visible&&run>.025
+  buf.needsUpdate=true;last=onIce&&!inAir?p.clone():null;dust.visible=onIce&&!inAir&&actor.visible&&run>.025
  });
  return {record,glitter:()=>fire>0||!!riding?.sleigh,joy:()=>joy,repeat(){
   mask=0;lapStart=null;api.set('ice',0);api.say('滑過第一顆星開始計時。'+(record()?'目前最快 '+record().toFixed(2)+' 秒。':'')+'途中隨時都能回來重試。',5590)

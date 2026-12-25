@@ -61,7 +61,7 @@ const only=process.argv.slice(2);
     const routes=active.events.map(e=>[typeof e.label==='function'?e.label():e.label,findTrail(p,e).length]);
     return {blocked:blocked(p.x,p.z,p.y+.42,.34),routes,tris:renderer.info.render.triangles,calls:renderer.info.render.calls};
    }));
-   await page.keyboard.press('Space');await page.waitForTimeout(450);
+   await page.keyboard.press('4');await page.waitForTimeout(450);
    if(id==='campus'){
     await shot('trail');await page.keyboard.press('n');await page.waitForTimeout(1800);await shot('night');
     await page.keyboard.press('t');await page.waitForTimeout(2050);await shot('snow');

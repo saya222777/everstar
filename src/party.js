@@ -6,10 +6,11 @@ function makeSchoolParty(){
  const tags=document.createElement('div');
  tags.id='partyTags';el('hud').append(tags);
  let me=null,skyState=null,previousSky=null,hello=-10,lastPanel=0,lastZone=null,lastOverlap=0;
+ const jumpHeight=()=>riding||typeof playerJump==='undefined'?0:playerJump.height;
  const localPose=()=>{
   const pos=riding?.origin||player;
   return {...partyLook(),x:pos.x,z:pos.z,zone:active.id,a:Math.atan2(Math.sin(actor.rotation.y),Math.cos(actor.rotation.y)),
-   run:riding?0:run,wave:riding?0:Math.max(greeting(),elixirClass.salute()),riding:!!riding}
+   jump:jumpHeight(),run:riding?0:run,wave:riding?0:Math.max(greeting(),elixirClass.salute()),riding:!!riding}
  };
  function greeting(){return clamp(Math.min((time-hello)*6,(hello+2.45-time)*5),0,1)}
  function area(row){
@@ -55,10 +56,11 @@ function makeSchoolParty(){
    if(!m){
     const label=document.createElement('div');label.hidden=true;label.className='partyNameplate';
     label.style.setProperty('--friend',colors[+r.id]);tags.append(label);
-    m={row:r,label,visible:false,avatar:null,walk:0};
+    m={row:r,label,visible:false,avatar:null,walk:0,jump:0,jumpAt:performance.now()};
     members.set(r.id,m);changed=true;
     tell(r.name+' 在'+area(r)+'。按 1 可以前往會合。',4200)
    }
+   if(m.row.jump!==r.jump||m.row.zone!==r.zone)m.jumpAt=performance.now();
    if(m.row.zone!==r.zone||m.row.riding!==r.riding){
     if(m.row.zone!==r.zone)tell(r.name+' 前往'+area(r)+'。按 1 可以跟上。');
     changed=true;m.visible=false
@@ -179,10 +181,10 @@ function makeSchoolParty(){
   tell(r.riding?r.name+' 正在巡遊，這裡是出發點。':'已抵達 '+r.name+' 身邊。按 2 打聲招呼！')
  }
  function clearOverlap(){
-  if(!me||riding||run>.1||showScene)return;
+  if(!me||riding||jumpHeight()>0||run>.1||showScene)return;
   // No pushing during movement. Only spread out when two players arrive at
   // precisely the same spawn point. The host never has to move.
-  const other=[...members.values()].find(({row:r})=>r.id<me&&r.zone===active.id&&!r.riding&&r.run<.1&&Math.hypot(player.x-r.x,player.z-r.z)<.16);
+  const other=[...members.values()].find(({row:r,jump})=>r.id<me&&r.zone===active.id&&!r.riding&&!jump&&r.run<.1&&Math.hypot(player.x-r.x,player.z-r.z)<.16);
   if(!other)return;
   const point=freeSpot(other.row,true);
   if(point){player.set(point[0],terrain(...point),point[1]);speed.setScalar(0);lastMap=-1}
@@ -207,8 +209,9 @@ function makeSchoolParty(){
   const lift=greeting();
   if(lift&&!elixirClass.isCat()&&!riding){
    const arm=limbs[0].arm;
-   arm.rotation.set(arm.rotation.x*(1-lift)-.635*lift,-.343*lift,lift*(-2.16+.328*Math.sin(time*9.7)),'XZY')
-  }else if(limbs[0].arm.rotation.y!==0)limbs[0].arm.rotation.set(limbs[0].arm.rotation.x,0,0,'XYZ');
+   arm.rotation.set(arm.rotation.x*(1-lift)-.635*lift,arm.rotation.y*(1-lift)-.343*lift,
+    arm.rotation.z*(1-lift)+lift*(-2.16+.328*Math.sin(time*9.7)),'XZY')
+  }else if(!jumpHeight()&&limbs[0].arm.rotation.y!==0)limbs[0].arm.rotation.set(limbs[0].arm.rotation.x,0,0,'XYZ');
   camera.updateMatrixWorld();
   for(const m of members.values()){
    const r=m.row,d=Math.hypot(player.x-r.x,player.z-r.z);
@@ -225,12 +228,17 @@ function makeSchoolParty(){
    const a=m.avatar.root,p=a.position;
    const snap=!m.visible||Math.hypot(p.x-r.x,p.z-r.z)>4.2;
    const f=snap?1:1-Math.exp(-dt*16);
-   p.x+=(r.x-p.x)*f;p.z+=(r.z-p.z)*f;p.y=terrain(p.x,p.z);
+   p.x+=(r.x-p.x)*f;p.z+=(r.z-p.z)*f;
+   // Never leave a suspended client hovering on the last airborne sample.
+   const height=now-m.jumpAt<700?r.jump:0;
+   m.jump+=(height-m.jump)*(snap?1:1-Math.exp(-dt*21));
+   if(!height&&m.jump<.004)m.jump=0;
+   p.y=terrain(p.x,p.z)+m.jump;
    a.visible=camera.position.distanceToSquared(waypoint.set(p.x,p.y+(r.cat?.66:1.5),p.z))>.34;
    const turn=r.a-a.rotation.y;
    a.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*f;
    m.walk+=(r.run-m.walk)*f;
-   m.avatar.update({...r,run:m.walk},dt,time);
+   m.avatar.update({...r,run:m.walk,jump:m.jump},dt,time);
    if(!m.visible||r.wave>.1&&!m.saluting)sparks(p.x,p.y+(r.cat?.89:1.76),p.z,0x9effec);
    m.saluting=r.wave>.1;m.visible=true;
    plate(m,p.x,p.y,p.z,d);

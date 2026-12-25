@@ -13,7 +13,9 @@ function makePartyNetwork(api){
  function pose(p){
   if(!p||!zones.has(p.zone)||![p.x,p.z,p.a].every(v=>Number.isFinite(v)&&Math.abs(v)<=256))return null;
   const s=p.style||{};
-  return {zone:p.zone,x:rounded(p.x),z:rounded(p.z),a:rounded(p.a),run:rounded(scalar(p.run,1)),wave:rounded(scalar(p.wave,1)),
+  // An optional offset, never a world altitude. Older peers omit it.
+  const jump=p.riding===true?0:rounded(scalar(p.jump,1.1));
+  return {zone:p.zone,x:rounded(p.x),z:rounded(p.z),a:rounded(p.a),jump,run:rounded(scalar(p.run,1)),wave:rounded(scalar(p.wave,1)),
    cat:int(p.cat,3),riding:p.riding===true,style:{outfit:int(s.outfit,5),dye:int(s.dye,4),specs:!!s.specs,twin:!!s.twin,
    cape:s.cape!==false,wings:!!s.wings,crown:!!s.crown,lamp:!!s.lamp}}
  }

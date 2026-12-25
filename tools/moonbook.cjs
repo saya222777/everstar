@@ -46,7 +46,7 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
  await tap(0,1);await shot('rain',645);
  await tap(0,1);await tap(1,2);await shot('bud',580);
  await p.reload();await ready();assert.equal(await grade(),2);
- await pos(0,-17,0);await p.keyboard.press('Space');
+ await pos(0,-17,0);await p.keyboard.press('4');
  assert.equal(await p.evaluate(()=>trail.dest.moonbook),2);
  await tap(2,3);await tap(3,3);
  assert.equal(await p.evaluate(()=>riding.title),'借月小城');

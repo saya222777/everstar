@@ -24,7 +24,7 @@ details{margin-top:1em;color:#c7d6e5}summary{cursor:pointer;color:var(--gold)}su
 letter = re.sub(r'<p>今晚，.*?</p>','<p>今晚，想約你來學院走走。<br>穿上你喜歡的校袍，<br>我們在映月長橋見。</p>',letter)
 letter += '''<section>
   <h2>和朋友相約</h2>
-  <div class="keys"><span><kbd>1</kbd>好友同行</span><span><kbd>2</kbd>揮手</span><span><kbd>3</kbd>合照</span><span><kbd>W A S D</kbd>移動</span><span>拖曳滑鼠轉向</span><span><kbd>E</kbd>互動</span><span><kbd>M</kbd>地圖</span><span><kbd>R</kbd>回長橋</span></div>
+  <div class="keys"><span><kbd>1</kbd>好友同行</span><span><kbd>2</kbd>揮手</span><span><kbd>3</kbd>合照</span><span><kbd>4</kbd>引路</span><span><kbd>W A S D</kbd>移動</span><span><kbd>空白鍵</kbd>跳躍</span><span>拖曳滑鼠轉向</span><span><kbd>E</kbd>互動</span><span><kbd>M</kbd>地圖</span><span><kbd>R</kbd>回長橋</span></div>
   <p>① 每人各自在電腦上開啟<strong>好友同行版</strong>，按 <strong>1</strong>，輸入自己的暱稱。由一人按「建立房間」，私下傳送 12 碼房號給朋友。</p>
   <p>② 其他人貼上房號，按「加入房間」。看到對方的名字後按「回到遊戲」。房主請保持遊戲開啟，每房含房主最多 6 人。</p>
   <p>③ 走散時按 <strong>1 → 前往會合</strong>，或按 <strong>M → 星海列車</strong> 各自選同一站。站在一起按 <strong>3</strong> 拍合照，照片只下載到拍攝者的電腦。</p>

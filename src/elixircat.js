@@ -510,12 +510,13 @@ function buildElixirCat(parent){
    const a=TAU*j/6;star(.083*cos(a),.069*sin(a),.009*sin(a),j%2?.011:.018,j%2?gem:light)
   }
  },root,false);
- function animate(t,phase=0,run=0,joy=0){
+ function animate(t,phase=0,run=0,joy=0,air=0){
+  run*=1-air;
   const step=phase*2.14,wave=fade(joy),bob=.021*run*(.27-cos(2*step));
   const breath=.005*sin(t*2.691)*(1-run);
   body.position.y=.405+bob+breath+.013*wave;
   body.rotation.z=.033*run*sin(step)+.04*wave;
-  body.rotation.x=.033*run*cos(2*step)+.056*wave;
+  body.rotation.x=.033*run*cos(2*step)+.056*wave+.14*air;
   head.rotation.set(.036*sin(t*2.114)+.024*run*cos(2*step)+.114*wave,
    .153*sin(1.557*t)*(1-run)+.027*sin(step)*run,.049*cos(1.887*t)+.222*wave);
   const blinkT=(t+1.071)%5.691;
@@ -542,8 +543,8 @@ function buildElixirCat(parent){
    const signal=side===1&&!rear?wave:0;
    const stride=(.156*sin(q)+.019*sin(3*q))*run;
    const rise=run*.109*max(0,cos(q))**1.329;
-   const dy=.314+bob+breath-rise-signal*(.302+.033*sin(7.631*t));
-   const reach=stride*(1-signal)-signal*.34;
+   const dy=.314+bob+breath-rise-signal*(.302+.033*sin(7.631*t))-.113*air*(1-signal);
+   const reach=(stride+(rear?.17:-.18)*air)*(1-signal)-signal*.34;
    const bend=Math.acos(clamp(Math.hypot(dy,reach)/.419,.014,.998))*(rear?1:-1);
    const a=Math.atan2(-reach,dy);
    shoulder.position.y=.379+bob+breath;

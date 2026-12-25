@@ -67,7 +67,7 @@ html.touch .gliding #rideTip::after{content:'左右轉向 · 前後變速';font-
 }
 #walkPad:not(.pressed) span{transition:transform .13s}
 #walkPad span svg{width:65%}
-#touchControls :is(#touchInteract,#touchView,#touchGuide){
+#touchControls :is(#touchInteract,#touchJump,#touchView,#touchGuide){
  border-radius:50%;flex-direction:column;gap:0;min-height:0;padding:0;
  width:calc(var(--pad) * .44);height:calc(var(--pad) * .44);font-size:12px
 }
@@ -77,7 +77,14 @@ html.touch .gliding #rideTip::after{content:'左右轉向 · 前後變速';font-
  outline:1px solid #ffe09bba;outline-offset:3px;border-color:#ffdfa0
 }
 #touchControls #touchInteract svg{width:29px}
-#touchGuide{bottom:var(--foot);right:calc(var(--right) + var(--pad) * .74)}
+#touchControls #touchJump{
+ bottom:var(--foot);right:calc(var(--right) + var(--pad) * .72);
+ width:calc(var(--pad) * .56);height:calc(var(--pad) * .56);
+ background:radial-gradient(circle at 40% 13%,#348580,#113348ed);border-color:#9fe9d7;
+ font-size:14px;letter-spacing:.09em;touch-action:none
+}
+#touchControls #touchJump svg{width:26px;color:#d2fff2}
+#touchGuide{bottom:calc(var(--foot) + var(--pad) * .66);right:calc(var(--right) + var(--pad) * .66)}
 #touchView{bottom:calc(var(--foot) + var(--pad) * .72);right:var(--right)}
 #touchHint{
  position:absolute;left:50%;transform:translateX(-50%);bottom:var(--float);
@@ -96,9 +103,9 @@ html.touch #spinCake #touchCakeShot{
 }
 #atlas:not([hidden])~#touchControls,#controls:not([hidden])~#touchControls,
 #hud:has(:is(#action,#memory,#toast):not([hidden]))~#touchControls #touchHint,
-:is(body.riding,body.landscape) #touchControls :is(#touchGuide,#touchInteract,#touchMenu,#touchHint),
+:is(body.riding,body.landscape) #touchControls :is(#touchGuide,#touchInteract,#touchJump,#touchMenu,#touchHint),
 body.riding:not(.gliding) #walkPad,body.landscape #touchControls :is(#walkPad,#touchView),
-#hud.off~#touchControls :is(#walkPad,#touchGuide,#touchInteract,#touchView,#touchMenu,#touchHint){display:none}
+#hud.off~#touchControls :is(#walkPad,#touchGuide,#touchInteract,#touchJump,#touchView,#touchMenu,#touchHint){display:none}
 :is(body.riding,body.landscape) #touchControls :is(#touchReturn,#touchShot),
 #hud.off~#touchControls #touchReturn{display:flex}
 #journeyMenu{

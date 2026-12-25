@@ -60,7 +60,7 @@ const elixirClass=(()=>{
   const age=t-turn;
   const size=turn>=0&&age<.42?.21+.81*Math.sin(Math.min(1,age/.42)*PI/2):1;
   root.scale.setScalar(size);
-  cat.animate(t,phase,run,greeting)
+  cat.animate(t,phase,run,greeting,playerJump.air)
  }
  const sphere=cached('elixirSphere',()=>new T.SphereGeometry(1,18,12));
  const metal=new T.MeshPhongMaterial({vertexColors:true,shininess:42,specular:0x915530});
@@ -672,7 +672,7 @@ const elixirClass=(()=>{
   const guideHint=()=>{
    if(order.length===3)return '回到中央的星釀釜前按 E。';
    if(!recipes.some(r=>r.startsWith(order)))return '順序不對。再按一次剛才的材料，可以取回來。';
-   return '下一味　'+names[+next()]+'。按空白鍵讓引路星帶路。'
+   return '下一味　'+names[+next()]+'。按 4 讓引路星帶路。'
   };
   function update(){
    const best=recommended(),ok=recipes.some(r=>r.startsWith(order));
@@ -682,7 +682,7 @@ const elixirClass=(()=>{
     return '<span class="'+(held[i]===undefined?'':ok?'poured':'wrong')+'">'+(held[i]===undefined?'◇':'✦')+' '+names[id]+'</span>'
    });
    const guide=ok?(done?'星釀釜已經沸騰':'試作　'+coats[best]):'再選一次，取回放錯的材料';
-   card().innerHTML='<strong>'+guide+'</strong><div>'+row.join(' › ')+'</div><small>配方　'+count()+' / 3　·　'+(unlocked()?'Z 變身　X 招手':'空白鍵引路')+'</small>';
+   card().innerHTML='<strong>'+guide+'</strong><div>'+row.join(' › ')+'</div><small>配方　'+count()+' / 3　·　'+(unlocked()?'Z 變身　X 招手':'4 引路')+'</small>';
   }
   const parcels=colors.map((c,i)=>{
    const g=batch('遠送的魔法材料',()=>{

@@ -72,18 +72,20 @@ for(const s of [-1,1]){
 const contact=new T.Mesh(new T.PlaneGeometry(1.46,1.18),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
 contact.rotation.x=-PI/2;scene.add(contact);
 function walk(t,phase,intensity){
- const step=Math.sin(phase)*intensity;
- body.position.y=.043*Math.abs(step)+.012*Math.sin(t*2.7);
+ const air=playerJump.air,step=Math.sin(phase)*intensity*(1-air);
+ body.position.y=.043*Math.abs(step)+.012*Math.sin(t*2.7)-playerJump.compress;
+ body.rotation.x=-.097*air;
  body.rotation.y=-step*.087;
  for(const {s,arm,leg} of limbs){
-  leg.rotation.x=step*.69*s;arm.rotation.x=-step*.51*s+.055;
-  arm.rotation.z=leg.rotation.z=0;
+  leg.rotation.x=step*.69*s+air*(s<0?.43:-.62);
+  arm.rotation.x=-step*.51*s+.055+s*air*.27;
+  arm.rotation.z=s*air*.94;leg.rotation.z=s*air*.067;
  }
  const attr=capeGeo.attributes.position;
  for(let j=0;j<=14;j++)for(let i=0;i<=18;i++){
   const v=j/14,u=i/9-1;
-  const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+intensity*.275+.047*Math.sin(t*3.7+u*4))-.183*u*u;
-  attr.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*intensity),z);
+  const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+intensity*.275+air*.196+.047*Math.sin(t*3.7+u*4))-.183*u*u;
+  attr.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*intensity-.139*air),z);
  }
  attr.needsUpdate=true;capeGeo.computeVertexNormals()
 }

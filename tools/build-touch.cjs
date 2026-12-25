@@ -46,7 +46,7 @@ module.exports=function addTouch(temp){
    "const left=(waypoint.x+1)*50+'%';label.style.left=touchTravel.enabled?'clamp(17vw,'+left+',83vw)':left;"]
  ]);
  edit('src/elixir.js',[
-  ["'Z 變身　X 招手':'空白鍵引路'","(touchTravel.enabled?'選單變身與揮爪':'Z 變身　X 招手'):(touchTravel.enabled?'點「引路」找材料':'空白鍵引路')"]
+  ["'Z 變身　X 招手':'4 引路'","(touchTravel.enabled?'選單變身與揮爪':'Z 變身　X 招手'):(touchTravel.enabled?'點「引路」找材料':'4 引路')"]
  ]);
  edit('src/voyage.js',[
   ['camera.fov=62;', 'camera.fov=touchTravel.fov();'],

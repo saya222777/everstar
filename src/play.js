@@ -18,7 +18,7 @@ function title(){
  if(player.z< -12)return locations[2][0];
  return locations[player.x< -13?3:player.x>13?4:1][0];
 }
-function stop(){keys.clear();speed.setScalar(0);drag=null}
+function stop(){keys.clear();speed.setScalar(0);drag=null;playerJump.reset()}
 function go(place,stay=false){
  if(riding)endRide();
  if(!stay && (active!==campus||!campus.ready))activateZone('campus');
@@ -52,12 +52,12 @@ function step(dt){
  const blend=1-Math.exp(-dt*(skating?(f||s?4.17:2.76):15));
  speed.x+=((sy*f+cy*s)*amount-speed.x)*blend;
  speed.z+=((-cy*f+sy*s)*amount-speed.z)*blend;
- const {x,z}=player;
+ const {x,z}=player,footing=player.y-playerJump.height;
  const n=Math.ceil(dt*70);
  for(let i=0;i<n;i++){
   const px=player.x+speed.x*dt/n,pz=player.z+speed.z*dt/n;
-  if(!blocked(px,player.z,player.y+.42,.34))player.x=px;
-  if(!blocked(player.x,pz,player.y+.42,.34))player.z=pz;
+  if(!blocked(px,player.z,footing+.42,.34))player.x=px;
+  if(!blocked(player.x,pz,footing+.42,.34))player.z=pz;
  }
  const travel=Math.hypot(player.x-x,player.z-z);
  run+=(Math.min(1,travel/Math.max(.0001,dt*4.5))-run)*blend;phase+=travel*2.8;
@@ -66,14 +66,16 @@ function step(dt){
   actor.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*blend
  }
  const ground=terrain(player.x,player.z);
- player.y+=(ground-player.y)*(1-Math.exp(-dt*25));
- actor.position.set(player.x,ground,player.z);contact.position.set(player.x,ground+.043,player.z);
+ playerJump.tick(dt,ground);
+ player.y=footing+(ground-footing)*(1-Math.exp(-dt*25))+playerJump.height;
+ actor.position.set(player.x,ground+playerJump.height,player.z);contact.position.set(player.x,ground+.043,player.z);
  walk(time,phase,run);flutter(time);
  // Trace from the traveller toward the camera, including lintels and furniture.
  const salute=elixirClass.salute();
  const d=first?0:T.MathUtils.lerp(thirdDistance,2.803,salute),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const rise=Math.min(.95,d*.178),back=d*cp-rise*sp;
- const pivot=V(player.x,player.y+(elixirClass.isCat()?(first?.852:1.067-.27*salute):1.676),player.z);
+ const eyeLevel=player.y-(first?0:playerJump.height*.72);
+ const pivot=V(player.x,eyeLevel+(elixirClass.isCat()?(first?.852:1.067-.27*salute):1.676),player.z);
  const dest=V(-sy*back,d*sp+rise*cp,cy*back);
  const len=dest.length();dest.normalize();
  let limit=len;
@@ -99,6 +101,7 @@ function viewSwitch(){first=!first;if(first)pitch=clamp(pitch,-1.2,.94)}
 function hideHUD(){el('hud').classList.toggle('off');document.activeElement.blur()}
 function home(){thirdDistance=5.4;first=false;go(locations[0])}
 el('home').onclick=home;el('perspective').onclick=viewSwitch;
+el('jump').onclick=playerJump.start;
 el('hide').onclick=hideHUD;setupAtlas();
 locations.forEach(place=>{
  const btn=document.createElement('button');btn.textContent=place[0];btn.onclick=()=>go(place);el('places').append(btn)
@@ -110,7 +113,12 @@ if(zones.has('haven')){
 }
 window.addEventListener('blur',stop);
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ if(e.code==='Space'){
+  if(!el('atlas').hidden||document.querySelector('dialog[open]')||e.target.isContentEditable||e.target.matches?.('input,textarea,select'))return;
+  e.preventDefault();if(!e.repeat)playerJump.start();return
+ }
+ if(e.repeat)return;
  if(e.code==='Escape'){
   if(!el('controls').hidden)controls();else if(!el('atlas').hidden)closeBook();else if(showScene)photograph();else if(riding)endRide();else el('hud').classList.remove('off');return
  }
@@ -127,7 +135,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyT')weather.cycle();
  if(e.code==='KeyQ'){postcard();return}
  if(e.code==='KeyB')el('music').click();
- if(e.code==='Space'){e.preventDefault();guideStar();return}
+ if(e.code==='Digit4'||e.code==='Numpad4'){guideStar();return}
  if(e.code==='KeyK')toggleWings();
  if(e.code==='KeyL')toggleLamp();
  if(e.code==='KeyO')toggleInkFox();

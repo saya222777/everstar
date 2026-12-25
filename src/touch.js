@@ -7,11 +7,11 @@ const touchTravel=(()=>{
  const portrait=()=>enabled&&innerHeight>innerWidth;
  // Older touch browsers can still paint the signs without rounded corners.
  if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=CanvasRenderingContext2D.prototype.rect;
- const keysToLabels={1:'好友同行',2:'揮手',3:'合照',E:'互動',I:'旅人行囊',F:'星鯨巡遊',G:'追風試煉',K:'星羽',L:'提燈',U:'曙金冠',C:'小龍澄霄',O:'墨尾書狐',Z:'變身貓咪',X:'揮爪'};
+ const keysToLabels={1:'好友同行',2:'揮手',3:'合照',4:'引路',E:'互動',I:'旅人行囊',F:'星鯨巡遊',G:'追風試煉',K:'星羽',L:'提燈',U:'曙金冠',C:'小龍澄霄',O:'墨尾書狐',Z:'變身貓咪',X:'揮爪'};
  function hint(message){
   if(!enabled)return message;
-  return message.replace(/按 ([123EIFGKLUCOZX])\b */g,(_,key)=>'點「'+keysToLabels[key]+'」')
-   .replace('點「互動」即可互動','點「互動」吧').replace('按空白鍵','點「引路」')
+  return message.replace(/按 ([1234EIFGKLUCOZX])\b */g,(_,key)=>'點「'+keysToLabels[key]+'」')
+   .replace('點「互動」即可互動','點「互動」吧')
  }
  // Three can upload these buffers and canvases again on the next visit.
  // Keep CPU scene state, shared resources and render targets intact.
@@ -41,6 +41,7 @@ const touchTravel=(()=>{
   const star=icon('<circle cx="16" cy="16" r="11" stroke-width="1.2"/><path d="M16 1Q18 14 31 16 18 18 16 31 14 18 1 16 14 14 16 1Z" fill="currentColor" stroke="none"/><path d="M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"/>');
   const eye=icon('<path d="M2 16Q16 -2 30 16 16 34 2 16Z"/><circle cx="16" cy="16" r="5.5"/><path d="m15 13 4 3-3 3-3-3Z" fill="currentColor" stroke="none"/>');
   const wand=icon('<path d="m5 28-2-2L16 13l2 2Z" fill="currentColor"/><path d="M22 1Q23 9 31 10 23 11 22 19 21 11 13 10 21 9 22 1Z" fill="currentColor" stroke="none"/><path d="M7 5v6M4 8h6m13 14v6m-3-3h6"/>');
+  const leap=icon('<path d="M6 16 16 6l10 10M16 7v17M6 21v3m20-3v3M3 27q13 4 26 0" stroke-width="2.3"/><path d="M25 1q1 5 6 6-5 1-6 6-1-5-6-6 5-1 6-6Z" stroke="none" fill="currentColor"/>');
   controls.innerHTML=
    '<button id="touchMenu" aria-haspopup="dialog">'+flower+'選單</button>'+
    '<div id="walkPad" aria-label="移動搖桿，往外推可快跑">'+
@@ -48,6 +49,7 @@ const touchTravel=(()=>{
     '<path d="M60 5l5 9-5-2-5 2ZM60 115l-5-9 5 2 5-2ZM5 60l9-5-2 5 2 5ZM115 60l-9 5 2-5-2-5Z" fill="currentColor"/></svg>'+
     '<span>'+star+'</span></div>'+
    '<button id="touchInteract">'+wand+'互動</button>'+
+   '<button id="touchJump" aria-keyshortcuts="Space">'+leap+'跳躍</button>'+
    '<button id="touchGuide">'+star+'引路</button>'+
    '<button id="touchView">'+eye+'視角</button>'+
    '<button id="touchReturn">‹　返回</button><button id="touchShot">拍照</button>'+
@@ -94,6 +96,12 @@ const touchTravel=(()=>{
   };
   el('touchInteract').onclick=()=>{if(el('memory').hidden&&!nearby())tell('靠近菱形標記再互動，或點「引路」找找看。');else interact()};
   el('touchGuide').onclick=()=>guideStar();
+  // Fire on contact so a running jump doesn't wait for the thumb to lift.
+  el('touchJump').addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;
+   e.preventDefault();playerJump.start()
+  });
+  el('touchJump').onclick=e=>{if(e.detail===0)playerJump.start()};
   el('touchView').onclick=viewSwitch;
   el('touchShot').onclick=postcard;
   const pad=el('walkPad'),knob=pad.querySelector('span'),fingers=new Map();

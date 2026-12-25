@@ -134,16 +134,16 @@ var makePartyAvatar=(()=>{
    if(crown)crown.visible=style.crown===true;
    for(const w of wings)w.visible=style.wings===true
   }
-  function animate(t,stride,run,wave){
-   const step=Math.sin(stride)*run,beat=Math.sin(9.7*t);
+  function animate(t,stride,run,wave,air){
+   const step=Math.sin(stride)*run*(1-air),beat=Math.sin(9.7*t);
    torso.position.set(0,.043*Math.abs(step)+.012*Math.sin(t*2.7)+wave*(.011+.017*beat),0);
-   torso.rotation.set(.038*run,-step*.087+.084*wave,.054*wave-.019*step);
+   torso.rotation.set(.038*run-.097*air,-step*.087+.084*wave,.054*wave-.019*step);
    for(const {s,arm,leg} of limbsHere){
-    leg.rotation.set(step*.69*s,0,0);
+    leg.rotation.set(step*.69*s+air*(s<0?.43:-.62),0,s*air*.067);
     const signal=s<0?wave:0;
     arm.rotation.set(
-     (.055-step*.51*s)*(1-signal)-signal*.635,
-     -signal*.343,signal*(-2.16+.328*beat),'XZY'
+     (.055-step*.51*s+s*air*.27)*(1-signal)-signal*.635,
+     -signal*.343,s*air*.94*(1-signal)+signal*(-2.16+.328*beat),'XZY'
     )
    }
    const shut=Math.max(0,1-Math.abs(t%3.847-1.917)*9.43);
@@ -163,8 +163,8 @@ var makePartyAvatar=(()=>{
    const pos=mantle.geometry.attributes.position;
    for(let j=0;j<=14;j++)for(let i=0;i<=18;i++){
     const v=j/14,u=i/9-1;
-    const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+run*.275+.047*Math.sin(t*3.7+u*4))-.183*u*u;
-    pos.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*run),z)
+    const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+run*.275+air*.196+.047*Math.sin(t*3.7+u*4))-.183*u*u;
+    pos.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*run-.139*air),z)
    }
    pos.needsUpdate=true;mantle.geometry.computeVertexNormals()
   }
@@ -222,12 +222,18 @@ var makePartyAvatar=(()=>{
  return function makePartyAvatar(){
   const root=new T.Group(),assets=new Set(),shadow=contact.clone();
   root.name='同行旅人';root.add(shadow);
+  assets.add(shadow.material=contact.material.clone());
   shadow.position.set(0,.043,0);shadow.visible=true;
   let human,cat,lamp,dead=false,elapsed=0,phase=0,wave=0,idle=0,offset;
   function update(state,dt,t){
    if(dead||!state)return;
    const seconds=Number.isFinite(dt)?clamp(dt,0,.12):0;
    const style=state.style||{},coat=valid(state.cat,4),run=bounded(state.run);
+   const jump=Number.isFinite(state.jump)?clamp(state.jump,0,1.1):0,air=Math.sqrt(jump/1.1);
+   // The whole root follows the jump, except its footprint on the local floor.
+   shadow.position.y=.043-jump;
+   shadow.scale.setScalar(1-.21*air);
+   shadow.material.opacity=1-.42*air;
    // Give each visitor their own idle and blink phase.
    if(offset===undefined){
     const name=typeof state.name==='string'?state.name:'';
@@ -243,14 +249,14 @@ var makePartyAvatar=(()=>{
     if(human)human.person.visible=false;
     if(!cat)cat=companion(root);
     idle=0;cat.root.visible=true;cat.wear(coat-1);
-    cat.animate(clock,phase,run,wave)
+    cat.animate(clock,phase,run,wave,air)
    }else{
     if(cat){
      cat.root.visible=false;idle+=seconds;
      if(idle>24){cat.dispose();cat=null}
     }
     if(!human)human=traveller(root,assets);
-    human.person.visible=true;human.dress(style);human.animate(clock,phase,run,wave)
+    human.person.visible=true;human.dress(style);human.animate(clock,phase,run,wave,air)
    }
    if(style.lamp===true){
     if(!lamp)lamp=lantern(root,assets);

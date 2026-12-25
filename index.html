@@ -82,7 +82,8 @@ kbd{display:inline-block;line-height:1.1;font:500 .93em Georgia,"Microsoft Jheng
   <button id="interaction"><kbd>E</kbd> 互動</button>
   <button id="perspective"><kbd>V</kbd> 視角</button>
   <button id="world"><kbd>M</kbd> 地圖</button>
-  <button id="guide" class="minor"><kbd>空白鍵</kbd> 引路星</button>
+  <button id="jump" aria-keyshortcuts="Space"><kbd>空白鍵</kbd> 跳躍</button>
+  <button id="guide" class="minor" aria-keyshortcuts="4"><kbd>4</kbd> 引路星</button>
   <button id="home" class="minor"><kbd>R</kbd> 回橋上</button>
   <button id="hide"><kbd>H</kbd> 隱藏介面</button>
  </footer>
@@ -219,6 +220,7 @@ window.addEventListener('error',()=>{document.querySelector('#cover p').textCont
 <script src="src/cloudfleet.js"></script>
 <script src="src/glide.js"></script>
 <script src="src/dawn.js"></script>
+<script src="src/jump.js"></script>
 <script src="src/play.js"></script>
 </body>
 </html>

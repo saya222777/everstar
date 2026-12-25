@@ -38,6 +38,46 @@ async function online(page){
  await wait(page,()=>el('partyPlayers').children.length===2)
 }
 const remote=page=>wait(page,()=>scene.getObjectByName('同行旅人')?.visible);
+async function jump(sender,observer,fromPhone){
+ const label=fromPhone?'phone to desktop':'desktop to phone';
+ const pages=[sender,observer];
+ step='waiting for both players to stand on the bridge ('+label+')';
+ // Start sampling before the input. A slow tap or delayed WebRTC update can
+ // otherwise hide the entire local jump while we wait for the other page.
+ await Promise.all(pages.map((page,index)=>page.evaluate(local=>{
+  const state=window.__partyJumpCheck={peak:0,grounded:0};
+  function sample(){
+   const friend=local?null:scene.getObjectByName('同行旅人');
+   const p=friend?.position;
+   const h=local?playerJump.height:friend?.visible?p.y-terrain(p.x,p.z):NaN;
+   if(Number.isFinite(h))state.peak=Math.max(state.peak,h);
+   state.grounded=Math.abs(h)<.045?state.grounded+1:0;
+   state.frame=requestAnimationFrame(sample)
+  }
+  sample()
+ },index===0)));
+ try{
+  const grounded=()=>Promise.all(pages.map(p=>wait(p,()=>window.__partyJumpCheck.grounded>=3,null,20000)));
+  await grounded();
+  await Promise.all(pages.map(p=>p.evaluate(()=>{window.__partyJumpCheck.peak=0})));
+  step='checking jump takeoff and replication ('+label+')';
+  await Promise.all([
+   wait(sender,()=>window.__partyJumpCheck.peak>.55,null,20000),
+   wait(observer,()=>window.__partyJumpCheck.peak>.27,null,20000)
+    .then(()=>fromPhone?undefined:shot(observer,'jump')),
+   fromPhone?tap(sender,'#touchJump'):sender.keyboard.press('Space')
+  ]);
+  step='checking local and remote landings ('+label+')';
+  await grounded();
+  const heights=await Promise.all(pages.map(p=>p.evaluate(()=>window.__partyJumpCheck.peak.toFixed(2))));
+  console.log('Jump and landing passed ('+label+'), local and remote peaks in metres:',heights)
+ }finally{
+  await Promise.all(pages.map(p=>p.evaluate(()=>{
+   cancelAnimationFrame(window.__partyJumpCheck.frame);
+   delete window.__partyJumpCheck
+  })))
+ }
+}
 async function walk(phone,host){
  const pad=phone.locator('#walkPad');
  await pad.waitFor({state:'visible'});
@@ -122,6 +162,8 @@ async function walk(phone,host){
   for(const selector of ['#partyButton','#partyWave','#walkPad'])await phone.locator(selector).waitFor({state:'visible'});
   await shot(phone,'bridge');
   console.log('Invitation, touch join and two independent players passed');
+  await jump(phone,host,true);
+  await jump(host,phone,false);
   step='saving a portrait photo of both players';
   const photo=phone.waitForEvent('download',{timeout:20000});
   await tap(phone,'#partyShot');
