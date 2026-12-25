@@ -40,6 +40,46 @@ function foundation(x,z,w,d,level=0) {
  box(x,level-.49,z,w+.29,.36,d+.29,edge);
  box(x,level-.17,z,w,.34,d,0xd4c0ab,floor);
 }
+// Wind is shared by all four standards. Only the free edge moves.
+const bridgeSilk=new T.PlaneGeometry(1,1,9,18);
+const bridgeStandards=new T.InstancedMesh(bridgeSilk,new T.MeshLambertMaterial({map:bannerTex,side:T.DoubleSide,alphaTest:.5}),4);
+bridgeStandards.name='風中的院旗';bridgeStandards.receiveShadow=true;
+bridgeStandards.count=0;scene.add(bridgeStandards);
+function bridgeBreeze(t){
+ const p=bridgeSilk.attributes.position,uv=bridgeSilk.attributes.uv;
+ for(let i=0;i<p.count;i++){
+  const u=uv.getX(i)-.5,v=1-uv.getY(i),q=t*1.45-5.1*v+u;
+  p.setXYZ(i,u+.088*v*v*Math.sin(q),.5-v+.024*v*v*Math.cos(q+3*u),
+   .052*Math.cos(10*u+v)*(.42+v)+.143*v*Math.sin(q+3.3*u))
+ }
+ p.needsUpdate=true;bridgeSilk.computeVertexNormals()
+}
+bridgeBreeze(0);
+function bridgeStandard(x,y,z){
+ bridgeStandards.setMatrixAt(bridgeStandards.count++,matrix(x,y-1.609,z,1.27,3.175,1.27,0,0,0));
+ beam(x-.855,y,z,x+.855,y,z,.041,golden);
+ for(const s of [-1,1]){
+  orb(x+.859*s,y,z,.084,.106,.084,lightGold);
+  ring(x+s*.519,y-.056,z,.064,.019,golden,base,0,PI/2,0,10)
+ }
+}
+function ivyBox(x,y,z,s){
+ at(x,y,z,0,()=>{
+  box(0,-.058,0,.538,.267,2.896,0x365255);
+  for(const v of [-.184,.055])box(0,v,0,.582,.056,2.956,v>0?0xb77a4e:0x66443a);
+  for(let j=0;j<15;j++){
+   const a=j*2.399,w=.199+.049*Math.cos(a),u=.071*Math.cos(a),v=j*.194-1.365;
+   orb(u,.131,v,w,.209,w,j%2?0x40715a:0x275044,flat,0,a);
+   if(j%3===0){
+    for(let i=0;i<4+j%4;i++)orb(-s*(.285+.039*Math.sin(i+j)),.176-i*.101,v+.064*Math.sin(a+i),.124,.116,.144,i%2?0x224940:0x629257,flat,0,i)
+   }
+   for(let i=0;i<2;i++){
+    const h=.219+.082*Math.sin(i+a),dx=.105*s*(i?1:-1);
+    if((i+j)%4!==0)orb(u+dx,h,v,.089,.093,.091,j<6?0xffd78b:j>9?0xe98269:0xe8e4bd,flat,0,a)
+   }
+  }
+ })
+}
 function bridge(){
  foundation(0,0,76,24);foundation(0,47,22,10,-1.6);
  foundation(0,31,9,22,-1.6);
@@ -73,12 +113,24 @@ function bridge(){
     cyl(x,y+3.8,z,.055,.112,5.5,iron);
     cyl(x,y+1.6,z,.16,.28,.68,golden);
     orb(x,y+6.61,z,.12,.31,.12,lightGold);
-    flag(x-s*.79,y+6.3,z,1.27);
+    bridgeStandard(x-s*.79,y+6.3,z);
     lamp(x,y+1.42,z+.26,.9,false)
-   } else lamp(x,y+1.29,z,.89);
+   }else{
+    lamp(x,y+1.29,z,.89);
+    // The brass brace curves into the socket of the old carriage lamp.
+    for(const q of [-1,1]){
+     const points=[[.078,2.347],[.295,2.585],[.263,2.853],[.114,2.954],[.082,3.1]];
+     for(let i=1;i<points.length;i++){
+      const [v,h]=points[i-1],[w,k]=points[i];
+      beam(x+q*v,y+h,z,x+q*w,y+k,z,.031,golden,base,5)
+     }
+    }
+    cyl(x,y+2.434,z,.127,.168,.106,lightGold,base,8)
+   }
    if(z>=20){shadow(x,y,z,2.8);pool(x,y,z,5,0xfa8e32)}
   }
   for(const z of [23.66,31,38.33]){
+   ivyBox(4.238*s,-.664,z,s);
    box(2.84*s,-1.582,z,.33,.014,.33,lightGold,base,PI/4);
    box(2.84*s,-1.571,z,.18,.012,.18,iron,base,PI/4)
   }
@@ -180,7 +232,13 @@ function wings(){
  for(let j=0;j<8;j++)ring(x,20.3,z,5.69,.059,golden,base,0,PI*j/8);
  pinnacle(x,26.42,z,1.1,4);
 }
-batch('暮星石橋',bridge);
-batch('藏書大廳・建築',libraryShell);
-batch('鐘樓與東西翼',wings);
+// Campus masonry is built at startup, before the lazy district builders.
+function campusBatch(name,build){
+ const previous=compactScenery;
+ try{compactScenery=true;return batch(name,build)}
+ finally{compactScenery=previous}
+}
+campusBatch('暮星石橋',bridge);
+campusBatch('藏書大廳・建築',libraryShell);
+campusBatch('鐘樓與東西翼',wings);
 

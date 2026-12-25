@@ -177,7 +177,6 @@ function buildElixirHall(api){
   const W=side?640:1536,H=side?832:1536;
   return paint(W,H,(c,w,h)=>{
    const edge='#362345',wire='#efa845',light='#fff3b2',sky='#232e70';
-   const cool=['#263580','#274bac','#2968b8','#2080bc','#38bdb4','#693c91'];
    const fire=['#eba052','#ffb956','#fa7450','#ffcf76','#db5161','#ffdf84'];
    const herb=['#066774','#20888d','#2fb898','#7bd6b0','#97d782','#267895'];
    function paintPath(fill,width=7,gild=true){
@@ -214,55 +213,43 @@ function buildElixirHall(api){
    const R=w/2;
    c.save();c.beginPath();c.moveTo(0,h);c.lineTo(0,R);c.arc(R,R,R,PI,TAU);c.lineTo(w,h);c.clip();
    const bg=c.createLinearGradient(0,0,0,h);
-   for(const [v,k] of [[0,'#13336b'],[.21,'#338ad3'],[.43,'#8ff0ef'],[.62,'#ffe198'],[.84,'#fc9a60'],[1,'#962958']])bg.addColorStop(v,k);
+   for(const [v,k] of [[0,'#182d55'],[.24,'#2c7393'],[.56,'#42928d'],[.82,'#4e6288'],[1,'#402f55']])bg.addColorStop(v,k);
    c.fillStyle=bg;c.fillRect(0,0,w,h);
-   // Mottled sky panes between the lead cames.
-   for(let j=-5;j<12;j++)for(let i=0;i<=16;i++){
-    const k=w/16,x=i*k,y=h*.631+j*k;
-    c.beginPath();c.moveTo(x-k/2,y);c.lineTo(x,y-k*.5);c.lineTo(x+k/2,y);c.lineTo(x,y+k*.5);c.closePath();
-    paintPath(sample(['#532a9444','#fbdb5466','#ffffff63','#f9586234']),side?2.2:4.3);
-    if((j+i)%3===0)diamond(x,y,k*.176)
+   // A dusk-blue fan with a single crescent. Brighter colours belong to
+   // the actual recipe. The side bays use the same glass for one small sun.
+   for(let j=0;j<11;j++){
+    const u=w*(j+.5)/11;
+    c.fillStyle=j%2?'#15264432':'#d5fffa11';c.fillRect(u-w/22,0,w/11,h);
+    c.fillStyle='#1b1a38';c.fillRect(u-w/22,0,side?3:6,h)
    }
    c.save();c.translate(R,R);
-   const radius=R*(side?.637:.784);
-   for(let i=0;i<36;i++){
-    const step=TAU/36;
-    c.rotate(step);
-    const len=R*(i%2?.832:.903);
-    c.beginPath();c.moveTo(0,0);c.lineTo(-len*.087,-len);c.lineTo(0,-R*.946);c.lineTo(len*.087,-len);
-    c.closePath();paintPath(sample(i%3===0?cool:fire),side?4:9)
-   }
-   disk(0,0,radius,sky,side?8:19);
-   disk(0,0,radius*.962,'#ffd871',side?5:11);
-   disk(0,0,radius*.925,'#223975',side?5:11);
-   for(let j=0;j<16;j++){
-    const r=radius;
-    c.rotate(PI/8);
-    c.beginPath();c.moveTo(0,-r*.244);c.bezierCurveTo(-r*.058,-r*.553,-r*.307,-r*.541,0,-r*.924);
-    c.bezierCurveTo(r*.307,-r*.541,r*.058,-r*.553,0,-r*.244);
-    paintPath(j%2?sample(cool):sample(herb),side?5:11);
-    leaf(0,-r*.473,0,-r*.889,r*.089,j%2?'#87daf7':light);
-    diamond(0,-r*.98,.044*r,j%2?wire:light)
-   }
-   const glow=c.createRadialGradient(0,0,0,0,0,radius*.661);
-   glow.addColorStop(0,'#fffde4');glow.addColorStop(.561,'#fffac2');glow.addColorStop(1,'#ffa534');
-   disk(0,0,.639*radius,glow,side?9:17);
+   const radius=R*.917;
    for(let i=0;i<24;i++){
     c.rotate(TAU/24);
-    const r=radius;
-    c.beginPath();c.moveTo(0,-r*.202);c.lineTo(-.073*r,-.524*r);c.lineTo(0,-.719*r);
-    c.lineTo(.073*r,-.524*r);c.closePath();paintPath(i%2?light:'#f78a44',side?3:7)
+    c.beginPath();c.moveTo(0,0);c.lineTo(-R*.133,-radius);c.lineTo(R*.133,-radius);
+    c.closePath();paintPath(i%3===0?'#37678b':i%3===1?'#518e9a':'#254867',side?4:9,false)
    }
-   disk(0,0,radius*.477,glow,side?6:11);
-   for(let i=0;i<12;i++){c.rotate(PI/6);diamond(0,-radius*.404,radius*(i%3?.027:.071),light)}
+   disk(0,0,radius*.825,'#242540',side?7:17);
+   disk(0,0,radius*.79,'#f1ae5d',side?5:9);
+   const haze=c.createRadialGradient(0,-radius*.25,0,0,-radius*.16,radius*.834);
+   haze.addColorStop(0,side?'#fff0ba':'#4f8aaf');haze.addColorStop(.41,side?'#efa975':'#24537c');haze.addColorStop(1,'#20204d');
+   disk(0,0,radius*.758,haze,side?5:8);
+   for(let k=0;k<48;k++){
+    const a=k*2.374,r=(.12+.56*abs(sin(7.358*k)))*radius;
+    const x=sin(a)*r,y=cos(a)*r;
+    if(!side&&abs(x)<206)continue;
+    if(k%4)disk(x,y,radius*.007,'#ffde9c',1);
+    else diamond(x,y,radius*.047,'#fff5c9')
+   }
    if(side){
-    diamond(0,0,radius*.382,sky,8,.408);
-    diamond(0,0,radius*.253,light,4)
+    diamond(0,0,radius*.417,'#73364d',6,.451);
+    diamond(0,0,radius*.264,light,4)
    }else{
-    // A single open crescent above the stoppered elixir.
-    c.beginPath();c.arc(0,-177,146,-.42,PI+.42);
-    c.bezierCurveTo(-67,-87,69,-87,133,-237);paintPath('#f6a341',9);
-    diamond(0,-211,102,'#ffef9e',8,.311);diamond(0,-211,43,'#c74461')
+    // A narrow gap between the moon and the cork keeps both silhouettes.
+    c.beginPath();c.arc(0,-257,156,-.48,PI+.48);
+    c.bezierCurveTo(-68,-203,68,-203,138,-329);paintPath('#ffdd8c',9);
+    diamond(0,-301,81,'#fff4b0',4,.261);
+    for(const s of S)diamond(s*168,-129,29,'#ffd48c')
    }
    c.restore();
    const s=side?.526:1;
@@ -291,7 +278,7 @@ function buildElixirHall(api){
     c.bezierCurveTo(-226,271,-107,312,0,327);
     c.bezierCurveTo(107,312,226,271,254,135);
     c.bezierCurveTo(303,-91,71,-143,67,-214);
-    c.lineTo(63,-308);c.closePath();paintPath('#a4edf4',18);
+    c.lineTo(63,-308);c.closePath();paintPath('#7dbdc5',18);
     const tincture=c.createLinearGradient(0,-84,0,293);
     tincture.addColorStop(0,'#45eabc');tincture.addColorStop(.54,'#1795b2');tincture.addColorStop(1,'#462879');
     c.beginPath();c.moveTo(-221,-16);c.bezierCurveTo(-8,66,94,-124,211,-38);
@@ -475,7 +462,12 @@ function buildElixirHall(api){
   c.restore();c.fillStyle='#682c23';
   for(let i=0;i<6;i++)c.fillRect(117,33+i*14,i%2?38:52,i===0?9:4)
  })});
- const spirits=[0xe0404c,0xef6433,0xf09a20,0xa6cb2a,0x26be81,0x28b6af,0x1ca6d0,0x6645be,0xae42b6,0xdb3981];
+ // Group the infusions by family so the aisle reads in broad bands.
+ const spirits=[
+  [0x2da695,0x5bc6b5,0x34848a,0x4971ac],[0xa84376,0xbb4c4f,0xda684b,0xaa483a],
+  [0x535aaf,0x825b9a,0x4899c1,0x449eaa],[0xbc6c32,0xd68e36,0xb44946,0xd6804c],
+  [0xbe4a76,0x9f4b81,0xb169a0,0xd4535d],[0x48885a,0x70a454,0x47997a,0x27887e]
+ ];
  const spines=[0x641c32,0x6f2738,0x17334d,0x244636,0x973437,0x7a4929,0x77537c,0x394753];
  const flasks=[
   [[0,.64],[.08,.91],[.24,1],[.429,.944],[.533,.742],[.668,.335],[.847,.315],[.866,.416],[.94,.419],[.946,.251]],
@@ -492,8 +484,8 @@ function buildElixirHall(api){
    const strength=[.412,1.211,1.417,.986,.696,.556,.413,.579,.777,.449][row];
    const c=tint(col).clone().multiplyScalar(strength);
    if(row>=5)c.lerp(tint(0x91bdd1),.317);
-   if(meridian===0||meridian===8)c.multiplyScalar(1.468);
-   if(meridian===7)c.lerp(tint(0xffeace),.246);
+   if(meridian===0||meridian===8)c.multiplyScalar(1.251);
+   if(meridian===7)c.lerp(tint(0xffeace),.163);
    a[start+i*3]=c.r;a[start+i*3+1]=c.g;a[start+i*3+2]=c.b
   }
   const neck=variant===2?.412:.292;
@@ -540,11 +532,11 @@ function buildElixirHall(api){
    while(start<width/2-.516){
     const space=width/2-.139-start;
     const large=space>.811&&rnd()<.212;
-    const w=large?rnd(.669,.791):Math.min(space,rnd(.367,.643));
+    const w=large?rnd(.669,.791):Math.min(space,rnd(.454,.693));
     const x=start+w*.5,z=rnd(.681,.833);
     if(large)books(x,y+.067,z,w);
-    else bottle(x,y+.063,z,w*.433,rnd(.451,.834),sample(spirits),Math.floor(rnd(0,3)));
-    start+=w+.039
+    else bottle(x,y+.063,z,w*.426,rnd(.492,.837),sample(spirits[(id+Math.floor(j/3))%6]),Math.floor(rnd(0,3)));
+    start+=w+.083
    }
   }
   for(const s of S){
@@ -567,13 +559,65 @@ function buildElixirHall(api){
    else for(const s of S)box(x+s*.042,h+.12,1.546,.03,.178,.022,honey,base,0,0,-s*.441)
   })
  }
+ // Herbs dry beneath the warm copper pipes. Pair small bundles with the
+ // colour of the tincture in the cabinet below.
+ function dryingRack(col){
+  for(const s of S)beam(1.576*s,7.53,1.874,1.576*s,6.23,1.874,.024,brass,brassMat,5);
+  beam(-1.699,6.23,1.874,1.699,6.23,1.874,.046,brass,brassMat,7);
+  for(let k=-1;k<=1;k++){
+   const y=5.857-.12*cos(k*4);
+   beam(k*1.013,6.243,1.872,k*1.013,y,1.872,.017,milk,base,4);
+   at(k*1.013,y,1.872,k*.21,()=>{
+    for(let j=-2;j<=2;j++){
+     const dx=j*.104,dy=-.873-.173*cos(j*2.45),dz=.141*cos(j*4.832);
+     beam(-dx*.315,.222,0,dx,dy,dz,.018,0x608153,base,4);
+     for(const s of S)b.emit(ico,matrix(.577*dx+.076*s,-.424,.5*dz,.074,.212,.063,0,0,.487*s),s===1?0x528065:0x909143,flat);
+     for(let m=0;m<3;m++)orb(dx,dy+.079*m,dz,.088,.126,.082,m===1?col[1]:col[0],flat)
+    }
+    cyl(0,0,0,.102,.112,.12,0xe59757,base,8);
+    box(.077,-.213,.12,.18,.251,.021,milk,base,0,0,.318);
+    box(.082,-.219,.14,.061,.061,.018,wine,base,0,0,.318)
+   },k===0?1.124:.905,.058,k*.071)
+  }
+ }
+ function librarySteps(){
+  // A velvet-covered field guide stands open, marking the last rung used.
+  for(const s of S){
+   beam(s*.491,.08,2.816,s*.491,6.52,1.54,.084,amber,base,7);
+   for(const y of [.213,.539,4.561,6.211]){
+    const z=2.816-(y-.08)*.198;
+    beam(s*.491,y,z,s*.491,y+.078,z-.015,.101,brass,brassMat,7)
+   }
+   cyl(.492*s,.136,2.814,.148,.148,.116,walnut,base,10,0,0,PI/2);
+   orb(.491*s,6.552,1.548,.102,.167,.102,brass,brassMat,1)
+  }
+  for(let j=0;j<12;j++){
+   const y=.498+j*.502,z=2.816-(y-.08)*.198;
+   box(0,y,z,1.029,.083,.26,wood);
+   box(0,y,z+.131,1.016,.021,.016,brass,brassMat)
+  }
+  at(0,1.547,2.59,.072,()=>{
+   for(const s of S)at(0,0,0,0,()=>{
+    box(s*.199,0,0,.392,.021,.48,wine);
+    box(s*.197,.048,0,.37,.068,.457,milk);
+    for(let j=0;j<5;j++)box(s*.189,.086,.046*j-.057,.267,.005,.01,walnut)
+   },1,0,s*.107);
+   box(-.067,.088,.118,.048,.011,.291,ruby);
+   box(-.067,-.056,.257,.048,.295,.018,ruby)
+  },1,.121)
+ }
  group('藥劑陳列櫃與燙金手抄本',()=>{
   for(const s of S){
    for(let j=0;j<6;j++){
-    at(11.882*s,0,-13+j*5.2,-s*PI/2,()=>cabinet(4.39,5,j))
+    at(11.882*s,0,-13+j*5.2,-s*PI/2,()=>{
+     cabinet(4.39,5,j);
+     if(j===1||j===3||j===5)dryingRack(j===3?[0xe5a647,0xffc577]:j===5?[0x944c88,0xd589c7]:[0xaf455a,0xe97a72]);
+     if(j===4&&s===1)at(-.512,0,0,0,librarySteps)
+    })
    }
    at(8.941*s,0,-16.843,0,()=>cabinet(2.947,6,3))
   }
+  wall(9.673,7.288,1.656,1.137,6.653)
  });
  // The gears visibly mesh in pairs. Each opposite shaft turns at the
  // inverse ratio of the number of teeth on the two bronze wheels.
@@ -721,7 +765,7 @@ function buildElixirHall(api){
   c.globalCompositeOperation='destination-in';c.fillStyle=f;c.fillRect(0,0,w,h)
  });
  const overlay=(map,opacity)=>flatMap(map,{opacity,side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
- const beams=overlay(shaftMap,.224),sunny=overlay(halo,.621);
+ const beams=overlay(shaftMap,.17),sunny=overlay(halo,.433);
  function projection(src){
   const m=paint(512,512,(c,w,h)=>{
    c.filter='blur(3px)';c.drawImage(src.image,12,10,w-24,h-24);
@@ -730,7 +774,7 @@ function buildElixirHall(api){
    g.addColorStop(0,'#ffffff79');g.addColorStop(.74,'#ffffff');g.addColorStop(.991,'#ffffff00');
    c.fillStyle=g;c.fillRect(0,0,w,h)
   });
-  return overlay(m,.445)
+  return overlay(m,.372)
  }
  const projectionNorth=projection(roseGlass),projectionAisle=projection(aisleGlass);
  function quad(tl,tr,bl,br,c,m){
@@ -739,29 +783,29 @@ function buildElixirHall(api){
   g.computeVertexNormals();b.emit(g,matrix(0,0,0,1,1,1,0,0,0),c,m);g.dispose()
  }
  group('窗格投影與晨曦',()=>{
-  plane(.151,9.839,-16.287,16.216,16.216,0xad6539,soft);
-  plane(-.104,9.611,-16.073,8,8,0x914e29,soft);
+  plane(.151,9.839,-16.287,16.216,16.216,0x4195a6,soft);
+  plane(-.104,12.416,-16.073,5,5,0xfda765,soft);
   for(let i=0;i<6;i++){
    const z=-13+5.2*i;
    for(const s of S){
-    plane(11.279*s,8.872,z,6.863,7.936,0xffc351,sunny,-s*PI/2);
-    plane(10.513*s,3.739,z,2.843,6.498,0xff8031,soft,-s*PI/2)
+    plane(11.279*s,8.872,z,6.863,7.936,0xffad61,sunny,-s*PI/2);
+    plane(10.513*s,3.739,z,2.843,6.498,0x996033,soft,-s*PI/2)
    }
    if(i===5)continue;
    const x=-10.982,dx=3.679,off=3.771;
    quad([x,10.266,z-1.363],[x,10.266,z+1.363],
-    [dx,.29,z+off-2.493],[dx,.29,z+off+2.493],0xffc45f,beams);
-   quad([x,7.591,z],[x,11.49,z],[dx-1.671,-.81,z+off],[dx+3.249,1.143,z+off],0xffcd86,beams);
+    [dx,.29,z+off-2.493],[dx,.29,z+off+2.493],0xe9ae87,beams);
+   quad([x,7.591,z],[x,11.49,z],[dx-1.671,-.81,z+off],[dx+3.249,1.143,z+off],0xfda06a,beams);
    const u=z+3.111;
    quad([3.65,.011,u-.622],[3.65,.011,u+3.456],
     [-7.91,.011,u-3.461],[-7.91,.011,u+.608],0xffe8db,projectionAisle);
-   plane(-2.16,.014,u,12.741,4.693,0xffb551,soft,-.239,-PI/2)
+   plane(-2.16,.014,u,12.741,4.693,0xe77365,soft,-.239,-PI/2)
   }
   quad([-.847,.012,3.267],[10.121,.012,3.267],[-5.914,.012,-12.66],[5.111,.012,-12.66],0xffe0ac,projectionNorth);
   for(let i=0;i<4;i++){
    const x=i*3.324-5.21;
    quad([x-1.231,13.684,-16.106],[x+1.695,13.001,-16.106],
-    [x+2.731,-.544,2.371],[x+8.084,.241,2.371],0xe69842,beams)
+    [x+2.731,-.544,2.371],[x+8.084,.241,2.371],0x4db5c4,beams)
   }
   for(const s of S){
    for(const z of [-10.4,0,10.4]){
@@ -785,7 +829,7 @@ function buildElixirHall(api){
    color.setXYZ(i,strength,strength*.827,strength*(i%3?.381:1))
   }
   pos.needsUpdate=true;color.needsUpdate=true;
-  beams.opacity=.213+.016*sin(t*.821)
+  beams.opacity=.165+.016*sin(t*.821)
  }
  move(0);api.tick(move);
 }

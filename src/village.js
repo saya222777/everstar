@@ -6,9 +6,9 @@ registerZone({
  fog:[0xd6a4a8,.0123],light:[0xf4f5ff,1.78,0xd3b5f3,0xffd697,2.35],
  build(api){
   let ovenAction;
-  const oak=0x492735,cedar=0x894330,brick=0xb04c30,milk=0xffdfa9,brass=0xe8a641,roseRed=0xa4304a,turq=0x28726e,
-    tiles=[0x305773,0x247079,0xa44246,0x4e4569,0xbd4f39,0x614275],
-    wallsPalette=[0xf1c28d,0xa9cdb6,0xeab9a0,0xe2c695,0xc38785,0xacc7c9],
+  const oak=0x4c303a,cedar=0x824636,brick=0xad5341,milk=0xffe6c0,brass=0xd79751,roseRed=0xa7434b,turq=0x31696a,
+    tiles=[0x334863,0x235462,0x9c4452,0x3c4763,0xa85544,0x474261],
+    wallsPalette=[0xfad9a1,0xbbcaae,0xebbc9a,0xe0c79f,0xeea784,0xa2bcbf],
     ink=0x27223c,light=0xffca72;
   const sides=[-1,1];
   const animated=[];
@@ -36,11 +36,77 @@ registerZone({
     for(let k=0;k<uv.count;k++)uv.setXY(k,(tx+.006+.988*uv.getX(k))/4,1-(ty+.985-.97*uv.getY(k))/6);
     b.emit(panel,matrix(0,0,0,size,size*.3125,1,0,0,0),0xffffff,signMaterial);panel.dispose()
   }
-  function windowPanes(x,y,z,w,h,wide=false){
+  // A row of lit shop windows. All five illustrations share a single atlas,
+  // including the smaller plain panes in the rooms above the shop.
+  const panes=new T.MeshBasicMaterial({vertexColors:true,map:paint(1024,512,c=>{
+    for(let k=0;k<8;k++){
+      c.save();c.translate(k%4*256,Math.floor(k/4)*256);
+      const dark='#442842',mid='#97504a',warm='#ffcb73';
+      const g=c.createLinearGradient(0,0,0,256);
+      const sky=k<5?['#a94142','#ffc461','#ffe9a2','#e58446']:k===5?['#472e45','#da6a38','#ffbd65','#894049']:k===6?['#302947','#544165','#845972','#523b56']:['#8e493b','#e58844','#ffd889','#df7643'];
+      sky.forEach((col,i)=>g.addColorStop([0,.36,.74,1][i],col));
+      function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+      function oval(x,y,rx,ry,col,a=0){
+       c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,a,0,TAU);c.fill()
+      }
+      rect(0,0,256,256,g);
+      if(k<5){
+       // Scalloped valance, shelf, and one backlit brass pendant.
+       for(let i=0;i<8;i++)oval(i*32+16,7,18,31,mid);
+       rect(0,198,256,58,dark);rect(0,198,256,5,mid);
+       rect(126,24,3,40,mid);oval(128,71,4,11,'#fff5b5');
+       oval(128,64,13,7,dark);rect(115,65,26,5,mid)
+      }
+      if(k===0){
+       for(let i=0;i<3;i++){
+        const x=[32,131,229][i],y=i===1?99:139,w=i===1?83:45;
+        rect(x-3,171,6,29,mid);rect(x-w*.59,171,w*1.18,6,dark);
+        rect(x-w/2,y,w,32,dark);rect(x-w/2,y+13,w,6,'#bb5c40');
+        oval(x,y,w*.51,9,'#fdf0b6');
+        if(i===1){rect(x-25,y+25,50,47,mid);rect(x-40,y+30,80,25,dark);rect(x-40,y+30,80,5,warm)}
+        for(let j=-1;j<=1;j++)oval(x+w*j*.29,y-6,5,9,'#ba343a')
+       }
+      }else if(k===1){
+       for(let i=0;i<16;i++){
+        const y=93+Math.abs(Math.sin(i*2.19))*63;
+        rect(17+i*11,y,10,200-y,i%2?mid:dark);rect(18+i*11,y+8,8,4,'#ffc985')
+       }
+       for(let i=0;i<5;i++)rect(182+(i%2)*7,186-14*i,61,13,i%2?mid:dark)
+      }else if(k===2){
+       for(const x of [30,84,179,229]){
+        const y=x<60||x>199?79:46;
+        rect(x-16,154,32,43,mid);rect(x-19,153,38,8,dark);
+        for(let i=-2;i<=2;i++)oval(x+i*5,148-y*.345,6,y*.49,dark,i*.29);
+        oval(x,148-y*.845,9,11,'#cf4748')
+       }
+      }else if(k===3){
+       for(let i=0;i<6;i++){
+        const x=26+i*40,r=i%2?17:13,y=i%2?151:170;
+        rect(x-5,y-r*2,10,r*1.7,dark);oval(x,y,r,r*1.92,i%2?mid:'#54304d');
+        rect(x-6,y-r*2,12,5,mid);oval(x-5,y,2,r*.66,warm)
+       }
+      }else if(k===4){
+       for(const u of [30,126,221]){
+        const a=u===126?47:26;rect(u-1,0,3,124,dark);
+        oval(u,123,a*.73,a,dark);oval(u,123,a*.57,a*.77,warm);
+        rect(u-2,100,3,26,dark);rect(u,123,a*.49,4,dark)
+       }
+      }else{
+       for(let i=0;i<2;i++)oval(256*i,27,64,139,'#46233787');
+       if(k!==6){rect(126,0,3,76,mid);oval(128,83,8,15,'#fff0ab');oval(128,70,29,11,mid)}
+      }
+      c.restore()
+    }
+  })});
+  function windowPanes(x,y,z,w,h,wide=false,shop=''){
     at(x,y,z,0,()=>{
       const n=wide?5:3;
       box(0,0,0,w+.23,h+.24,.172,oak);
-      box(0,0,.088,w,h,.018,pick([0xffc56a,0xffcf7c,0xffde94,0xff9b46,0xffb95f]),unlit);
+      const room=pick([7,5,7,6,7]);
+      const k=!shop?room:/糖|派|茶/.test(shop)?0:/書|郵/.test(shop)?1:/花|旅/.test(shop)?2:/藥|釀/.test(shop)?3:4;
+      const glass=unitPlane.clone(),uv=glass.attributes.uv;
+      for(let j=0;j<4;j++)uv.setXY(j,(k%4+.01+.98*uv.getX(j))/4,1-(Math.floor(k/4)+.99-.98*uv.getY(j))/2);
+      b.emit(glass,matrix(0,0,.099,w,h,1,0,0,0),0xffffff,panes);glass.dispose();
       for(let j=1;j<n;j++)box(w*(j/n-.5),0,.125,.043,h,.052,oak);
       for(const a of [-1,1])box(0,h*a/6,.124,w,.048,.061,oak);
       box(0,-h*.5-.116,.017,w+.41,.127,.46,cedar);
@@ -151,7 +217,7 @@ registerZone({
         windowPanes(doorX,1.822,.142,.725,.736,true);
         orb(doorX+.454,1.08,.22,.091,.091,.092,lightGold);
         if(shop){
-          windowPanes(width*.335,1.446,.085,width*1.023,1.65,true);
+          windowPanes(width*.335,1.446,.085,width*1.023,1.65,true,shop);
           at(.12,3.58,.42,0,()=>plaque(shop,2.54));
           if(awning)canopy(width*.33,2.617,.792,width*1.294,storefront,9);
           glow(width*.339,1.57,.473,3.67,0xff822f,.345);
@@ -199,10 +265,18 @@ registerZone({
           c=mix(c,vec3(.09,.11,.23),shore*.63);
           float x=wp.x-.4*v.x*n/max(abs(v.y),.19)+a*.34;
           float stripe=pow(.5+.5*sin(2.1*x+n),12.);
-          float sparkle=smoothstep(.685,.84,n)*.55;
+          float sparkle=smoothstep(.722,.858,n)*.32;
+          // Reflected shopfronts break into vertical washes at the quays.
+          float pane=wp.x-v.x*min(8.,abs(6.-abs(wp.z))/max(.15,abs(v.z)))+(k-.5)*1.84;
+          float light=smoothstep(.4,.915,.5+.5*cos(2.49*pane));
+          float band=smoothstep(.14,.56,.34+.28*sin(.761*pane)+k*.31);
+          float bank=smoothstep(.05,5.97,li)*step(li,6.3)*(1.-smoothstep(28.,34.,abs(wp.x)));
+          vec3 jade=mix(vec3(.071,.244,.308),vec3(.069,.46,.46),k*.88+fresnel*.12);
+          c=mix(c,jade,.53);
+          c=mix(c,vec3(.20,.13,.25),bank*(.59+.21*band));
           c=mix(c,c*vec3(.31,.41,.64)+vec3(.032,.019,.073),moonday);
-          c+=vec3(1.,.55,.16)*stripe*.87*smoothstep(1.1,5.95,li)*step(li,6.3);
-          c+=vec3(.70,.86,.91)*(sparkle+smoothstep(5.96,6.14,li)*step(li,6.34)*shore);
+          c+=vec3(1.,.55,.19)*bank*(.18*stripe+.47*light*band);
+          c+=vec3(.70,.86,.91)*(sparkle+.39*smoothstep(5.96,6.14,li)*step(li,6.34)*shore);
           c=mix(c,mix(vec3(.91,.71,.67),vec3(.22,.15,.38),moonday),smoothstep(23.,123.,d));
           gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
           #include <colorspace_fragment>
@@ -546,8 +620,8 @@ registerZone({
       }else{
         const w=width*.398,l=1.66*w;
         at(px,py,pz,-Math.atan2(dz,dx),()=>{
-          face([[-w,0],[w,0],[w*.56,-l*.79],[0,-l],[-w*.56,-l*.79]],0,pick([roseRed,0xdb5536,turq,0x29436a,0xde8a30]),dark);
-          box(0,-l*.46,0,w*.453,w*.453,.025,lightGold,unlit,0,0,PI/4)
+          face([[-w,0],[w,0],[w*.56,-l*.79],[0,-l],[-w*.56,-l*.79]],0,pick([roseRed,0xbc6244,turq,0x304660,0xeaa453]),dark);
+          if(i%4===3)box(0,-l*.46,0,w*.372,w*.372,.025,lightGold,unlit,0,0,PI/4)
         });
       }
     }
@@ -646,6 +720,89 @@ registerZone({
     animated.push(t=>{
       hull.position.set(x+.41*Math.sin(t*.32+z),-1.23+.085*Math.sin(t*1.775+x),z);
       hull.rotation.set(Math.cos(t*1.42+z)*.069,a+.11*Math.sin(t*.538+x),.05*Math.cos(t*1.314-x),'YXZ')
+    })
+  }
+  // The flower seller ties up alongside the festival bridge. Build the
+  // flared hull from one continuous section and let it roll on its mooring.
+  function flowerBarge(){
+    const green=0x165155,teal=0x43827a,peach=0xf49b69;
+    const x=-8.46,z=2.31,angle=.68;
+    const boat=batch('清早從花鋪運來的小船',()=>{
+      const pt=(j,s,t)=>{
+        const u=j/16,q=Math.sin(PI*u);
+        return [(u-.5)*(5.35+t*.43),-.24+t*(.724+.464*(1-q)**3),s*(.58+.51*t)*q**.64]
+      };
+      for(const s of sides){
+        const shell=new T.PlaneGeometry(1,1,16,2);
+        const p=shell.attributes.position;
+        for(let j=0;j<=16;j++){
+          for(let k=0;k<=2;k++)p.setXYZ(k*17+j,...pt(j,s,k*.5));
+          if(j>0){
+            for(const [t,r,c] of [[1,.064,brass],[.827,.033,peach]])beam(...pt(j-1,s,t),...pt(j,s,t),r,c,base,5)
+          }
+        }
+        shell.computeVertexNormals();
+        b.emit(shell,matrix(0,0,0,1,1,1,0,0,0),green,dark);shell.dispose();
+        for(const t of sides)beam(t*.88,.36,s*.727,t*.88,1.93,s*.727,.046,oak,base,6)
+      }
+      const deck=new T.PlaneGeometry(1,1,16,1);
+      for(let i=0;i<=16;i++){
+        const [x,,z]=pt(i,1,.79);
+        deck.attributes.position.setXYZ(i,x,.376,-z);
+        deck.attributes.position.setXYZ(i+17,x,.376,z)
+      }
+      deck.computeVertexNormals();b.emit(deck,matrix(0,0,0,1,1,1,0,0,0),cedar,dark);deck.dispose();
+      // Bent canvas canopy with a stitched linen edge, no texture.
+      for(let i=0;i<7;i++){
+        const x=(i-3)*.339,c=i%2?teal:milk;
+        for(const s of sides){
+          box(x,2.147,.294*s,.342,.061,.639,c,base,0,.262*s);
+          box(x,1.925,.861*s,.342,.064,.608,c,base,0,.54*s);
+          box(x,1.684,1.127*s,.337,.176,.056,c);
+          cyl(x,1.602,1.127*s,.168,.168,.054,c,base,10,PI/2)
+        }
+      }
+      for(const s of sides){
+        box(.893*s,1.89,0,.113,.105,1.543,oak);
+        const u=s*2.446;
+        beam(u,.387,0,u,1.794,0,.055,oak);
+        beam(u,1.763,0,u-s*.525,1.763,0,.05,brass);
+        const hook=u-s*.396;
+        beam(hook,1.759,0,hook,1.546,0,.019,oak);
+        for(const v of [-1,1])cyl(hook,1.367+v*.209,0,.137,.145,.064,brass,base,7);
+        cyl(hook,1.363,0,.158,.139,.362,0xffc35d,unlit,7);
+        glow(x+hook*Math.cos(angle),.121,z-hook*Math.sin(angle),1.646,0xffae50,.79);
+        ring(s*1.178,.612,.917,.243,.052,0xf27846,base,.13,0,0,18);
+        for(const d of sides)box(s*1.178+.235*d,.619,.917,.101,.119,.126,milk)
+      }
+      for(const [x,z,k] of [[-1.653,0,1],[-.934,.34,2],[-.31,.52,0],[.32,.49,1],[.943,.322,2],[1.65,0,0],[-.446,-.39,0],[.464,-.364,2]]){
+        cyl(x,.604,z,.288,.198,.451,cedar,base,9);
+        cyl(x,.807,z,.296,.306,.057,brass,base,9);
+        for(let j=0;j<8;j++){
+          const a=j*2.4+k,d=.314*Math.sqrt(j/7),y=1.303-.032*j+.038*Math.cos(j*4);
+          const u=x+d*Math.cos(a),v=z+d*Math.sin(a);
+          beam(x,.788,z,u,y,v,.023,0x447450,base,4);
+          orb(u,y-.121,v,.144,.11,.12,j%2?0x749549:0x305e44);
+          orb(u,y,v,.148,.164,.152,[0xf46065,0xffbd35,0xffeab1][k],flat,0,a);
+          orb(u,y+.115,v,.086,.048,.085,k===1?0x98422e:0xffb54a)
+        }
+      }
+      box(0,.763,-.165,1.6,.654,.577,green);
+      at(0,.741,1.063,0,()=>plaque('星螢花鋪',1.369))
+    },scene,false);
+    boat.rotation.y=angle;
+    const fallen=new T.InstancedMesh(ico,new T.MeshLambertMaterial({flatShading:true}),56);
+    fallen.name='花船邊的落瓣';fallen.frustumCulled=false;scene.add(fallen);
+    for(let j=0;j<56;j++)fallen.setColorAt(j,tint([0xf19091,0xffdc96,0xe85c5c,0xfca459][j%4]));
+    animated.push(t=>{
+      boat.position.set(x+.083*Math.sin(t*.53),-1.277+.048*Math.cos(t*1.136),z);
+      boat.rotation.x=.047*Math.sin(t*.939);boat.rotation.z=.029*Math.cos(t*.877);
+      for(let j=0;j<56;j++){
+        const a=2.397*j+t*.027,x=-8.102+Math.cos(a)*(3.71+.82*Math.cos(j*8)),z=2.11+Math.sin(a)*(1.22+1.017*Math.sin(j));
+        const r=.052+.027*Math.sin(j*6.48);
+        fallen.setMatrixAt(j,matrix(x,-1.282+.014*Math.sin(a+t),z,r,.008,r*1.7,0,a+t*.24,.203))
+      }
+      fallen.instanceMatrix.needsUpdate=true
     })
   }
   function portals(){
@@ -1258,6 +1415,7 @@ registerZone({
   batch('花燈與山岸',()=>{garlands();distant();portals()});
   rowboat(25,-1.97,1.04,turq,.11);rowboat(-11,-2.73,.85,brick,-.37);rowboat(38,2,1.21,roseRed,.55);
   marketMagic();potionCart();lanterns();api.action(ovenAction);villageWatch();tidalClock();
+  flowerBarge();
   api.tick((t,dt,p)=>{for(const fn of animated)fn(t,dt,p)});
  }
 });

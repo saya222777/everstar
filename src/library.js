@@ -31,6 +31,51 @@ function openBook(x,y,z,s,angle) {
   }
  },s)
 }
+function readingLamp(x,z){
+ at(x,1.861,z,0,()=>{
+  const metal=0xb97b41;
+  for(const [h,r,t,c] of [[.046,.275,.083,redwood],[.107,.263,.046,metal],[.158,.175,.068,iron],[.362,.043,.421,golden],[.499,.106,.07,metal]])
+   cyl(0,h,0,r,r*1.067,t,c,base,14);
+  for(const s of [-1,1]){
+   beam(0,.506,0,0,.514,.47*s,.034,metal,base,7);
+   beam(0,.514,.47*s,0,.721,.47*s,.028,golden,base,7);
+   cyl(0,.714,.469*s,.058,.063,.11,metal,base,10,PI/2);
+   orb(0,.536,.47*s,.056,.071,.068,metal)
+  }
+  for(let j=0;j<12;j++){
+   const a=PI*(j+.5)/12;
+   const c=[0x164842,0x236051,0x23745b,0x539b74,0x54967c,0x2b7864];
+   box(.259*Math.cos(a),.626+.218*Math.sin(a),0,.032,.074,.866,c[Math.min(j,11-j)],base,0,0,a)
+  }
+  cyl(0,.65,0,.17,.169,.763,0xffe398,unlit,10,PI/2);
+  for(const s of [-1,1])box(.259*s,.623,0,.046,.041,.903,golden);
+  beam(.173,.661,.32,.173,.317,.32,.009,golden,base,4);
+  orb(.173,.298,.32,.028,.046,.028,lightGold);
+  glow(0,.531,0,1.68,0xffc15b,.466);pool(0,.005,0,2.116,0xffae48)
+ })
+}
+function revisionNotes(x,z,s){
+ at(x,1.87,z,-s*PI/2+.095,()=>{
+  // Last night's hand-in. Two folded sheets, an ink bottle and a nib.
+  box(0,.011,0,.639,.019,.84,0xebbb7a,base,.16);
+  box(0,.033,0,.61,.016,.824,0xffe3aa);
+  for(let j=0;j<7;j++){
+   box(-.049,.047,j*.078-.282,.318+.101*Math.cos(j*4),.003,.014,0x644252)
+  }
+  cyl(.173,.046,.226,.072,.072,.013,0x953742,base,11);
+  box(.173,.062,.226,.054,.014,.054,0xedb458,base,.78);
+  at(.481,0,-.24,0,()=>{
+   cyl(0,.093,0,.086,.132,.178,0x1b3643,base,7);
+   cyl(0,.184,0,.087,.083,.042,golden);
+   cyl(0,.21,0,.062,.069,.025,0x201c38);
+   beam(0,.219,0,.194,.88,-.184,.011,lightGold,base,5);
+   at(.06,.426,-.054,.71,()=>{
+    face([[0,0],[-.087,.171],[-.069,.238],[-.027,.247],[-.078,.273],[0,.514],[.085,.239],[.056,.215],[.094,.209],[.043,.066]],0,0x336565,dark);
+    beam(0,0,.006,0,.488,.006,.008,0xffd982,base,4)
+   },1,0,-.367)
+  })
+ })
+}
 function table(x,z){
  shadow(x,.75,z,3.73,8.25);
  for(const s of [-1,1]){
@@ -52,7 +97,17 @@ function table(x,z){
  box(x,1.805,z,2.12,.11,5.57,wood);
  box(x,1.73,z,2.057,.034,5.46,golden);
  wall(x,z,2.1,5.52,1.87);
- lamp(x,1.94,z,.88,false);
+ readingLamp(x,z);
+ revisionNotes(x+.487, z+.951,1);
+ if(z>-25){
+  at(x-.504,2.31,z+1.63,.18,()=>{
+   for(const s of [-1,1]){
+    ring(.132*s,.057,0,.106,.014,0xd59856,base,PI/2,0,0,18);
+    beam(s*.24,.062,0,-s*.047,.062,-.201,.012,iron,base,5)
+   }
+   beam(-.038,.056,0,.038,.056,0,.012,golden)
+  })
+ }
  for(const dz of [-1.19,1.19])pool(x,1.851,z+dz,2.67,0xde6e21);
 }
 const runnerMap=paint(512,2048,(ctx,w,h)=>{
@@ -67,7 +122,7 @@ const runnerMap=paint(512,2048,(ctx,w,h)=>{
   ctx.fillStyle='#d89952';ctx.fillRect(x,0,3,2048)
  }
  for(let j=0;j<2048;j+=36)for(const x of [27,487])compassStar(ctx,x,j,13,4,'#fdc16a',.48);
- for(let j=256;j<2048;j+=512){crest(ctx,256,j,113);compassStar(ctx,256,j-256,52,8,'#efb65e')}
+ for(const j of [256,1792])crest(ctx,256,j,106);
 });
 const carpet=new T.MeshBasicMaterial({map:runnerMap,vertexColors:true});
 function library(){
@@ -141,7 +196,7 @@ function library(){
  obstacle(0,-36.22,1.47,2.27);openBook(0,2.08,-36.22,2,0);
  glow(0,2.66,-36.22,4.64,0xffc36e,.58);
 }
-batch('書庫與閱覽區',library);
+campusBatch('書庫與閱覽區',library);
 const flyingBooks=[];
 for(let i=0;i<14;i++){
  const obj=batch('浮書',()=>openBook(0,0,0,rand(.82,1.32),0),scene,false);

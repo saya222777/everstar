@@ -40,57 +40,40 @@ const sugarShop=(()=>{
  const mint=0x80d4c0,malachite=0x23736d,pine=0x133e46,cherry=0xe44455,ivory=0xfff1ce,gold=0xe9ac51,gleam=0xffda84;
  const hand=(v,a,r,c=gold)=>at(0,0,.021,0,()=>{box(0,r*.356,v,.062,r*.967,.05,c);box(0,r*.938,v,.131,.131,.062,c,base,0,0,PI/4)},1,0,a);
  function chamber(api){
-  const tileMap=paint(768,768,(c,w,h)=>{
-   c.fillStyle='#6b4146';c.fillRect(0,0,w,h);
-   const s=128;
-   for(let i=0;i<6;i++)for(let j=0;j<6;j++){
-    c.save();c.translate(i*s+64,j*s+64);
-    const a=(i+j)%2;
-    c.fillStyle=a?'#eed6b7':'#cb8680';
-    c.beginPath();c.roundRect(-63,-63,126,126,6);c.fill();
-    c.fillStyle=a?'#ffe9d8':'#df9992';c.fillRect(-60,-62,119,3);
-    c.strokeStyle=a?'#d09a84':'#b16e68';c.lineWidth=1.6;c.strokeRect(-55,-55,110,110);
-    c.rotate(PI/4);c.fillStyle=a?'#e6c2a0':'#e2a78f';c.fillRect(-16,-16,32,32);
-    c.rotate(-PI/4);compassStar(c,0,0,16,4,a?'#f8ebd0':'#c07d74',.32);
-    for(const x of [-60,60])for(const y of [-60,60]){
-     c.save();c.translate(x,y);c.rotate(PI/4);c.fillStyle='#70393e';c.fillRect(-9,-9,18,18);
-     c.fillStyle='#ffc773';c.fillRect(-6,-6,12,12);c.restore()
-    }
-    c.restore()
+  // Soft biscuit tiles and a green dado leave the confectionery as the
+  // most colourful object in the room. Keep brass only on the leading edges.
+  const tileMap=paint(512,512,(c,w,h)=>{
+   c.fillStyle='#955f55';c.fillRect(0,0,w,h);
+   for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    const x=128*i,y=128*j,wash=c.createLinearGradient(x,y,x+90,y+97);
+    wash.addColorStop(0,(i+j)%2?'#d9957d':'#ffe1ba');wash.addColorStop(1,(i+j)%2?'#c58276':'#eec5a4');
+    c.fillStyle=wash;c.fillRect(x+1,y+1,126,126);
+    c.fillStyle='#fff3dd80';c.fillRect(x+1,y+1,126,2)
    }
   });
-  const silkMap=paint(512,512,(c,w,h)=>{
-   c.fillStyle='#f5b197';c.fillRect(0,0,w,h);
-   for(let i=0;i<6;i++){
-    const x=w*(i+.5)/6;c.fillStyle='#ffd5ab';c.fillRect(x-23,0,46,h);
-    c.fillStyle='#ffefbe';for(const v of sides)c.fillRect(x+27*v,0,2,h);
-    for(let j=0;j<5;j++){
-     const y=(j+.5)*h/5;
-     for(let k=0;k<4;k++){
-      c.save();c.translate(x,y);c.rotate(k*PI/2);c.fillStyle='#f4bc97';c.beginPath();c.ellipse(0,15,4.6,10,0,0,TAU);c.fill();c.restore()
-     }
-     compassStar(c,x,y,11,4,'#d88879')
-    }
+  const silkMap=paint(256,256,(c,w,h)=>{
+   c.fillStyle='#f1bc99';c.fillRect(0,0,w,h);
+   for(let i=0;i<4;i++){
+    const x=w*(i+.5)/4;c.fillStyle='#ffdbb270';c.fillRect(x-18,0,36,h);
+    c.fillStyle='#ffe6ac89';c.fillRect(x+19,0,2,h)
    }
   });
   const tile=mat({map:tileMap}),silk=mat({map:silkMap});
   const rugMat=new T.MeshBasicMaterial({map:paint(1024,1024,(c,w,h)=>{
    c.clearRect(0,0,w,h);c.translate(512,512);
    const band=(r,s)=>{c.fillStyle=s;c.beginPath();c.arc(0,0,r,0,TAU);c.fill()};
-   for(let i=0;i<36;i++){
-    c.save();c.rotate(TAU*i/36);c.translate(0,463);
-    band(46,'#552536');band(42,'#d79d64');band(36,'#9b2b48');
-    compassStar(c,0,18,13,4,'#ffcf8a');c.restore()
+   for(let i=0;i<32;i++){
+    c.save();c.rotate(TAU*i/32);c.translate(0,448);
+    band(54,'#572439');band(51,'#c48651');band(47,'#8f344b');c.restore()
    }
-   band(470,'#73213f');band(467,'#f3b265');band(462,'#9b3149');
-   for(const r of [357,365,394,443,453])strokeCircle(c,0,0,r,'#ffd292',r===394?4:2);
-   for(let i=0;i<36;i++){
-    c.rotate(TAU/36);c.fillStyle='#5d233b';c.beginPath();c.moveTo(0,365);c.quadraticCurveTo(-44,389,0,442);c.quadraticCurveTo(44,389,0,365);c.fill();
-    compassStar(c,0,401,33,5,'#ffc884',.464);compassStar(c,0,401,18,5,'#d55856',.47);
-    for(const s of sides)strokeCircle(c,31*s,402,3,'#ffaa67',4);
-    c.beginPath();c.moveTo(-29,348);c.quadraticCurveTo(0,239,29,348);c.strokeStyle='#f4a266';c.lineWidth=4;c.stroke()
+   band(460,'#812946');band(454,'#f3b265');band(449,'#862e48');
+   for(const r of [362,374,437])strokeCircle(c,0,0,r,'#e9a871',r===374?5:3);
+   for(let i=0;i<24;i++){
+    c.rotate(PI/12);c.fillStyle='#aa4851';c.beginPath();c.ellipse(0,406,22,27,0,0,TAU);c.fill();
+    compassStar(c,0,406,21,4,'#ffc47a',.44);
+    c.fillStyle='#eaa070';c.beginPath();c.arc(52,405,4,0,TAU);c.fill()
    }
-   band(301,'#762942');for(let i=0;i<16;i++){compassStar(c,0,267,19,6,'#ffcb88');c.rotate(PI/8)}
+   band(348,'#70263e')
   }),alphaTest:.5,vertexColors:true});
   // The upper windows are painted glass. Clear lower sections look through
   // a real opening onto lanterns, rooftops and the river outside.
@@ -108,23 +91,22 @@ const sugarShop=(()=>{
    }
   });
   const dusk=new T.MeshBasicMaterial({map:vista,vertexColors:true});
-  const glass=paint(768,384,(c,w,h)=>{
-   c.fillStyle='#ef9166';c.fillRect(0,0,w,h);c.translate(w/2,h);
-   for(let i=0;i<12;i++){
-    c.beginPath();c.moveTo(0,0);c.lineTo(0,-405);c.lineTo(111,-405);c.closePath();
-    c.fillStyle=['#fab16a','#f57977','#ffcc7c','#79c4b7'][i%4];c.fill();
-    c.lineWidth=9;c.strokeStyle='#763539';c.stroke();c.rotate(-PI/12)
+  // The fanlight is frosted around a clear amber centre.
+  const glass=paint(512,256,(c,w,h)=>{
+   c.translate(w/2,h);
+   const tint=c.createRadialGradient(0,0,22,0,0,266);
+   for(const [v,col] of [[0,'#fff1b2'],[.4,'#ffd092'],[.74,'#db7b74'],[1,'#99516c']])tint.addColorStop(v,col);
+   c.fillStyle=tint;c.fillRect(-256,-256,512,256);
+   c.save();c.strokeStyle='#6c3642';c.lineWidth=5;
+   for(let j=0;j<8;j++){
+    c.rotate(PI/9);c.beginPath();c.moveTo(-86,0);c.lineTo(-259,0);c.stroke()
    }
-   c.rotate(PI);
-   for(let i=0;i<9;i++){
-    c.save();c.rotate(-1.399+i*.349);
-    c.beginPath();c.ellipse(0,-237,38,109,0,0,TAU);
-    c.fillStyle=i%2?'#4e8d94':'#fff0af';c.fill();c.lineWidth=7;c.strokeStyle='#873739';c.stroke();
-    compassStar(c,0,-228,31,4,i%2?'#fff4cf':'#e04d54',.364);
-    c.restore()
-   }
-   for(const [r,col] of [[156,'#7b363d'],[147,'#ffcd94'],[133,'#782836'],[126,'#bc315b'],[84,'#fff6bd']]){
+   c.restore();
+   for(const [r,col] of [[224,'#ae6254'],[217,'#fbc683'],[214,tint],[93,'#7e3941'],[84,'#e99b52'],[78,'#fff4ba']]){
     c.fillStyle=col;c.beginPath();c.arc(0,0,r,0,TAU);c.fill()
+   }
+   for(let i=-4;i<=4;i++){
+    c.save();c.rotate(i*PI/9);c.strokeStyle='#874455';c.lineWidth=4;c.beginPath();c.moveTo(0,-91);c.lineTo(0,-214);c.stroke();c.restore()
    }
   });
   const leaded=new T.MeshBasicMaterial({map:glass,vertexColors:true});
@@ -137,9 +119,7 @@ const sugarShop=(()=>{
     const x=(i+.5)*step-w/2;
     box(x,.773,.107,step-.126,.878,.053,pine);
     box(x,.773,.142,step-.224,.786,.031,malachite);
-    box(x,.773,.172,.274,.274,.026,gold,base,0,0,PI/4);
-    box(x,.773,.194,.209,.209,.026,pine,base,0,0,PI/4);
-    box(x,8.345,.142,.17,.17,.026,cream,base,0,0,PI/4)
+    box(x,8.345,.142,.156,.156,.026,caramel,base,0,0,PI/4)
    }
   }
   function capital(x){
@@ -238,12 +218,17 @@ const sugarShop=(()=>{
      box(x,8.664,0,.113,.069,22.09,gold);
      box(0,8.863,i*4.88,24.1,.246,.232,oak);
     }
+    for(let j=0;j<4;j++){
+     const z=(j-1.5)*5.5;
+     plane(s*8.67,.023,z,6.04,7.7,0xbd7b52,litMat,s*PI/2,-PI/2)
+    }
     for(const j of [1,2,3]){
      const x=5.846*s,z=5.239*j-10.492;
      box(11.053*s,.009,z,.152,.032,5.238,pine);
      box(11.181*s,.014,z,.069,.034,5.235,caramel)
     }
    }
+   pool(0,.045,0,7.68,0xff943b);
    for(const r of [2.183,2.303,2.696,3.361])ring(0,8.589,0,r,.073,gold,base,PI/2);
    cyl(0,8.753,0,3.41,3.382,.235,berry,base,48);
    for(let i=0;i<32;i++)at(0,0,0,i*PI/16,()=>{
@@ -329,7 +314,57 @@ const sugarShop=(()=>{
     })
    },scale);obstacle(x,z,scale*.617,scale*2.68)
   }
+  // A pair of tiny regulars sharing the last macarons by the window.
+  const guests=[];
+  function dormouse(parent,side){
+   const coat=side>0?0x21615e:0xa24554,fur=side>0?0xd3967a:0x94524a,dot=0x3b2234;
+   const ball=(x,y,z,w,h,d,col,a=0)=>b.emit(roundIco,matrix(x,y,z,w,h,d,0,0,a),col,base);
+   const feet=batch('靠窗的常客',()=>{
+    ball(0,.219,0,.217,.264,.196,coat);
+    ball(0,.187,.133,.166,.19,.102,cream);
+    for(const s of sides){
+     ball(.119*s,.037,.126,.109,.061,.137,peach);
+     ball(.174*s,.187,.159,.076,.081,.13,fur);
+     ball(.157*s,.229,.281,.068,.067,.083,cream);
+     ball(.082*s,.318,.19,.084,.047,.033,caramel,s*.416)
+    }
+    orb(0,.308,.217,.046,.046,.032,gold,base,1);
+    cyl(0,.221,.261,.132,.132,.052,side>0?cherry:mint,base,16,PI/2);
+    cyl(0,.221,.298,.121,.123,.037,cream,base,16,PI/2);
+    cyl(0,.221,.335,.128,.125,.051,side>0?cherry:mint,base,16,PI/2);
+    const points=[[0,.066,-.07],[.286*side,.066,-.264],[.412*side,.014,-.11],[.463*side,-.121,.17],[.509*side,-.293,.249],[.567*side,-.34,.15]];
+    for(let k=1;k<points.length;k++){
+     beam(...points[k-1],...points[k],.023,peach,base,6);
+     orb(...points[k],.026,.026,.026,peach)
+    }
+   },parent,false);
+   const head=batch('草莓醬與薄荷糖',()=>{
+    ball(0,0,0,.301,.26,.256,fur);
+    for(const s of sides){
+     ball(.233*s,.177,-.042,.139,.149,.086,fur);
+     ball(.233*s,.184,.013,.104,.11,.049,peach);
+     ball(.067*s,-.091,.202,.137,.117,.105,cream);
+     ball(.172*s,-.066,.197,.054,.027,.024,0xeb7f79);
+     ball(.103*s,.01,.239,.03,.041,.025,dot);
+     ball(.103*s-.007,.017,.263,.009,.009,.005,ivory);
+     for(const k of sides)beam(.142*s,-.087,.266,.287*s,-.077+k*.041,.291,.005,cream,base,4)
+    }
+    ball(0,-.051,.304,.043,.031,.026,dot);
+    at(-.06,.244,.057,0,()=>{
+     ball(0,0,0,.218,.084,.207,coat);ball(0,.072,0,.111,.055,.139,coat);
+     for(const s of sides)ball(.042*s,.132,0,.031,.076,.046,0x4f965e,-s*.79);
+     orb(0,.126,.111,.047,.049,.042,gleam,base,1)
+    },1,.06,.241)
+   },feet,false);
+   head.position.set(0,.553,.038);
+   feet.position.set(side*1.175,.814,-.121);feet.rotation.y=-side*.735;
+   feet.scale.setScalar(1.171);guests.push({head,side})
+  }
   function booth(x,z,yaw,index){
+   if(index===0){
+    const table=new T.Group();table.position.set(x,0,z);table.rotation.y=yaw;scene.add(table);
+    for(const s of sides)dormouse(table,s)
+   }
    at(x,0,z,yaw,()=>{
     shadow(0,0,0,4.014,3.363);
     for(const s of sides){
@@ -355,15 +390,27 @@ const sugarShop=(()=>{
      beam(s*.371,1.116,.269,s*.562,1.116,.459,.014,gold)
     }
     sweetLamp(0,1.098,-.366,.773);
+    if(!index){
+     cyl(0,1.11,.263,.264,.228,.052,cream,base,22);
+     for(let k=0;k<8;k++)orb(.161*cos(k*1.812),1.098,.578+.096*sin(k),.029,.024,.026,caramel)
+    }
     for(let j=0;j<3;j++){
      const tone=[cherry,mint,caramel][(index+j)%3];
-     cyl(0,1.181+j*.141,.294,.157,.151,.144,tone,base,12);
-     cyl(0,1.181+j*.141,.294,.16,.159,.031,ivory,base,12)
+     const y=(index?1.181:1.21)+j*.141;
+     cyl(0,y,.294,.157,.151,.144,tone,base,12);
+     cyl(0,y,.294,.16,.159,.031,ivory,base,12)
     }
    });
    for(const d of [-1,1])obstacle(x+1.175*d*cos(yaw)-.17*sin(yaw),z-1.175*d*sin(yaw)-.17*cos(yaw),.434,1.611);
    obstacle(x,z,.87,1.834)
   }
+  api.tick(t=>{
+   for(const {head,side} of guests){
+    const k=t+side*1.52;
+    head.rotation.set(.068+.275*Math.max(0,sin(1.259*k))**8,.153*cos(k*.78)-.239*side,.074*sin(1.52*k));
+    head.position.y=.553-.04*Math.max(0,sin(1.259*k))**8+.013*sin(k*2.34)
+   }
+  });
   function candyPole(s){
    const x=s*2.143;
    cyl(x,1.904,0,.156,.168,3.812,ivory,base,16);
@@ -619,7 +666,7 @@ const sugarShop=(()=>{
   if(typeof cakeWorkshop!=='undefined')cakeWorkshop.install(api,chef,rail,x,z);
   api.portal(0,9.285,'village',2.338,[-21.07,13.417,0,-.052])
  }
- return registerZone({id:'sugar',name:'星糖製菓室',spawn:[0,5.725,0,-.12],paths:[[0,0,23.389,21.413]],
-  fog:[0xf5b788,.0067],light:[0xfff4e3,1.847,0xf1b6cb,0xffdea7,1.663],build})
+ return registerZone({id:'sugar',name:'星糖製菓室',spawn:[2.726,5.725,-.114,-.031],paths:[[0,0,23.389,21.413]],
+  fog:[0xc3837a,.009],light:[0xffedd3,1.567,0xa27698,0xffd48f,1.408],build})
 })();
 

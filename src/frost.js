@@ -9,22 +9,23 @@ function winterSky(api){
   void main(){
    vec3 d=normalize(v);float t=time*.072;
    float h=max(d.y,0.);vec2 u=d.xz/max(h+.23,.23);
-   vec3 sky=mix(vec3(.34,.25,.58),vec3(.025,.067,.24),smoothstep(.0,.59,h));
-   float clouds=fbm(u*1.26+t*.16);
-   sky+=vec3(.27,.105,.25)*smoothstep(.24,.83,clouds)*(1.-smoothstep(.03,.41,h));
-   float m=distance(d,normalize(vec3(-.48,.454,-1.)));
-   sky+=vec3(.98,.81,.57)*(1.21*exp(-m*16.)+.19*exp(-m*3.5));
-   sky=mix(sky,vec3(1.,.988,.828)+.084*noise(u*56.),1.-smoothstep(.079,.08,m));
+   vec3 sky=mix(vec3(.686,.405,.577),vec3(.132,.185,.404),smoothstep(.041,.502,h));
+   sky=mix(sky,vec3(.027,.069,.212),smoothstep(.391,.816,h));
+   float clouds=noise(u*1.64+t*.16);
+   sky+=vec3(.185,.113,.198)*smoothstep(.278,.83,clouds)*(1.-smoothstep(.12,.446,h));
+   float m=distance(d,normalize(vec3(-.459,.478,-1.)));
+   sky+=vec3(.98,.81,.57)*(.853*exp(-m*16.)+.192*exp(-m*3.5));
+   sky=mix(sky,mix(vec3(1.,.876,.66),vec3(1.,.99,.846),smoothstep(.32,.51,h)),1.-smoothstep(.067,.069,m));
    vec2 st=u*172.;float star=hash(floor(st));float dotD=length(fract(st)-.5);
    sky+=vec3(.8,.97,1.)*smoothstep(.939,1.,star)*exp(-20.*dotD)*(1.3+sin(star*510.+t*29.));
-   for(int i=0;i<3;i++){
-    float s=float(i)*2.68;
-    float a=d.x+.82*d.z+.5*sin(d.x*5.+t+s)*.28;
-    float band=d.y-.49-.094*float(i)+.145*sin(a*3.6+t+s)+.038*sin(19.*a+s-t)+.1*d.z;
-    float k=1.-smoothstep(.025,.074,abs(band-.08));
-    float glow=smoothstep(-.05,.028,band)*exp(-max(band,0.)*10.);
-    float streak=.24+.62*noise(vec2(a*103.+.81*t,s))+noise(vec2(a*15.+t,s))*.54;
-    sky+=mix(vec3(.18,.94,.81),vec3(.49,.22,.89),smoothstep(0.,.09,band))*(glow+.127*k)*streak*(.59+.38*sin(5.*a+s));
+   // Two long, translucent curtains flow behind the lit tower roofs.
+   for(int i=0;i<2;i++){
+    float s=float(i)*1.996;
+    float a=d.x+.68*d.z+.118*sin(d.x*3.64+t+s);
+    float band=d.y-.439-.087*float(i)+.083*sin(a*3.6+t+s)+.016*sin(13.*a+s-t)+.076*d.z;
+    float glow=smoothstep(-.047,.013,band)*exp(-max(band,0.)*10.);
+    float streak=.616+.289*noise(vec2(a*81.+.773*t,s))+noise(vec2(a*16.+t,s))*.244;
+    sky+=mix(vec3(.206,.854,.819),vec3(.464,.269,.849),smoothstep(0.,.132,band))*glow*streak*(.447+.224*sin(5.*a+s))*smoothstep(.069,.181,m);
    }
    gl_FragColor=vec4(pow(sky,vec3(2.2)),1.);
    #include <colorspace_fragment>
@@ -77,25 +78,19 @@ function winterSky(api){
  },scene,false)
 }
 function mirrorRink(api){
- const surface=paint(1536,1536,(c,w,h)=>{
-  c.translate(w/2,h/2);
-  c.fillStyle='#000';c.fillRect(-768,-768,w,h);
+ const small=document.documentElement.classList.contains('touch');
+ const texels=small?768:1024;
+ const surface=paint(texels,texels,(c,w,h)=>{
+  c.translate(w/2,h/2);c.scale(w/1536,h/1536);
+  c.fillStyle='#000';c.fillRect(-768,-768,1536,1536);
   function circle(x,y,r,color,line=1,s=0,e=TAU){c.lineWidth=line;c.strokeStyle=color;c.beginPath();c.arc(x,y,r,s,e);c.stroke()}
   for(let i=0;i<740;i++){
    const r=rand(40,620),a=rand(0,TAU);
-   circle(rand(-730,730),rand(-730,730),r,'#d6f8ff1c',rand(.3,1.8),a,a+rand(.11,.85))
+   circle(rand(-730,730),rand(-730,730),r,'#def6ff15',rand(.63,1.62),a,a+rand(.11,.85))
   }
-  for(const r of [86,94,104,127,199,499,686,695,735,752])circle(0,0,r,'#95cbe38a',r===695?6:2);
+  for(const r of [86,94,686,695,735])circle(0,0,r,'#95cbe373',r===695?5:2);
   for(let i=0;i<48;i++){
    c.rotate(PI/24);compassStar(c,0,716,i%6?8:19,4,'#ffc978');
-   if(i%4===0){
-    circle(0,455,160,'#8fbaff66',3,-.62*PI,.51*PI);
-    circle(0,455,160,'#8fbaff66',3,.49*PI,1.62*PI);
-    compassStar(c,0,587,24,4,'#fffddba6');
-    c.beginPath();c.moveTo(0,113);c.lineTo(0,362);c.strokeStyle='#ffeece88';c.lineWidth=4;
-    for(const r of [204,266,309])for(const s of [-1,1]){c.moveTo(0,r);c.lineTo(s*46,r+49)}
-    c.stroke();compassStar(c,0,380,29,6,'#a4ffee8a')
-   }
   }
   compassStar(c,0,0,86,8,'#e1ffffad')
  });
@@ -114,10 +109,11 @@ function mirrorRink(api){
    vec3 refl=texture2D(reflection,st).rgb;
    float f=normalize(cameraPosition-p).y;
    float edge=smoothstep(14.4,15.6,length(u)+.66*n);
-   vec3 col=mix(vec3(.026,.11,.246),vec3(.17,.45,.7),.34*n+edge*.6+f*.23);
-   col+=vec3(.64,.88,.94)*texture2D(frost,v).rgb*.63;
+   float distanceToEdge=length(u)*.0646;
+   vec3 col=mix(vec3(.031,.146,.257),vec3(.191,.411,.648),.119*n+edge*.45+f*.23+distanceToEdge*.396);
+   col+=vec3(.64,.88,.94)*texture2D(frost,v).rgb*.534;
    col+=.013*noise(44.*u);
-   col=mix(col,refl,clamp(.71-.41*f-edge*.22,.28,.76))+.018+edge*vec3(.085,.166,.229);
+   col=mix(col,refl*vec3(.817,.947,1.),clamp(.526-.304*f-edge*.154,.16,.55))+.008+edge*vec3(.065,.118,.18);
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`
@@ -138,12 +134,8 @@ function mirrorRink(api){
   finally{renderer.setRenderTarget(old);rink.visible=track.visible=true}
  };
  const track=batch('新雪與金線',()=>{
-  cyl(0,-.21,0,126,126,.408,0xd3e6ff,flat,112);
-  for(const [r,color,size] of [[15.54,0xfcfeff,.071],[15.73,0x5e81ad,.041],[15.84,0xffd977,.021],[26.95,0x7194b5,.09]])ring(0,.014,0,r,size,color,unlit,PI/2,0,0,144);
-  for(let i=0;i<170;i++){
-   const a=TAU*i/170;
-   at(16.02*Math.sin(a),.004,16.02*Math.cos(a),a,()=>box(0,0,0,.118,.009,.118,i%5?0x86a2cf:0xfcab77,base,PI/4))
-  }
+  cyl(0,-.21,0,126,126,.408,0xcbd7fa,flat,112);
+  for(const [r,color,size] of [[15.54,0xccedff,.047],[15.73,0x5e81ad,.056],[15.83,0xffdb8b,.023],[26.95,0x7194b5,.09]])ring(0,.014,0,r,size,color,unlit,PI/2,0,0,144);
   for(let i=0;i<140;i++){
    const a=TAU*i/140,r=rand(27.22,28.72);
    orb(Math.sin(a)*r,.02,r*Math.cos(a),rand(1.1,2.2),rand(.43,1.33),rand(.97,2.39),pick([0xdcebff,0xf4ffff,0xb5c9eb]),flat,1)
@@ -241,12 +233,12 @@ function winterMarket(api){
  }
  function wire(a,d,drop){
   const p=t=>V(a[0]+t*(d[0]-a[0]),a[1]+t*(d[1]-a[1])-4*t*(1-t)*drop,a[2]+t*(d[2]-a[2]));
-  const n=Math.round(p(0).distanceTo(p(1))/.406);
+ const n=Math.round(p(0).distanceTo(p(1))/.663);
   for(let i=1;i<=n;i++){
    const l=p((i-1)/n),f=p(i/n);
    beam(...l.toArray(),...f.toArray(),.016,ink,flat,4);
    if(i===n)break;
-   const color=[0xffcf74,0xff6776,0x86fff6,0xffe9b6][i%4],h=i%6===3?.418:.09;
+   const color=[0xffcf74,0xffa171,0xffd997,0xffe9b6][i%4],h=i%6===3?.418:.09;
    beam(f.x,f.y,f.z,f.x,f.y-h,f.z,.021,gold,base,4);
    if(h>.1)star(f.x,f.y-h-.139,f.z,.183);
    else orb(f.x,f.y-.135,f.z,.067,.093,.069,color,unlit);
@@ -269,9 +261,9 @@ function winterMarket(api){
       const r=(1-.136*k)*h*.26,y=(.282+.143*k)*h;
       cyl(0,y,0,.038,r,h*.394,0x175053,flat,9,0,.683*k);
       cyl(0,y+.055*h,0,.017,r*.887,h*.328,0xe1f8ff,flat,9,0,.683*k);
-      for(let m=0;m<9;m++){
-       const p=TAU*m/9+.684*k;
-       orb(Math.sin(p)*r,y-h*.188,Math.cos(p)*r,.049,.072,.049,k%2?0xffca59:0x90fffe,unlit)
+      for(let m=0;m<5;m++){
+       const p=TAU*m/5+.684*k;
+       orb(Math.sin(p)*r,y-h*.188,Math.cos(p)*r,.049,.072,.049,k%2?0xffca59:0xfff5c4,unlit)
       }
      }
     })
@@ -310,6 +302,113 @@ function winterMarket(api){
  },scene,false);
  wall(0,23.65,5.694,.888,7.88);
  api.portal(0,22.48,'feast',2.661,[6.526,13.96,0,-.046])
+}
+// Someone has left three tiny choristers on the bank. The middle one
+// conducts with a holly twig. The two rabbits look up from their books.
+function snowChoir(api){
+ const white=0xfff4e2,plum=0x50293f,gold=0xf3b253,leaf=0x287063,navy=0x1b2542,red=0xc53243;
+ const center=V(9.38,0,-16.94),angle=-.523,heads=[];
+ const singers=[[-1.026,.769,.09,leaf],[0,1.019,-.12,red],[1.074,.823,.106,0x455795]];
+ const ball=(x,y,z,r,c)=>orb(x,y,z,r,r,r,c,base,1);
+ function holly(x,y,z){
+  for(const s of [-1,1]){
+   orb(x+s*.077,y+.061,z,.058,.116,.029,leaf,base,0,s*.59);
+   ball(x+s*.043,y,z+.041,.052,red)
+  }
+  ball(x,y+.046,z+.076,.043,red)
+ }
+ function booklet(col){
+  for(const s of [-1,1])at(0,.671,.557,s*.416,()=>{
+   box(.227*s,0,0,.451,.473,.068,col);
+   box(.232*s,.012,-.046,.427,.472,.061,white);
+   box(.228*s,-.183,.036,.432,.015,.012,gold);
+   if(s>0){
+    box(.223,.024,.042,.104,.104,.014,gold,base,0,0,.785);
+    box(.223,.024,.054,.035,.247,.012,gold);
+    box(.223,.024,.054,.229,.03,.012,gold)
+   }
+   ball(.444*s,-.077,.016,.115,white)
+  },1,-.283)
+ }
+ batch('雪兔的合唱本',()=>at(center.x,0,center.z,angle,()=>{
+  orb(0,.041,0,1.995,.28,.965,white,base,1);
+  for(const [i,[x,size,z,col]] of singers.entries()){
+   const p=V(x,0,z).applyMatrix4(b.transform);
+   obstacle(p.x,p.z,.512*size,1.91*size);
+   at(x,.176,z,-.296*x,()=>{
+    ball(0,.506,0,.567,white);
+    cyl(0,.932,0,.406,.473,.173,col,base,14);
+    cyl(0,.903,0,.47,.47,.025,gold,base,14);
+    if(i===1){
+     for(const s of [-1,1]){
+      const x=s>0?.614:-.779,h=s>0?1.022:.527,d=s>0?.306:.126;
+      beam(.413*s,.674,0,x,h,d,.054,plum,base,6);
+      ball(x,h,d,.103,red)
+     }
+     for(let j=0;j<3;j++)ball(0,.725-j*.21,j===2?.522:.551,.052,plum);
+     box(-.243,.663,.489,.203,.523,.089,col,base,-.386,0,-.176);
+     for(let j=0;j<3;j++)box(-.306+j*.061,.344,.47,.029,.157,.044,gold)
+    }else booklet(i?leaf:red)
+   },size)
+  }
+  for(const s of [-1,1]){
+   const x=s*1.734;
+   cyl(x,.223,.574,.174,.211,.167,navy,base,6);
+   cyl(x,.472,.574,.163,.151,.393,0xffcf76,unlit,6);
+   cyl(x,.741,.574,.074,.24,.21,navy,base,6);
+   for(let j=0;j<6;j++){
+    const a=j*PI/3;
+    cyl(x+.162*Math.sin(a),.469,.574+.162*Math.cos(a),.014,.014,.384,navy,base,5)
+   }
+   plane(x,.483,.773,1.416,1.416,0xf39442,litMat);
+   pool(x,.052,.639,1.643,0xce6623)
+  }
+  shadow(0,.009,0,5.268,2.491)
+ }),scene,false);
+ for(const [i,[x,size,z,col]] of singers.entries()){
+  const solo=i===1;
+  const head=batch(solo?'指揮小雪人':'練唱的雪兔',()=>{
+   ball(0,.364,0,.44,white);
+   for(const s of [-1,1]){
+    if(!solo)at(s*.193,.586,0,0,()=>{
+     orb(0,.273,0,.138,.39,.139,white,base,1);
+     orb(0,.324,.079,.087,.282,.079,0xf59a81,base,1)
+    },1,0,-s*.261);
+    orb(.143*s,.412,.409,.041,.067,.037,navy,base,1);
+    ball(.134*s,.438,.437,.014,white);
+    orb(.242*s,.314,.359,.067,.038,.023,0xef9177,base,1)
+   }
+   if(solo){
+    beam(0,.367,.399,.043,.392,.837,.084,0xff7d2e,base,7,.011);
+    at(0,.701,0,0,()=>{
+     cyl(0,0,0,.529,.529,.065,navy,base,20);
+     cyl(0,.236,0,.367,.314,.476,navy,base,16);
+     cyl(0,.126,0,.342,.335,.113,red,base,16);
+     orb(0,.48,0,.39,.069,.388,white,base,1);
+     holly(.147,.159,.309)
+    },1,0,-.149)
+   }else{
+    ball(0,.342,.443,.039,plum);
+    for(const s of [-1,1])ball(.415*s,.419,0,.131,col);
+    ring(0,.419,-.059,.392,.027,col,base,0,0,0,16)
+   }
+   orb(0,.217,.416,.054,solo?.043:.069,.029,plum,base,1)
+  },scene,false);
+  head.position.set(x,.176+.959*size,z).applyAxisAngle(up,angle).add(center);
+  head.scale.setScalar(size);heads.push(head)
+ }
+ const baton=batch('冬青指揮棒',()=>{
+  beam(0,0,0,0,.949,.076,.027,gold,base,5,.017);
+  holly(0,.956,.076)
+ },scene,false);
+ baton.position.set(.625,1.215,.193).applyAxisAngle(up,angle).add(center);
+ api.tick(t=>{
+  baton.rotation.set(.31+.147*Math.sin(2.784*t),angle,-.026+.121*Math.cos(2.784*t),'YXZ');
+  for(let i=0;i<3;i++){
+   const beat=2.784*t+i*.394;
+   heads[i].rotation.set(.061+.139*Math.sin(beat),angle-.296*singers[i][0]+.104*Math.sin(beat*.5),.082*Math.cos(beat*.5),'YXZ')
+  }
+ })
 }
 function frostSkating(api){
  const runes=[[0,9.21,'月白',0xfffbb3],[-9.638,2.47,'蜜橘',0xff9159],[-5.945,-7.039,'桃紅',0xff5686],[5.945,-7.039,'靛青',0x65d8ff],[9.638,2.47,'薄荷',0x52ffb7]];
@@ -636,10 +735,10 @@ function penguinParade(api,game){
 }
 registerZone({
  id:'frost',name:'霜星舞會',spawn:[0,16.11,0,-.089],paths:[[0,0,53.52,53.52,true]],
- light:[0xc1eaff,2.46,0xb785e3,0x8fdaff,1.48],fog:[0x273065,.0126],
+ light:[0xc2d7ff,1.976,0x997ebc,0x9ec9ff,1.164],fog:[0x363c72,.0168],
  skating:(x,z)=>Math.hypot(x,z)<15.42,
  build(api){
-  winterSky(api);mirrorRink(api);winterMarket(api);buildFrostTown(api);
+  winterSky(api);mirrorRink(api);winterMarket(api);buildFrostTown(api);snowChoir(api);
   const game=frostSkating(api);penguinParade(api,game);winterFireworks(api,game);winterFlight(api)
  }
 });

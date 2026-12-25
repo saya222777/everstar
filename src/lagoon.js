@@ -1,9 +1,9 @@
 'use strict';
 // 沉星海庭 • Each wing keeps half of the pearl that once lit the palace.
 registerZone({
- id:'lagoon',name:'沉星海庭',spawn:[0,16.6,0,-.058],
+ id:'lagoon',name:'沉星海庭',spawn:[0,16.6,0,-.139],
  paths:[[0,20,9.2,26],[0,-4,26,22],[0,-23,22,16],[-19,-3,12,7],[19,-3,12,7],[-33,-3,16,18],[33,-3,16,18]],
- fog:[0x073f61,.0201],light:[0x9bfaff,2.62,0xe3b5fd,0xb2faff,1.91],
+ fog:[0x082e59,.0217],light:[0x9bddff,2.046,0xb09aee,0xa4e7ff,1.572],
  build(api){
   const stepFns=[],both=[-1,1],brass=0xeeb664,amber=0xffcd6d,ink=0x182d55,cobalt=0x153465,
     opal=0xb5FFF8,green=0x177a83,sea=0x198799,silk=0xa3ddd6,cream=0xffedc5,glowMint=0x74fff3,
@@ -51,7 +51,7 @@ registerZone({
       shader.vertexShader='varying vec3 tidePoint;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ntidePoint=(modelMatrix*vec4(transformed,1.)).xyz;');
       shader.fragmentShader='varying vec3 tidePoint;\n'+waterLight+shader.fragmentShader.replace('#include <opaque_fragment>',`
         float beams=shimmer((tidePoint.xz+tidePoint.y*vec2(.49,.23))/14.);
-        outgoingLight+=vec3(.11,.37,.43)*beams*(.56+outgoingLight*.93);
+        outgoingLight+=vec3(.074,.232,.28)*beams*(.32+outgoingLight*.77);
         #include <opaque_fragment>
       `)
     };
@@ -73,15 +73,15 @@ registerZone({
        void main(){
          vec3 d=normalize(wp-cameraPosition);
          float h=max(.0,d.y);
-         vec3 col=mix(vec3(.025,.095,.22),vec3(.04,.29,.4),smoothstep(-.45,.08,d.y));
-         col=mix(col,vec3(.10,.68,.7),smoothstep(.04,.8,h));
-         vec3 sun=normalize(vec3(-.31,.86,-.66));
+         vec3 col=mix(vec3(.018,.037,.129),vec3(.034,.182,.353),smoothstep(-.45,.08,d.y));
+         col=mix(col,vec3(.076,.582,.66),smoothstep(.01,.99,h));
+         vec3 sun=normalize(vec3(-.43,.91,-.57));
          float dist=length(d-sun);
          vec2 uv=d.xz/(h+.057)*.89;
          float ripples=shimmer(uv);
-         col+=vec3(.22,.45,.42)*ripples*smoothstep(.06,.72,h);
-         col+=vec3(.66,.74,.54)*exp(-dist*3.19);
-         col+=vec3(.33,.67,.87)*exp(-dist*7.9)*(.53+1.3*ripples);
+         col+=vec3(.12,.265,.34)*ripples*smoothstep(.07,.89,h);
+         col+=vec3(.65,.81,.642)*exp(-dist*4.251);
+         col+=vec3(.191,.367,.468)*exp(-dist*8.36)*(.53+1.3*ripples);
          float shaft=texture2D(lightMap,d.xz/(h+.83)*1.42+vec2(.003*seaTime,0.)).r;
          col+=vec3(.092,.266,.29)*shaft*exp(-dist*1.7);
          gl_FragColor=vec4(pow(col,vec3(2.2)),1.);
@@ -90,7 +90,6 @@ registerZone({
     }));
     atmosphere.renderOrder=-10;scene.add(atmosphere);
     // Thin shafts of sunlight scattered by the upper water.
-    const rayGeo=new T.PlaneGeometry(1,1);
     const rayMat=new T.ShaderMaterial({
       transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:inWater,
       vertexShader:simpleVertex,fragmentShader:`
@@ -104,11 +103,14 @@ registerZone({
         #include <colorspace_fragment>
        }`
     });
-    for(let i=0;i<23;i++){
-      const ray=new T.Mesh(rayGeo,rayMat);
-      ray.position.set(rand(-51,41),9,rand(-41,31));ray.scale.set(rand(2.1,8),38,1);
-      ray.rotation.set(-.16,rand(-.7,.2),.36,'YXZ');ray.renderOrder=4;scene.add(ray);
-    }
+    rayMat.forceSinglePass=true;
+    const rays=batch('上層海流・光束',()=>{
+      for(let i=0;i<23;i++){
+        const x=rand(-51,41),z=rand(-41,31),w=rand(2.1,8),a=rand(-.7,.2);
+        plane(x,9,z,w,38,0xffffff,rayMat,a,-.16,.36)
+      }
+    },scene,false);
+    rays.renderOrder=4;
     // Billboards face the player, including when looking straight up.
     const points=[];
     for(let i=0;i<2150;i++)points.push(rand(-47,47),rand(-8,23),rand(-42,37));
@@ -169,24 +171,17 @@ registerZone({
     }
   }
   const mosaics=paint(768,768,(ctx,w,h)=>{
-    ctx.fillStyle='#135562';ctx.fillRect(0,0,w,h);
-    const d=w/5;
+    ctx.fillStyle='#123c53';ctx.fillRect(0,0,w,h);
+    const d=w/3;
     for(let j=-1;j<9;j++)for(let i=-1;i<=5;i++){
       const x=d*(i+(j%2===0?.5:0)),y=d*j*.5;
-      ctx.fillStyle=pick(['#386777','#426f79','#417d86','#275573','#437786','#335a6b']);
+      ctx.fillStyle=pick(['#335970','#365b73','#376576','#324f69','#365f76','#355c75']);
       ctx.beginPath();ctx.arc(x,y,d*.707,PI*1.25,PI*1.75);ctx.lineTo(x,y);ctx.closePath();ctx.fill();
-      for(const r of [.707,.668,.529,.375,.114]){
-        ctx.beginPath();ctx.arc(x,y,d*r,PI*1.25,PI*1.75);ctx.lineWidth=r>.6?2.8:1.5;ctx.strokeStyle=r>.69?'#d3c389':'#6fa8a2';ctx.stroke()
-      }
-      ctx.lineWidth=1.4;
-      for(let k=-3;k<=3;k++){
-        const a=k*.257;
-        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+d*.69*s(a),y-d*.69*c(a));ctx.stroke()
-      }
+      ctx.beginPath();ctx.arc(x,y,d*.707,PI*1.25,PI*1.75);ctx.lineWidth=3.2;ctx.strokeStyle='#447083';ctx.stroke()
     }
   });
   const tiles=columnMat.clone();tiles.map=mosaics;tiles.onBeforeCompile=columnMat.onBeforeCompile;tiles.customProgramCacheKey=columnMat.customProgramCacheKey;
-  const crystalGlass=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,transparent:true,opacity:.115,blending:T.AdditiveBlending});
+  const crystalGlass=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,transparent:true,opacity:.057,blending:T.AdditiveBlending});
   function medallion(x,z,r){
     cyl(x,.018,z,r,r,.03,cobalt,columnMat,48);
     for(const f of [.965,.881,.521,.191])ring(x,.042,z,r*f,.027,brass,base,PI/2,0,0,48);
@@ -281,36 +276,35 @@ registerZone({
     }
     rail(0,32.816,9.02);rail(0,-30.81,21.83);
     // Glass ocean tube, opaline ribs and filigree petals.
-    patch(27,1,(u,v)=>[4.334*c(u*PI),1.143+4.92*s(u*PI),7.12+v*24.836],0x84d6e4,crystalGlass);
+    patch(27,1,(u,v)=>[4.334*c(u*PI),1.143+7.732*s(u*PI),7.12+v*24.836],0x84d6e4,crystalGlass);
     for(const d of both)box(4.334*d,.646,19.539,.033,1.236,24.838,0x83bbc7,crystalGlass);
     for(const z of [7.137,12.48,18.033,23.463,31.938]){
-      for(const [a,w,color,m] of [[1,.18,green,columnMat],[.983,.043,brass,base],[.927,.031,0x9df9de,unlit]]){
-        curve(31,v=>[4.334*a*c(v*PI),1.148+4.92*a*s(v*PI),z+(a===.983?.162:0)],w,color,m)
+      for(const [a,w,color,m] of [[1,.18,green,columnMat],[.983,.043,brass,base],[.927,.031,0x6cc4c0,unlit]]){
+        curve(31,v=>[4.334*a*c(v*PI),1.148+7.732*a*s(v*PI),z+(a===.983?.162:0)],w,color,m)
       }
       for(const d of both){
         cyl(d*4.321,.588,z,.192,.334,1.26,green,columnMat);
-        for(let k=0;k<4;k++){
-          const a=(k+1)*.25;
-          at(d*4.217*c(a),1.148+4.88*s(a),z,.0,()=>{
+        for(const a of [.5,1]){
+          at(d*4.217*c(a),1.148+7.698*s(a),z,.0,()=>{
             box(0,0,0,.246,.246,.422,brass,base,0,0,.785);
-            orb(0,0,.231,.092,.092,.048,k%2===0?pink:opal,unlit)
+            orb(0,0,.231,.092,.092,.048,a<1?0xc6998b:0x89d9d3,unlit)
           })
         }
       }
-      orb(0,5.783,z,.175,.378,.182,amber,unlit,1);
-      ring(0,5.887,z,.391,.038,brass,base,0,0,0,18)
+      orb(0,8.59,z,.175,.378,.182,amber,unlit,1);
+      ring(0,8.71,z,.391,.038,brass,base,0,0,0,18)
     }
-    for(const d of both)for(let j=1;j<=3;j++){
-      const a=.386*j;
-      box(d*4.334*c(a),1.14+4.91*s(a),19.57,.055,.055,24.852,brass)
+    for(const d of both){
+      const a=.386;
+      box(d*4.334*c(a),1.14+7.731*s(a),19.57,.055,.055,24.852,brass)
     }
   }
   function tower(x,z,r,h) {
     at(x,0,z,0,()=>{
       cyl(0,(h-8)/2,0,r,r*1.33,h+8,green,columnMat,12);
       for(let j=0;j<10;j++)at(0,0,0,j*TAU/10,()=>{
-        box(0,h*.777,1.067*r,.28*r,h*.316,.179*r,0x7ffff0,unlit);
-        orb(0,h*.921,r*1.067,.141*r,.44,.092*r,0x7efff0,unlit);
+        box(0,h*.777,1.067*r,.28*r,h*.316,.179*r,0x6fb2ca,unlit);
+        orb(0,h*.921,r*1.067,.141*r,.44,.092*r,0x80c7d3,unlit);
         beam(.321*r,0,1.125*r,.321*r,h,1.028*r,.113,brass);
       });
       for(const y of [h*.602,h*.95,h+.25])cyl(0,y,0,1.22*r,1.23*r,.284,brass,base,12);
@@ -504,6 +498,83 @@ registerZone({
       }
     })
   }
+  // A humpback and calf cruise above the glass gallery. The stroke travels
+  // down the spine into the two flukes, and the long pectoral fins bank
+  // independently. Both animals share one mesh and one shader.
+  function whales(){
+    const skin=new T.ShaderMaterial({
+      side:T.DoubleSide,uniforms:{seaTime:timeValue},vertexColors:true,
+      vertexShader:`
+       uniform float seaTime;
+       varying vec3 shade;
+       void main(){
+        vec3 p=position;
+        float t=seaTime*1.08+length(modelMatrix[0].xyz)*3.31;
+        float aft=clamp((1.5-p.x)*.104,0.,1.);
+        float fin=clamp((abs(p.z)-1.66)*.227,0.,1.)*smoothstep(-5.8,-2.4,p.x);
+        p.y+=aft*aft*1.57*sin(t+aft*2.41)+fin*(.32+.72*sin(t*.8+p.z*.11));
+        p.z+=aft*.34*cos(t*.67);
+        vec4 world=modelMatrix*vec4(p,1.);
+        float depth=smoothstep(8.,71.,length(cameraPosition-world.xyz));
+        shade=mix(color,vec3(.008,.066,.153),depth*.83);
+        gl_Position=projectionMatrix*viewMatrix*world;
+       }`,
+      fragmentShader:`varying vec3 shade;
+       void main(){
+        gl_FragColor=vec4(shade,1.);
+        #include <colorspace_fragment>
+       }`
+    });
+    const slate=0x1e4f80,chin=0x8ad8dc,deep=0x0b2447;
+    const profile=[
+     [-7.53,.19,.12,.29],[-6.28,.26,.38,.29],[-5.2,.34,.62,.45],[-3.7,.34,.93,.805],
+     [-2.4,.196,1.32,1.16],[-.68,.18,1.654,1.564],[1.28,.05,1.849,1.886],
+     [3.36,-.12,1.774,1.91],[5.11,-.22,1.32,1.563],[6.29,-.207,.813,1.137],
+     [6.98,-.143,.422,.643],[7.18,-.09,.079,.058]
+    ];
+    function skinPoint(u,a,lift=0){
+     const f=u*(profile.length-1),k=Math.min(profile.length-2,Math.floor(f));
+     const lerp=i=>profile[k][i]+(profile[k+1][i]-profile[k][i])*(f-k);
+     return [lerp(0),lerp(1)+c(a)*(lerp(2)+lift),s(a)*(lerp(3)+lift)]
+    }
+    const cow=batch('潮汐母鯨',()=>{
+     patch(22,28,(u,v)=>skinPoint(u,v*TAU),chin,skin);
+     const ink=b.parts.get(skin).color,tmp=new T.Color();
+     for(let i=0;i<23;i++)for(let j=0;j<=28;j++){
+      const q=clamp(c(j*TAU/28),-1,1),f=clamp((q+.51)*4.3,0,1);
+      tmp.copy(tint(chin)).lerp(tint(deep),f).lerp(tint(0x2e8fa6),Math.max(q,0));
+      const at=(29*i+j)*3;
+      ink[at]=tmp.r;ink[at+1]=tmp.g;ink[at+2]=tmp.b
+     }
+     // Ventral pleats, small rostrum tubercles and the smile of the lower jaw.
+     for(let j=-4;j<=4;j++)curve(13,f=>skinPoint(.416+.033*Math.abs(j)+(.523-.033*Math.abs(j))*f,PI+j*(.079+.141*s(f*2.79)),.022),.019,0x528a9e,skin,.012);
+     for(const sign of both){
+      curve(13,f=>skinPoint(.618+.372*f,sign*(1.842-.451*f),.028),.041,deep,skin,.016);
+      orb(3.39,-.353,sign*1.91,.208,.177,.076,deep,skin,1);
+      orb(3.42,-.327,sign*1.99,.088,.084,.029,0xffde90,skin);
+      for(let j=0;j<9;j++){
+       const p=skinPoint(.36+.061*j,sign*(.91+.23*s(j*2.29)),.046);
+       orb(...p,.086,.091,.08,j%3?0x73d1d4:0xffda74,skin)
+      }
+      patch(15,4,(u,v)=>{
+       const d=v-.5,width=1.72*s(PI*u)**.71+.483*(1-u);
+       return [1.74-4.21*u-.24*s(PI*u)+width*d,-.413-2.27*u+.22*s(v*PI)+.59*u**4,sign*(1.45+4.24*u)]
+      },0x5299b9,skin);
+      curve(15,u=>[1.74-4.21*u-.24*s(PI*u)+(1.72*s(PI*u)**.71+.483*(1-u))*.5,-.413-2.27*u+.59*u**4,sign*(1.45+4.24*u)],.051,chin,skin,.016);
+      patch(14,4,(u,v)=>[-6.482-2.336*u-(1.391*(1-u)+1.393*s(PI*u))*(1-v),.212+.444*u+.216*s(v*PI),sign*3.461*u],slate,skin);
+      curve(14,u=>[-6.482-2.336*u,.21+.444*u,sign*3.461*u],.048,0x7bced1,skin,.019)
+     }
+     face([[-3.91,1.08],[-3.93,1.728],[-3.163,1.675],[-1.91,1.382],[-3.185,.821]],0,slate,skin)
+    },scene,false);
+    const calf=cow.clone();calf.name='隨游幼鯨';calf.scale.setScalar(.431);scene.add(calf);
+    stepFns.push(t=>{
+     for(const [i,group] of [cow,calf].entries()){
+      const a=t*.082+.372-i*.618,X=23+i*3,Z=13-i*2;
+      group.position.set(X*s(a),15.33+1.09*s(2*a)-2.42*i+.217*s(t*.935+i),6-Z*c(a));
+      group.rotation.set(.168*s(a*2+i),-Math.atan2(Z*s(a),X*c(a)),.068*c(2*a)+.033*c(t*.841+i),'YXZ')
+     }
+    })
+  }
   function shoals(){
     const model=batch('浮游魚群',()=>{
       orb(0,0,0,.498,.244,.158,0xfffbdf,unlit);
@@ -528,7 +599,7 @@ registerZone({
     for(const [cx,cz,r,h,n,cols,v] of recipe){
       for(let j=0;j<n;j++){
         mesh.setColorAt(data.length,tint(pick(cols)));
-        data.push([cx,cz,r+rand(-1.22,1.212),h+rand(-1.038,1.136),v,j*.044+rand(-.398,.398),rand(.235,.667)])
+        data.push([cx,cz,r+rand(-1.22,1.212),h+rand(-1.038,1.136),v,j*.044+rand(-.398,.398)+(cz===1?2.29:0),rand(.235,.667)])
       }
     }
     stepFns.push(t=>{
@@ -546,20 +617,20 @@ registerZone({
   // Shallow water beyond the colonnade. Fans branch upwards with a little
   // out-of-plane variation so their silhouette holds up from both sides.
   const coralColours=[
-    [0xcb376c,0xfa5868,0xff977e,0xffdb9b],
-    [0x9c3785,0xe64599,0xff82b3,0xffd4d8],
-    [0x07578c,0x0eb1ad,0x17f4ce,0xb6fff6],
-    [0x7024a8,0xbb4ac7,0xf5a1e6,0xffcaff],
-    [0xd75540,0xff7731,0xffaf39,0xfff895]
+    [0x912850,0xe3455d,0xf5856d,0xffb781],
+    [0x752d68,0xcb3988,0xf178b7,0xffacbd],
+    [0x05526b,0x0e939d,0x21bb9e,0x97f0dc],
+    [0x612399,0x9838b7,0xe280db,0xd8aaff],
+    [0xbd4436,0xe96332,0xf49642,0xffd997]
   ];
   function seaFan(x,y,z,h,angle,col,depth=3){
     at(x,y,z,angle,()=>{
       function fork(a,b,d,n,lean,size){
-        const line=rand(.85,1.27)*size,w=.212*size;
+        const line=rand(.85,1.27)*size,w=.157*size;
         const u=a+s(lean)*line,v=b+c(lean)*line,k=d+rand(-.19,.19)*line;
         beam(a,b,d,u,v,k,w,col[Math.min(2,3-n)],reefMat,5,w*.64);
         if(n===0){
-          orb(u,v,k,w*1.32,w*1.51,w*1.34,col[3],unlit);
+          orb(u,v,k,w*1.17,w*1.38,w*1.17,col[3],unlit);
           return
         }
         const dir=rand(0,1)>.5?-1:1;
@@ -575,7 +646,7 @@ registerZone({
         patch(2,9,(u,v)=>{
           const w=(u-.5)*(.014+.162*s(v*PI)**.625),r=d*v+.04*s(v*9.128)+.041*Math.abs(u-.5),p=a+v*.641;
           return [r*c(p)+w*s(p),k*v+.016*s(u*PI),r*s(p)-w*c(p)]
-        },pick([0x167278,0x439286,0xaec953,0x3ec092,0x338689,0x85e383]),columnMat)
+        },pick([0x115969,0x268385,0x699c69,0x34a496,0x338689,0x47aba2]),columnMat)
       }
     },h)
   }
@@ -622,7 +693,7 @@ registerZone({
       tubes(x+w*.22*s(angle),y-.73,z+w*.392*c(angle),k*1.73)
     }
     for(const d of both){
-      for(const z of [9,14,19,24,29])crop(d*rand(7.89,8.961),rand(-1.66,.2),z,2.73,-1.17*d,.95);
+      for(const z of [9,14,19,24,29])crop(d*rand(7.89,8.961),rand(-1.66,.2),z,2.73,-1.17*d,.772);
       crop(12.32*d,-.27,11.29,3.24,-.911*d,1.652);
       crop(19.66*d,-.22,4.96,3.8,.21*d,1.607);
       crop(20.66*d,.22,-11.7,4.17,-.21*d,1.38);
@@ -1033,7 +1104,7 @@ registerZone({
   batch('沉海宮殿',palace);
   batch('琉璃珊瑚礁',seabed,scene,false);
   batch('古帆船與海門',()=>{wreck();returnGate()});
-  moonJellies();shoals();
+  moonJellies();shoals();whales();
   recoverPearl();
   api.portal(0,30.4,'village',2.77,[21.55,10.5,0,-.04]);
   api.tick((t,dt,player)=>{timeValue.value=now=t;for(const fn of stepFns)fn(t,dt,player)});

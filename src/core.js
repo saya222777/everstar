@@ -80,7 +80,7 @@ function matrix(x,y,z,sx,sy,sz,rx,ry,rz){
  q.setFromEuler(rot.set(rx,ry,rz,'YXZ'));
  return tf.compose(tempP.set(x,y,z),q,tempN.set(sx,sy,sz));
 }
-// The two intricate indoor scenes opt in during construction only. Keep
+// Compact static geometry during district construction only. Keep
 // positions at full precision for close-up views and fine overlapping inlays.
 let compactScenery=false;
 function packedChannel(data,signed){

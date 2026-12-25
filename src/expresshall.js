@@ -79,8 +79,8 @@ function buildExpressHall(api){
    c.restore()
   }
   for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){
-   c.save();c.translate(i*r,j*r);c.rotate(.25*PI);c.fillStyle='#3d6065';c.fillRect(-16,-16,32,32);
-   c.fillStyle='#efc275';c.fillRect(-7,-7,14,14);c.restore()
+   if((i+j)%2)continue;
+   c.save();c.translate(i*r,j*r);c.rotate(.25*PI);c.fillStyle='#526163';c.fillRect(-12,-12,24,24);c.restore()
   }
   const img=c.getImageData(0,0,w,h);
   for(let k=0;k<img.data.length;k+=4){
@@ -133,41 +133,26 @@ function buildExpressHall(api){
    box(s===1?-13.315:17.314,5,0,.659,10.1,50.174,0xe29881,brick)
   }
  });
- // Floriated leaded glass lit from outside, with clear sky panes in
- // the centre and painted climbing roses at each tracery intersection.
- const blossom=paint(768,768,(c,w,h)=>{
-  const bg=c.createLinearGradient(0,0,w,h);
-  for(const [u,k] of [[0,'#ffd38b'],[.2,'#eeffff'],[.44,'#8ee3eb'],[.77,'#cdeafa'],[1,'#ffdb94']]){
-   bg.addColorStop(u,k)
-  }
+ // One arc of sky, with a narrow leaded rose border at the eaves.
+ // Keep the middle lights clear so the station clock reads in silhouette.
+ const blossom=paint(1344,224,(c,w,h)=>{
+  const bg=c.createLinearGradient(0,0,w,0);
+  for(const [u,k] of [[0,'#e68c72'],[.13,'#ffdb9a'],[.32,'#afded6'],[.52,'#62afc6'],[.73,'#93cbcf'],[.88,'#ffd3a4'],[1,'#e89d80']])bg.addColorStop(u,k);
   c.fillStyle=bg;c.fillRect(0,0,w,h);
-  for(let j=0;j<8;j++)for(let i=0;i<8;i++){
-   c.fillStyle=sample(['#ffd08647','#fcfcff47','#799ce344','#d2deec44']);c.fillRect(i*96,j*96,96,96);
-   c.strokeStyle='#495761bd';c.lineWidth=2;c.strokeRect(i*96,j*96,96,96)
+  for(let j=0;j<2;j++)for(let i=0;i<28;i++){
+   c.fillStyle=sample(['#ffedbc18','#fcfcff21','#7687ab16','#fff5df21']);
+   c.fillRect(i*48,j*112,48,112);c.strokeStyle='#37565e63';c.lineWidth=1.1;c.strokeRect(i*48,j*112,48,112)
   }
-  for(let j=0;j<4;j++){
-   c.save();c.translate(384,384);c.rotate(j*PI*.5);c.translate(-384,-384);
-   c.fillStyle='#205365';c.fillRect(0,0,768,28);
-   for(const y of [16,32,69]){c.fillStyle='#d4a44c';c.fillRect(0,y,768,7)}
-   for(let k=0;k<10;k++){
-    const x=48+k*71;
-    c.save();c.translate(x,46);c.rotate(PI/4);c.fillStyle=k%2?'#33879a':'#ef946b';c.fillRect(-21,-21,42,42);c.restore()
+  for(const side of S){
+   c.save();if(side>0){c.translate(w,h);c.rotate(PI)}
+   c.fillStyle='#305e68';c.fillRect(0,0,54,h);
+   c.fillStyle='#b88751';c.fillRect(42,0,4,h);c.fillRect(60,0,2,h);
+   for(let i=0;i<3;i++)for(const s of S){
+    c.beginPath();c.ellipse(53+12*i,112+s*(75-i*17),8,22,-s*.76,0,TAU);outline(c,leaves[i],2)
    }
-   c.beginPath();c.moveTo(43,331);c.bezierCurveTo(82,74,221,48,384,94);c.bezierCurveTo(304,148,168,167,43,331);
-   outline(c,'#278987cc',7);
-   for(let k=0;k<4;k++){
-    c.beginPath();c.ellipse(88+42*k,201-33*k,23,55,.672,0,TAU);outline(c,leaves[k])
-   }
-   flower(c,112,112,91,flowers);
-   spark(c,384,99,55,'#ffd88b');
+   flower(c,60,112,32,flowers);
    c.restore()
   }
-  c.strokeStyle='#1e5b6783';c.lineWidth=4;
-  for(const r of [216,235]){c.beginPath();c.arc(384,384,r,0,TAU);c.stroke()}
-  for(let j=0;j<8;j++){
-   const a=TAU*j/8;spark(c,384+226*cos(a),384+226*sin(a),32)
-  }
-  spark(c,384,384,73,'#ffc460',8);spark(c,384,384,43,'#fffce2')
  });
  const glazing=flatMap(blossom,{side:T.DoubleSide,fog:false});
  const Y=8.779;
@@ -176,7 +161,7 @@ function buildExpressHall(api){
   for(let j=-1;j<=8;j++){
    const z=-24+6*j,g=new T.PlaneGeometry(1,1,56,1);
    for(let i=0;i<=56;i++)for(let k=0;k<2;k++){
-    g.attributes.position.setXYZ(k*57+i,...roof(i/56,z+6*k));g.attributes.uv.setXY(k*57+i,i/8,k)
+    g.attributes.position.setXYZ(k*57+i,...roof(i/56,z+6*k));g.attributes.uv.setXY(k*57+i,i/56,k)
    }
    g.computeVertexNormals();b.emit(g,matrix(0,0,0,1,1,1,0,0,0),0xffffff,glazing);g.dispose()
   }
@@ -192,14 +177,12 @@ function buildExpressHall(api){
     poly([roof(a,z-.211,.457),roof(h,z-.211,.457),roof(h,z+.211,.457),roof(a,z+.211,.457)],rail)
    }
    for(const d of [.484,1.314]){
-    stroke(Array.from({length:37},(_,i)=>roof(i/36,z,d)),d<1?.118:.136,jade,base,45,8);
-    for(const s of S)stroke(Array.from({length:37},(_,i)=>roof(i/36,z+s*.165,d)),.035,gold,brassMat,42,5)
+    stroke(Array.from({length:37},(_,i)=>roof(i/36,z,d)),d<1?.118:.136,jade,base,38,6);
+    for(const s of S)stroke(Array.from({length:37},(_,i)=>roof(i/36,z+s*.165,d)),.034,gold,brassMat,36,4)
    }
-   for(let j=0;j<32;j++){
-    const u=j/32,v=(j+.5)/32;
-    const p=roof(u,z,.443),q=roof(v,z,1.331),r=roof((j+1)/32,z,.443);
-    beam(...p,...q,.053,teal,base,5);beam(...q,...r,.053,teal,base,5);
-    if(j%2)orb(q[0],q[1],z,.116,.132,.167,brass,brassMat)
+   for(let j=0;j<18;j++){
+    const p=roof(j/18,z,.443),q=roof((j+.5)/18,z,1.331),r=roof((j+1)/18,z,.443);
+    beam(...p,...q,.047,teal,base,5,.047,true);beam(...q,...r,.047,teal,base,5,.047,true)
    }
    for(const s of S){
     const x=2+13.384*s;
@@ -643,7 +626,7 @@ function buildExpressHall(api){
    c.strokeStyle='#25193749';c.lineWidth=18;c.beginPath();c.moveTo(0,y);c.lineTo(w,y-418);c.stroke()
   }
  });
- const poolMat=overlay(sunmap,.471),shadeMat=overlay(shadeMap,.556,false);
+ const poolMat=overlay(sunmap,.357),shadeMat=overlay(shadeMap,.69,false);
  const mist=paint(512,512,(c,w,h)=>{
   const g=c.createLinearGradient(0,0,w,0);
   for(const [u,v] of [[0,0],[.153,.133],[.337,.451],[.492,.667],[.739,.316],[1,0]]){

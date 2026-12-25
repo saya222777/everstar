@@ -35,6 +35,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await travel('solarium','dungeon');
   await p.evaluate(()=>{journal.stamps.dungeon='無聲鐘印'});
   for(const id of ids){await open();await travel(id)}
+  // The entry is just in front of the timber hatch. A clear spawn alone
+  // cannot tell us whether the rear window frame covers the chase camera.
+  const loft=await p.evaluate(()=>{
+   transfer('dorm');active.events.find(e=>e.portal==='loft').run();
+   const start=active.id,normal=thirdDistance,views=[];
+   for(const d of [normal,9]){
+    thirdDistance=camDist=d;step(0);
+    views.push(actor.visible&&camera.position.z<10.45)
+   }
+   thirdDistance=normal;
+   const hatch=active.events.find(e=>e.portal==='dorm');
+   const clear=!blocked(hatch.x,hatch.z,.42,.34);
+   hatch.run();return [start,...views,clear,active.id]
+  });
+  assert.deepEqual(loft,['loft',true,true,true,'dorm']);
   await open();await p.waitForTimeout(450);await shot('車票');
   const hint=await p.locator('#railHint').innerText();console.log(hint);assert.match(hint,/20\s*\/\s*20/);
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);

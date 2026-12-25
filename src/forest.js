@@ -187,10 +187,15 @@ function land(api){
   for(let j=0;j<1350;j++)dab(rand(-30,30),rand(-30,30),rand(.23,1.13),pick(['#38645659','#8dcc833b','#f5ce8263','#281c403b']));
   for(let j=0;j<28700;j++){
    ctx.fillStyle=pick(['#0a414e4a','#77683863','#aed16b47','#1420374b']);
-   ctx.fillRect(rand(-27,27),rand(-27,27),rand(.02,.191),rand(.02,.16))
+   ctx.fillRect(rand(-27,27),rand(-27,27),rand(.02,.121),rand(.02,.085))
   }
+  // Shade under the old roots, with a light opening at the ford.
+  for(const s of sides)for(const [x,z,d] of [[6,7,3.4],[8,9,5.8],[7,-10,5.9],[14,-12,6.4],[10,0,3.1],[5,-16,3.8]]){
+   dab(s*x,z,d,'#132638ce')
+  }
+  dab(-.65,-4.53,1.84,'#352845c1')
  });
- const dirt=new T.PlaneGeometry(62,62,144,144);
+ const dirt=new T.PlaneGeometry(62,62,112,112);
  dirt.rotateX(-PI/2);
  const points=dirt.attributes.position;
  for(let j=0;j<points.count;j++)points.setY(j,groundAt(points.getX(j),points.getZ(j)));
@@ -207,12 +212,13 @@ function land(api){
    float rip=noise(v*vec2(2.1,10.)+vec2(.0,t*.86))*.63+noise(v*vec2(3.4,17.)+vec2(.0,-t*1.23))*.37;
    float sw=noise(v*.79+t*.068);
    float rim=max(.0,1.-min(abs(d-.41),abs(d-.98))*8.);
-   vec3 col=mix(vec3(.001,.053,.104),vec3(.007,.256,.28),sw);
-   col+=vec3(.018,.145,.11)*sin(41.*d+2.5*t+3.*rip)*(.25+.75*rim);
-   col+=vec3(.17,.44,.27)*(rim*rim+.11)*sw;
-   col+=vec3(.19,.5,.35)*pow(rip,5.)*3.;
-   col+=vec3(.85,.55,.16)*exp(-abs(v.x)*.84)*pow(rip,3.)*4.;
-   col+=vec3(.4,.819,.73)*smoothstep(.81,.88,rip);
+   vec3 col=mix(vec3(.002,.033,.078),vec3(.004,.164,.199),sw);
+   col+=vec3(.012,.055,.044)*sin(34.*d+2.5*t+3.*rip)*(.21+.79*rim);
+   col+=vec3(.045,.372,.256)*(rim*rim+.17)*sw;
+   col+=vec3(.12,.31,.27)*pow(rip,5.)*1.82;
+   float path=exp(-abs(v.x+1.22*(sw-.5)+.46*(rip-.5))*.82);
+   col+=vec3(.86,.49,.124)*path*(.064+1.71*pow(rip,4.));
+   col+=vec3(.4,.819,.73)*smoothstep(.834,.925,rip);
    gl_FragColor=vec4(max(vec3(0.),col),1.);
    #include <colorspace_fragment>
   }`
@@ -286,7 +292,7 @@ function grove(){
   for(let i=0;i<530;i++){
    const x=rand(-21,21),z=rand(-21,20);
    if(pondRadius(x,z)<1)continue;
-   orb(x,.012,z,.108,.012,.043,pick([0x686a32,0x839346,0x747350,0xbf7a3c]),flat,0,rand(0,6))
+   b.emit(leaf,matrix(x,.008,z,.061,.026,.22,0,rand(0,6),0),pick([0x686a32,0x839346,0x747350,0xbf7a3c]),dark)
   }
  },scene,false)
 }
@@ -296,7 +302,8 @@ function canopy(x,y,z,r,far){
  if(far)return;
  for(let j=0;j<17;j++){
   const phase=TAU*j/17,l=rand(.52,1.01)*r,h=rand(.22,.49)*r;
-  orb(x+l*sin(phase),y+rand(-.16,.21)*r,z+l*cos(phase),h,h*.84,h*.92,pick(crowns),flat,0,phase)
+  const v=y+rand(-.16,.21)*r,col=pick(crowns);
+  if(j%4!==2)orb(x+l*sin(phase),v,z+l*cos(phase),h*1.084,h*.86,h*.99,col,flat,0,phase)
  }
 }
 function tree(x,z,s,yaw,ancient=false){
@@ -320,7 +327,7 @@ function tree(x,z,s,yaw,ancient=false){
    const a=j*TAU/6+.9,dx=sin(a),dz=cos(a),l=rand(3.41,6.08),h=rand(9.2,12.43);
    const path=[[.15,5.41,0,.64],[dx*2.11,7.2,dz*1.98,.46],[dx*l*.73,h-.71,dz*l*.79,.28],[dx*l,h,dz*l,.07]];
    sweep(path,j%3?bark:shadowWood,flat,7,7);
-   sweep([path[2], [dx*l*.83,h+.49,dz*l*.63,.144],[dx*l*.67,h+.92,dz*l*.69,.016]],oak,flat,6,4);
+   sweep([path[2], [dx*l*.83,h+.49,dz*l*.63,.144],[dx*l*.67,h+.92,dz*l*.69,.016]],oak,flat,4,3);
    canopy(dx*l,h,dz*l,rand(1.8,3.48),false)
   }
   canopy(7.3,10.51,.78,2.71,false);
@@ -382,9 +389,9 @@ function wisps(api){
     float k=phase,v=t*(.54+.25*sin(k*3.))+k;
     vec3 p=position+.39*vec3(sin(v*1.1+position.z),cos(v*1.5)+.5*sin(v),sin(v*.7));
     vec4 mv=modelViewMatrix*vec4(p,1.);
-    f=.12+.88*pow(.5+.5*sin(v*2.47+position.x),2.);
+    f=.055+.68*pow(.5+.5*sin(v*2.47+position.x),3.);
     f*=smoothstep(.8,3.,-mv.z)*(1.-smoothstep(12.,29.,-mv.z));
-    gl_Position=projectionMatrix*mv;gl_PointSize=clamp((114.+88.*f)/max(.35,-mv.z),1.,45.);
+    gl_Position=projectionMatrix*mv;gl_PointSize=clamp((96.+94.*f)/max(.35,-mv.z),1.,37.);
     m=color;
    }`,
   fragmentShader:`
@@ -444,7 +451,7 @@ function lampPost(x,z,h=2.96){
   beam(.067,h,.052,-.06,h,.88,.096,cedar);
   beam(0,h-.5,0,0,h,.51,.047,cedar);
   candle(0,h-.55,.71,.87);
-  pool(0,.011,0,5.4,0xf99f43)
+  pool(0,.011,0,4.68,0xdd803a)
  });
  obstacle(x,z,.22,h)
 }
@@ -456,10 +463,10 @@ function mushroom(x,z,s,color){
     sweep([[0,0,0,r*.32],[0,h*.65,.042,r*.22],[0,h,.114,r*.19]],0xb2d4bf,flat,6,5);
     orb(0,h,.114,r,r*.44,r,color,flat,1);
     orb(0,h-.11*r,.114,r*.92,r*.25,r*.92,0xffe9a3,unlit);
-    for(let k=0;k<7;k++)orb(r*.57*cos(k),h+r*.33,.114+r*.57*sin(k),r*.124,r*.081,r*.124,cream,unlit)
+    for(let k=0;k<(j?3:7);k++)orb(r*.57*cos(k*2.45),h+r*.33,.114+r*.57*sin(k*2.45),r*.124,r*.081,r*.124,cream,unlit)
    });
   }
-  glow(0,1.31,.32,2.76,color,.52);pool(0,0,0,4.42,color)
+  glow(0,1.31,.32,2.76,color,.38);pool(0,0,0,3.61,color)
  },s)
 }
 function faerieGrove(){
@@ -639,6 +646,93 @@ function wishGrove(api){
   }
  })
 }
+// A raceme of bluebells tapers towards its tip. The same flared
+// petals appear in miniature on the wildflowers by the water.
+function bellwood(){
+ const bell=cached('forestBell',()=>{
+  const g=new T.BufferGeometry(),points=[],idx=[];
+  for(let j=0;j<3;j++)for(let i=0;i<8;i++){
+   const a=TAU*i/8,r=j===0?.14:j===1?.93:i%2?.93:1.21;
+   points.push(sin(a)*r,j===0?0:j===1?-1.24:i%2?-1.63:-2.08,cos(a)*r);
+   if(j>0){
+    const l=j*8+i,k=j*8+(i+1)%8;
+    idx.push(l-8,k-8,l,k-8,k,l)
+   }
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setIndex(idx);g.computeVertexNormals();return g
+ });
+ const leaf=cached('willowLeaf',()=>{
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.24,.19,.54,0,.29,.55,.24,.19,.54,0,-.09,1],3));
+  g.setIndex([0,1,2,0,2,3,2,1,4,2,4,3]);g.computeVertexNormals();return g
+ });
+ const floret=(x,y,z,r,col,a)=>{
+  b.emit(bell,matrix(x,y,z,r,r,r,-.33,a,.09),col,dark);
+  if(r>.077)beam(x+.37*r*sin(a),y-1.4*r,z+.37*r*cos(a),x+.59*r*sin(a),y-1.98*r,z+.59*r*cos(a),.51*r,0xffebaa,unlit,4,.07*r,true)
+ };
+ batch('溪邊的風鈴草',()=>{
+  for(const s of sides){
+   // Existing hanging vines guide the cascades round the deer, leaving
+   // the gap between the antlers clear for the moon after the offering.
+   for(const [x,y,z,n] of [[5.56,8.95,-8.67,6],[10.17,7.92,-4.54,7],[8.17,7.37,2.22,6],[5.34,7.35,8.89,6],[12.36,7.12,10.42,4],[14.4,8.3,-8.11,5],[7.92,7.62,-17,5]]){
+    const col=s===1?0x9682ca:0x6e76c3;
+    // An actual broken branch carries the hanging stems.
+    const h0=y+1.29;
+    const rootX=x>11?15.3:8.2;
+    const rootZ=z< -6?-9.59:z>4?8.8:z;
+    const u0=s*(x-1.46),u1=s*(x+1.46);
+    beam(s*rootX,h0+1.43,rootZ,s*x,h0,z,.236,bark,flat,6,.106);
+    beam(u0,h0,z,u1,h0,z,.094,bark,flat,6,.111);
+    for(let i=-3;i<=3;i++){
+     orb(s*(x+.35*i),h0+.134*sin(i*4),z+.19*cos(i),.68,.46,.75,crowns[(i+7)%5],flat,0,i)
+    }
+    for(let j=0;j<n;j++){
+     const u=s*(x+(j-n*.5)*.31),d=z+.156*cos(j*2),h=y+.45*sin(j*1.45);
+     const len=(1.27+1.74*(.5+.5*cos(j*1.81+s)))*(.75+.22*j/n);
+     const start=h-len;
+     beam(u,h0,d,u+.22,start,d,.023,0x287061,base,4,.012,true);
+     for(let k=0;k<8;k++){
+      const a=k*2.39+j*.91,v=.75-.038*k;
+      b.emit(leaf,matrix(u+.12*k/8,h-.14*k,d,v,v,v,.25,a,0),k%2?0x2b7a68:0x529764,dark)
+     }
+     const m=Math.ceil(2.42*len);
+     for(let k=0;k<m;k++){
+      const a=k*2.39+.72*j,f=k/m,r=.138*(1-.53*f),p=u+.14+.08*f+.81*r*sin(a);
+      floret(p,start+(1-f)*.65*len,d+.87*r*cos(a),r,f>.62?0xdbcaf0:f>.31?0xab90e5:col,a)
+     }
+    }
+   }
+   for(const [x,z] of [[2.53,6.93],[4.42,5.94],[5.77,8.41],[3.5,1.62],[6.28,.69],[7.37,-2.03],[4.13,-13.04],[11,6],[12.63,1.01],[16.63,2.34],[18.25,5.67]]){
+    for(let j=0;j<4;j++){
+     const u=s*(x+.71*cos(j*2.39)),v=z+.53*sin(j*2.39),h=.981+.28*cos(j*1.94+v);
+     beam(u,0,v,u+.12,h,v,.016,0x348c73,base,4,.011,true);
+     for(let k=0;k<4;k++){
+      const l=.64-.052*k;
+      b.emit(leaf,matrix(u,.014,v,l,l,l,-.56+k*.1,k*1.77+j,0),k%2?0x3a926c:0x7ab381,dark);
+      floret(u+.12+.054*cos(k*2.3),h-.117*k,v+.06*sin(k*2.3),.072+.014*k,j%2?0xa490ea:0xeab5db,k*2.3)
+     }
+    }
+   }
+  }
+ },scene,false)
+}
+function forestMist(){
+ // Layered light at the edge of the clearing. Keep the near banks dark.
+ const mist=new T.MeshBasicMaterial({map:halo,transparent:true,depthWrite:false,
+  vertexColors:true,fog:false,blending:T.AdditiveBlending,side:T.DoubleSide,opacity:.265});
+ mist.forceSinglePass=true;
+ batch('拂曉林靄',()=>{
+  for(let i=0;i<17;i++){
+   const a=i*TAU/17;
+   plane(27.2*sin(a),5.86+3*sin(i*2.37),27.2*cos(a),21.5,21+6*cos(i*2),i%3===1?0x61dcc8:0x489db3,mist,a);
+   plane(24.1*sin(a),2.04+.73*sin(i*2.37),24.1*cos(a),30,4.77,0x4ba7bc,mist,a)
+  }
+  plane(1,9,-18,24,22,0xd88257,mist);
+  plane(3.4,10,-16,14,16,0xf8ce81,mist);
+  for(const s of sides)plane(9*s,2.83,-13,18,7,0x4ba98c,mist)
+ },scene,false)
+}
 function forest(api){
  land(api);grove();woods();wisps(api);faerieGrove();
  const deer=hart(),offering=fern(),shrines=[];
@@ -668,7 +762,7 @@ function forest(api){
    api.say('白鹿低下頭，叼走一片新葉。牠的角尖托起了一輪金色的月亮。')
   }else api.say('白鹿認得你。牠輕輕低下頭，讓你摸了摸眉心的星星。')
  }});
- wishGrove(api);
+ wishGrove(api);bellwood();forestMist();
  const lunar=batch('鹿角之月',()=>{
   for(const r of [1.22,1.33])ring(0,0,0,r,.028,cream,unlit);
   for(let i=0;i<12;i++){
@@ -696,5 +790,5 @@ function forest(api){
   offering.position.set(1.26,.058,-2.96);offering.rotation.y=.31*t
  })
 }
-registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.009,-.119],paths:[[0,0,43,43]],terrain:groundAt,outdoor:false,fog:[0x28606b,.031],light:[0xb5e6ff,2.45,0xc796ac,0xffda83,1.96],build:forest});
+registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.026,-.144],paths:[[0,0,43,43]],terrain:groundAt,outdoor:false,fog:[0x28606b,.031],light:[0xb5e6ff,2.45,0xc796ac,0xffda83,1.96],build:forest});
 })();

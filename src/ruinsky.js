@@ -13,7 +13,7 @@ function buildRuinSky(api){
  const indigo=0x36223e,basalt=0x553044,porphyry=0x803b33,rust=0x964d34,
    ochre=0xc46a36,sand=0xe89450,pale=0xffc177,limestone=0xfed496,
    gilded=0xe29721,solar=0xffce5e,torch=0xff8329,blue=0x12465c,cyan=0x43c7bc;
- const sunAxis=V(.454,.391,-1).normalize();
+ const sunAxis=V(.351,.417,-1).normalize();
  // Tileable multi-scale field shared by windswept cirrus, the solar corona,
  // fine sandstone bedding and the wind ripples on the leeward slopes.
  const atlas=paint(512,512,(ctx,w,h)=>{
@@ -65,51 +65,34 @@ function buildRuinSky(api){
      vec2 p=vec2(dot(d,right),dot(d,up));
      float angle=atan(p.y,p.x);
      float t=hour*.006;
-     // Two meeting gradients. A hot gold horizon fades through cinnabar
-     // into the near-black sky above the eclipsed sun.
-     vec3 col=mix(vec3(1.,.724,.339),vec3(.954,.294,.159),smoothstep(-.039,.324,height));
-     col=mix(col,vec3(.404,.135,.37),smoothstep(.133,.608,high));
-     col=mix(col,vec3(.053,.045,.16),smoothstep(.388,.824,high));
-     col+=vec3(.086,.226,.213)*exp(-abs(height+.038)*12.);
-     col+=vec3(.437,.348,.098)*exp(-3.3*dist);
-     // Cloud layers from low bands of storm cloud to fine, high cirrus.
-     vec2 ground=d.xz/(.15+high);
-     vec2 u=ground*vec2(.124,.33)+vec2(t,-t*.308);
-     float n=field(u),nn=field(u*3.19+n*.264),m=swell(u*.567+n*.184);
-     float broad=field(u+vec2(.227,.073)*n);
-     float q=n*.639+nn*.268+.235*broad+m*.148;
-     float shade=smoothstep(.546,.856,q);
-     float fringe=exp(-abs(q-.682)*27.);
-     float belt=smoothstep(-.019,.162,height)*(1.-smoothstep(.686,.984,height));
-     float away=smoothstep(.121,.37,dist);
-     vec3 dark=mix(vec3(.834,.228,.152),vec3(.223,.084,.234),high+.239);
-     vec3 lit=mix(vec3(1.,.651,.273),vec3(1.,.356,.228),high);
-     vec3 cloud=mix(lit,dark,smoothstep(.579,.879,q));
-     cloud+=vec3(.429,.227,.113)*fringe*(1.-high);
-     col=mix(col,cloud,shade*belt*away*.873);
-     vec2 streak=d.xz/(.238+high);
-     float haze=field(streak*vec2(.312,.941)+vec2(t*1.215,-t*.295));
-     col+=vec3(.334,.136,.117)*smoothstep(.413,.731,haze+.053*n)*belt*away;
+     // The last indigo of night hangs over a band of apricot dust.
+     vec3 col=mix(vec3(1.,.819,.58),vec3(.89,.572,.496),smoothstep(.0,.272,height));
+     col=mix(col,vec3(.32,.428,.615),smoothstep(.125,.537,high));
+     col=mix(col,vec3(.093,.135,.309),smoothstep(.445,.869,high));
+     col+=vec3(.382,.257,.123)*exp(-3.86*dist);
+     // Long slivers instead of high-contrast clouds around the eclipse.
+     vec2 u=vec2(d.x+.43*d.z,height*4.9)*.604+vec2(t,-t*.063);
+     float n=field(u),q=field(u*vec2(.424,1.836)+.18*n);
+     float belt=smoothstep(.066,.17,height)*(1.-smoothstep(.415,.707,height));
+     col+=vec3(.148,.141,.114)*smoothstep(.503,.836,q+.102*n)*belt*smoothstep(.15,.321,dist);
      // Directional rays, coloured diffraction rings and a ragged corona.
      vec2 ray=vec2(cos(angle),sin(angle));
      float radial=field(ray*.447+dist*vec2(.213,.091)+.128*t);
      float fine=field(ray*2.38+dist*.687+t*.331);
      float rays=pow(.169+radial*.482+fine*.324,3.);
-     float r=dist/.135;
+     float r=dist/.105;
      float e=max(.0,r-1.);
-     col+=vec3(1.,.611,.184)*rays*(1.663*exp(-e*1.51)+.721*exp(-e*.38));
-     col+=vec3(1.,.587,.136)*(.42*exp(-e*2.64)+.671*exp(-e*11.61));
-     col+=vec3(1.,.854,.403)*(.472*exp(-abs(r-1.181)*133.)+.348*exp(-abs(r-1.523)*188.));
-     float osc=sin(12.*angle+hour*.137);
-     col+=vec3(.634,.312,.13)*exp(-abs(r-1.326)*108.)*smoothstep(.316,.424,osc);
-     float rim=length(p+vec2(.004,.0025))/.139;
+     col+=vec3(1.,.669,.243)*rays*(.971*exp(-e*1.9)+.46*exp(-e*.38));
+     col+=vec3(1.,.703,.266)*(.438*exp(-e*2.64)+.861*exp(-e*11.61));
+     col+=vec3(1.,.854,.403)*.28*exp(-abs(r-1.421)*142.);
+     float rim=length(p+vec2(.0014,.0017))/.104;
      if(rim<1.01&&dot(d,eclipse)>.0){
-       vec3 umbra=mix(vec3(.055,.021,.082),vec3(.227,.043,.049),pow(rim,3.6));
-       umbra+=vec3(.113,.033,.034)*smoothstep(.617,.985,-p.y/.135);
+       vec3 umbra=mix(vec3(.087,.128,.236),vec3(.331,.183,.266),pow(rim,3.6));
+       umbra+=vec3(.113,.057,.034)*smoothstep(.617,.985,-p.y/.105);
        umbra+=vec3(1.,.21,.041)*.354*pow(min(1.,rim),33.);
        col=mix(col,umbra,1.-smoothstep(.989,1.,rim));
      }
-     vec2 star=p-vec2(.119,.065);
+     vec2 star=p-vec2(.089,.052);
      float f=length(star);
      float spoke=pow(max(.0,cos(atan(star.y,star.x)*6.)),17.);
      float glint=exp(-58.*f)+spoke*.419*exp(-24.*f)+.461*exp(-abs(star.y)*797.-abs(star.x)*9.);
@@ -167,35 +150,31 @@ function buildRuinSky(api){
        float seam=field(flatPos*.386);
        float h=wp.y+seam*8.238+1.387*sin(wp.z*.147+wp.x*.327);
        float broad=swell(vec2(wp.x*.0014+wp.z*.0031,h*.029));
-       float ledge=smoothstep(.24,.93,field(vec2(wp.z*.014,h*.129)));
-       float fissure=field(wp.xz*.133+wp.y*.0013);
-       float sharp=smoothstep(.37,.8,fissure)*.129;
-       float stripe=smoothstep(.16,.846,broad)*.287+.137*ledge+.083*step(.76,sin(1.638*h+broad));
-       hue+=vec3(.94,.56,.33)*(stripe+sharp-.201);
-       hue+=.361*smoothstep(.72,.979,up);
-       hue+=.058*(grain-.5);
-       hue*=vec3(.65,.503,.591)+sideLight*vec3(.82,.81,.552)+vec3(.192,.17,.203)*up;
-       hue+=vec3(.066,.019,.109)*(1.-sideLight);
-       hue+=vec3(.29,.121,.033)*pow(sideLight,5.);
+       float stripe=smoothstep(.274,.835,broad)*.118;
+       vec3 cool=vec3(.298,.303,.477)+hue*vec3(.327,.173,.215);
+       vec3 warm=vec3(.342,.322,.261)+hue*vec3(.816,.959,.912);
+       hue=mix(cool,warm,.161*up+.827*sideLight);
+       hue+=vec3(.94,.56,.33)*(stripe-.064)+.118*smoothstep(.72,.979,up);
+       hue+=vec3(.1,.104,.144)*exp(-max(0.,wp.y)*.05);
        `:`
        vec2 sand=wp.xz;
        float ground=field(sand*.0128);
        float ripples=sin(1.333*sand.x+5.866*sand.y+2.91*ground+.681*sin(sand.x*.791));
-       hue+=vec3(1.,.726,.415)*(ground*.246+.104*grain-.18);
-       hue*=vec3(.684,.533,.581)+sideLight*vec3(.653,.924,.769)+.154*up;
-       hue+=ripples*vec3(.056,.032,.018)*(1.-smoothstep(45.,126.,dist));
+       hue+=vec3(1.,.726,.415)*(ground*.135+.047*grain-.18);
+       hue*=vec3(.643,.493,.604)+sideLight*vec3(.29,.504,.633)+.24*up;
+       hue+=ripples*vec3(.022,.019,.012)*(1.-smoothstep(45.,126.,dist));
        hue+=vec3(.144,.03,.06)*(1.-up);
-       hue+=vec3(.211,.135,.02)*smoothstep(.54,.964,sideLight);
+       hue+=vec3(.081,.135,.126)*smoothstep(.54,.964,sideLight);
        hue+=vec3(.116,.251,.181)*(1.-smoothstep(-1.36,.159,wp.y));
        float shadow=texture2D(coastShadow,sand/256.+.5).r*(1.-smoothstep(114.,126.,max(abs(sand.x),abs(sand.y))));
        hue=mix(hue,hue*vec3(.581,.433,.514)+vec3(.062,.009,.038),shadow);
        float blowing=field((sand+vec2(3.1,-.41)*hour)*vec2(.0069,.042));
        hue+=vec3(.163,.111,.053)*smoothstep(.56,.823,blowing);
        `)+`
-       vec3 fogColour=mix(vec3(1.,.504,.317),vec3(1.,.788,.398),back);
-       float amount=1.-exp(-.000025*dist*dist);
-       hue=mix(hue,fogColour,min(.927,amount));
-       hue+=vec3(.13,.087,.027)*back;
+       vec3 fogColour=mix(vec3(.942,.667,.574),vec3(1.,.791,.563),back);
+       float amount=1.-exp(-.000056*dist*dist);
+       hue=mix(hue,fogColour,min(.963,amount));
+       hue+=vec3(.095,.043,.027)*back;
        gl_FragColor=vec4(pow(max(hue,vec3(.0)),vec3(2.2)),1.);
        #include <colorspace_fragment>
      }`
@@ -235,10 +214,10 @@ function buildRuinSky(api){
    return [x,banks+rolling+peaks,z]
  }
  function land(){
-   patch(214,77,(u,v)=>{
+   patch(164,64,(u,v)=>{
      const a=u*TAU+.933;
      return dune(a,rim(a)+221*v**1.426)
-   },0xffa14e,desert);
+   },0xf9b87c,desert);
    // An outer ring descends below the horizon on the far side.
    patch(123,3,(u,v)=>{
      const a=u*TAU,d=rim(a)+207+v*122;
@@ -628,7 +607,7 @@ function buildRuinSky(api){
        vec2 p=st*vec2(.677,.24)+vec2(hour*.019+seed,seed);
        float shadow=field(p)+field(p*1.966)*.341;
        float f=(1.-smoothstep(.0,.979,length(st)))*smoothstep(.294,.813,shadow);
-       gl_FragColor=vec4(1.,.537,.154,.226*f);
+       gl_FragColor=vec4(1.,.661,.396,.105*f);
        #include <colorspace_fragment>
      }`
    });

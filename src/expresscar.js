@@ -139,7 +139,27 @@ function buildExpressCar(api){
    for(const d of both)box(.976*d,.002,0,.031,.022,25.71,gold,metal)
  }
 
- // Painted vault with a gilded astronomical dial in each bay.
+ // Under the centre dial is the observation bay. On the way there the
+ // constellations on the other four panels trace the path of the train.
+ const routeArt=new T.MeshBasicMaterial({side:T.DoubleSide,map:paint(512,512,(ctx,w,h)=>{
+   const dusk=ctx.createLinearGradient(0,0,w,0);
+   for(const [t,col] of [[0,'#432941'],[.17,'#302347'],[.51,'#183354'],[.83,'#302347'],[1,'#432941']])dusk.addColorStop(t,col);
+   ctx.fillStyle=dusk;ctx.fillRect(0,0,w,h);
+   for(let i=0;i<284;i++){
+    const x=(.5+.499*s(3.778*i))*w,y=(.5+.499*s(12.036*i))*h;
+    ctx.fillStyle=i%3?'#afdadaba':'#ffe8ba94';ctx.fillRect(x,y,1.36,1.36)
+   }
+   for(const k of both){
+    ctx.save();if(k<0){ctx.translate(w,h);ctx.rotate(PI)}
+    const points=[[138,0],[168,102],[124,161],[145,222],[114,301],[162,412],[138,512]];
+    ctx.beginPath();for(const p of points)ctx.lineTo(...p);
+    ctx.strokeStyle='#fec7737d';ctx.lineWidth=1.42;ctx.stroke();
+    for(const [x,y] of points){
+     ctx.save();ctx.translate(x,y);ctx.fillStyle='#ffd28c';compass(ctx,y===301?14:7,4);ctx.restore()
+    }
+    ctx.restore()
+   }
+ })});
  const vaultArt=new T.MeshBasicMaterial({side:T.DoubleSide,map:paint(1024,1024,(ctx,w,h)=>{
    const bg=ctx.createRadialGradient(512,512,0,512,512,727);
    bg.addColorStop(0,'#346783');bg.addColorStop(.65,'#222345');bg.addColorStop(1,'#482440');
@@ -212,7 +232,7 @@ function buildExpressCar(api){
      grid(34,2,(u,v)=>{
        const x=(u-.5)*5.452;
        return [x,arch(x),z+(v-.5)*5.13]
-     },ivory,vaultArt);
+     },ivory,z?routeArt:vaultArt);
      at(0,4.786,z,0,chandelier)
    }
    for(let j=0;j<=5;j++){
@@ -239,12 +259,12 @@ function buildExpressCar(api){
  function curtain(d){
    at(2.068*d,3.599,.157,0,()=>{
      grid(25,14,(u,v)=>{
-       const w=.279+.341*(1-v)**4+.22*v**6;
+       const w=.308+.64*(1-v)**4+.38*v**6;
        const x=(.249-w*u+.041*s(v*PI*2))*d;
        return [x,-v*(2.697-.091*c(u*5*TAU)),.035+.056*s(5*u*TAU)+.058*c(PI*v)]
      },claret,silk);
      curve(17,v=>{
-       const w=.279+.341*(1-v)**4+.22*v**6;
+       const w=.308+.64*(1-v)**4+.38*v**6;
        return [(.249-w+.041*s(v*PI*2))*d,-2.606*v,.043+.058*c(PI*v)]
      },.017,gold,metal);
      box(.072*d,-1.667,.071,.412,.092,.162,gold,metal,0,0,.175*d);
@@ -278,6 +298,13 @@ function buildExpressCar(api){
      if(clear)star(x,.498,.218,.126,gold,metal)
    }
    plane(0,2.184,-.051,4.743,2.736,light,pane);
+   if(!clear){
+    box(0,3.012,.061,4.586,.049,.037,oak,timber);
+    for(const d of both){
+     box(d*1.29,3.267,.043,.047,.523,.046,brass,metal);
+     box(d*.612,3.267,.043,.026,.523,.046,mahogany,timber)
+    }
+   }
    for(const d of both){
      box(2.451*d,1.811,-.007,.294,3.657,.229,oak,timber);
      box(2.325*d,2.147,.076,.079,2.779,.077,gold,metal);

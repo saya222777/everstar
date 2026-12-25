@@ -18,6 +18,10 @@
 
 ## 今晚去哪裡
 
+- [燭宴餐廳的星空](https://saya222777.github.io/everstar/#visit=feast)　踩上長毯，沿著吊燈的細桿往上看。抬高的木拱讓星空從金色樹冠上方露了出來。
+- [月台上的小乘客](https://saya222777.github.io/everstar/#visit=station)　找找趴在行李上打瞌睡的藍圍巾狐狸。登上[星海列車](https://saya222777.github.io/everstar/#visit=express)，到茶桌旁選「與小乘客分享下午茶」，再看看牠。
+- [風笛閣樓的冬天](https://saya222777.github.io/everstar/#visit=loft)　讀完斑斑帶來的信，到右邊的調色盤選一季風景。讓畫筆完成雙箏橋，再抬頭看看天窗。
+- [沉星海庭的鯨群](https://saya222777.github.io/everstar/#visit=lagoon)　走上琉璃廊橋，順著水母的傘蓋往右上方看。等一大一小的鯨魚從頭頂游過。
 - [西窗的晚班車](https://saya222777.github.io/everstar/#visit=feast&view=viaduct)　看列車駛過夕陽下的石拱橋。錯過一班，等大約半分鐘就會有下一班。
 - [東窗的鐘塔](https://saya222777.github.io/everstar/#visit=feast&view=clock)　沿著燭宴餐廳的長窗走，看炊煙從屋頂升起。窗景連結會直接進入第一人稱，按 **V** 或點「視角」可以切換。
 - [星絨宿舍的來信](https://saya222777.github.io/everstar/#visit=dorm&x=-2.65&z=-7.71)　到壁爐左邊找知更鳥釦子，按 **E** 或點「互動」讀榛糖的信。看看床尾的織色書、手作玩偶和綿綿地毯。
@@ -25,7 +29,7 @@
 - [晶潮洞窟](https://saya222777.github.io/everstar/#visit=cave)　沿著木橋暖燈走到鑲晶石座。撥動潮汐琴，等三秒，看看瀑布上的月汐星軌。往左能喚起玫瑰潮，往右輕碰菇傘就能喚醒水母。
 - [天穹星塔](https://saya222777.github.io/everstar/#visit=orrery)　跟著摺紙鳥沿旋梯上樓，將三座星儀的指針轉向金星。每次校準都會在拱窗前浮現一幅星鶴圖樣。走近已校準的星儀按 **E** 或點互動鍵就能重播。穿過玻璃橋，在星盤前放飛星鶴。
 
-這兩個連結會直接從當地入口出發。想一起走的話，進場後用「好友同行」建立房間，再把邀請連結分享給朋友。
+想一起走的話，進場後用「好友同行」建立房間，再把邀請連結分享給朋友。
 
 ## 好友同行版（電腦下載）
 

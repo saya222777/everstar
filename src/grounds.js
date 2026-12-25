@@ -94,6 +94,35 @@ function inlay(x,y,z,r){
 function fountains(){
  const x=-26;
  shadow(x,0,0,9.55);
+ const poolGlass=new T.ShaderMaterial({
+  uniforms:{clock:clockUniform,moon:nightUniform},
+  vertexShader:`varying vec2 p;
+   void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 p;uniform float clock,moon;
+   void main(){
+    float r=length(p);
+    float wave=sin(p.x*31.+clock)*.012+cos(p.y*19.-clock*1.6)*.015;
+    float beam=pow(.5+.5*cos(34.*r+clock*1.34+4.*wave),9.);
+    vec3 c=mix(vec3(.011,.128,.171),vec3(.089,.554,.535),smoothstep(.17,.75,r));
+    c*=1.-.72*smoothstep(.83,1.,r);
+    c+=vec3(.27,.32,.27)*beam*(.25+.75*max(0.,cos(p.x*16.+clock+4.*p.y)));
+    gl_FragColor=vec4(c*(1.-moon*.46),1.);
+    #include <colorspace_fragment>
+   }`
+ });
+ b.emit(cached('lily-pool',()=>new T.CircleGeometry(1,56)),matrix(x,.901,0,3.033,3.033,1,-PI/2,0,0),0xffffff,poolGlass);
+ for(let i=0;i<10;i++)at(x,0,0,TAU*(i+.5)/10,()=>{
+  const r=2.428+.25*Math.sin(i*3.844);
+  cyl(0,.917,r,.314,.273,.042,i%2?0x287365:0x539065,base,10);
+  if(i%3===0)return;
+  at(0,.936,r,0,()=>{
+   for(let j=0;j<7;j++)at(0,0,0,TAU*j/7,()=>{
+    cyl(0,.083,.083,.011,.069,.192,j%2?0xfff4d9:0xfca99a,base,5,.627);
+    orb(0,.042,.136,.073,.055,.122,0xffc9b1)
+   });
+   orb(0,.122,0,.081,.084,.081,0xffbc46,unlit)
+  })
+ });
  for(const [r,y,h,c] of [[3.6,.1,.21,edge],[3.4,.26,.24,stoneTrim],[3.17,.54,.47,sand],[3.29,.79,.17,stoneTrim],[3.26,.66,.06,golden],[3.05,.87,.04,0x51a9b3]])
   cyl(x,y,0,r,r,h,c,base,32);
  cyl(x,1.78,0,.31,.71,1.88,stoneTrim);
@@ -105,10 +134,18 @@ function fountains(){
   for(let i=0;i<10;i++)at(x,y+.36,0,TAU*i/10,()=>{
    for(let j=0;j<10;j++){
     const p=j/10,q=(j+1)/10,h=r>1?1.84:1.18;
-    beam(0,-p*p*h,r+p*.68,0,-q*q*h,r+q*.68,.044,0x9adfe4,unlit,5);
+    beam(0,-p*p*h,r+p*.68,0,-q*q*h,r+q*.68,.046-p*.024,0x88dae0,unlit,5,.046-q*.024,true);
+   }
+   if(r>1){
+    ring(0,-1.84,2.36,.18,.013,0xabfbf4,unlit,PI/2,0,0,18);
+    for(const u of [-.067,.071])orb(u,-1.823,2.36,.064,.047,.087,0xc2fcf0,unlit)
    }
   })
  }
+ for(let i=0;i<16;i++)at(x,0,0,TAU*i/16,()=>{
+  box(0,.521,3.15,.108,.33,.106,stoneTrim);
+  box(0,.521,3.222,.119,.119,.04,i%2?golden:0x2b6969,base,0,0,.785)
+ });
  obstacle(x,0,3.47,.92);obstacle(x,0,1.47,4.54);
 }
 function observatory() {
@@ -146,9 +183,9 @@ function observatory() {
  },1,0,-1.0);
  obstacle(x,0,1.21,3.1)
 }
-batch('庭院與花園',gardens);
-batch('流泉',fountains);
-batch('觀星露臺',observatory);
+campusBatch('庭院與花園',gardens);
+campusBatch('流泉',fountains);
+campusBatch('觀星露臺',observatory);
 batch('星盤',()=>inlay(0,0,0,4.55));
 
 const orrery=batch('浮空星儀',()=>{
@@ -175,6 +212,7 @@ for(let i=0;i<leaves.count;i++){
 }
 leaves.frustumCulled=false;scene.add(leaves);
 function animateCampus(t) {
+ bridgeBreeze(t);
  orrery.position.set(0,5.49+Math.sin(t*1.13)*.19,0);
  orrery.rotation.set(Math.sin(t*.38)*.48,t*.27,.36);
  starGlow.position.copy(orrery.position);

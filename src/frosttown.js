@@ -8,7 +8,8 @@ function buildFrostTown(api){
        timber=0x683447,wood=0x995446,cedar=0xbe7450,ginger=0xe6a55c,choc=0x4e2029,
        brass=0xce7848,gold=0xffbf6c,honey=0xffdf85,cream=0xffeed1,ivory=0xfff5d3,
        frost=0xeff9ff,snow=0xffffff,ice=0xbadcf8,aqua=0x8efaff;
- const colours=[0xff9c96,0xffd88d,0x82beb8,0xd5788d,0x80b5e7,0xbbb0ee,0xe8a273,0xe48995];
+ const colours=[0xde8884,0xffd88d,0x75adb6,0xad6885,0x76a4cf,0xbea1c1,0xe8ad7a,0xd38b94];
+ const flues=[];
  let state=6248623;
  function rand(lo=0,hi=1){state=(Math.imul(state,1664525)+1013904223)>>>0;return lo+(hi-lo)*state/4294967296}
  const choose=a=>a[Math.floor(rand(0,a.length))];
@@ -130,7 +131,8 @@ function buildFrostTown(api){
      const x=w*rand(.18,.291)*(idx%2?1:-1),y=h+rise*(tall?.812:.994);
      box(x,y-.815,-.778,.716,2.921,.717,timber);
      box(x,y+.517,-.778,.968,.246,.966,cedar);
-     box(x,y+.694,-.778,.995,.145,.985,frost)
+     box(x,y+.694,-.778,.995,.145,.985,frost);
+     if(row===0||idx%3===0)flues.push(V(x,y+.759,-.778).applyMatrix4(b.transform))
    }
    if(rich){
      for(const q of both){
@@ -324,7 +326,9 @@ function buildFrostTown(api){
      const n=[24,30,37][row];
      for(let j=0;j<n;j++){
        const a=(j+row*.381)*TAU/n,r=[34.158,43.737,51.625][row]+rand(-.412,.443);
-       const y=row===0?0:row===1?4.239+1.326*s(4*a):9.63+2.028*s(4*a+.279);
+       // Break the skyline in the valley just behind the Christmas tree.
+       const dip=Math.pow(Math.max(0,c(a)),14);
+       const y=row===0?0:row===1?4.239+1.326*s(4*a)-dip*2.77:8.9+2.028*s(4*a+.279)-dip*6.966;
        const w=rand(6.194,7.663),d=rand(5.072,5.692),floors=row?2+(j%3===0?1:0):2+(j%5===0?1:0);
        radialAt(a,r,y,()=>{
          if(row){
@@ -796,6 +800,20 @@ function buildFrostTown(api){
  }
 
  batch('霜星 • 雪夜山城',()=>{town();streets();accents()},scene,false);
+ // A shared field of fine chimney smoke softens the distant roofline.
+ const chimneyGeo=new T.BufferGeometry(),n=flues.length*9;
+ const drift=new T.BufferAttribute(new Float32Array(n*3),3),shade=new T.BufferAttribute(new Float32Array(n*4),4);
+ for(let i=0;i<n;i++)shade.setXYZW(i,.768,.81,1,.189*(1-(i%9)/9));
+ chimneyGeo.setAttribute('position',drift);chimneyGeo.setAttribute('color',shade);
+ const winterAir=new T.Points(chimneyGeo,new T.PointsMaterial({size:2.918,map:halo,transparent:true,depthWrite:false,vertexColors:true}));
+ winterAir.frustumCulled=false;winterAir.name='小鎮的炊煙';scene.add(winterAir);
+ api.tick(t=>{
+  for(let i=0;i<n;i++){
+   const j=Math.floor(i/9),u=(i%9+(t*1.9+j*.334)%1)/9,p=flues[j];
+   drift.setXYZ(i,p.x+u*(u*3.2+s(j+u*6-t*.49)),p.y+u*5.76,p.z+u*.686*c(j+t*.31+u*4))
+  }
+  drift.needsUpdate=true
+ });
  batch('小熊熱可可',()=>at(-22,0,0,half,()=>{stall();sweets()}),scene,false);
  cocoaBear();
  api.tick(t=>{glint.forEach((mat,i)=>mat.color.setScalar(.743+.249*s(t*2.55+i*1.61)))})

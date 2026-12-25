@@ -90,10 +90,10 @@ function botany(){
        bell?(v+.22)*sin(.9*t)**.582:sin(t)**.776;
    const fluting=(lip?.101:orchid?.046:.013)*Math.cos(7*x*PI+v*8)*v*v;
    const y=lip?-.315*sin(t)+.35*v*v:orchid?-.119*sin(t*1.73):bell?-.441*sin(t):-.157*sin(t)+.079*v*v;
-   return [.5*x*width,y+edge*width*.105+fluting,v+.014*sin(x*9)*v]
+   return [.5*x*width,y+edge*width*.116+fluting,v+.014*sin(x*9)*v]
   });
   gradient(geo,matrix(0,0,0,w,h,h,-pitch,0,roll),satin,colors,
-   (u,v)=>.761+.239*Math.pow(cos(PI*(u-.5)),2)+.135*cos(u*TAU*4+v*6.4)+.19*(u===.5))
+   (u,v)=>.486+.543*Math.pow(cos(PI*(u-.5)),2)+.04*cos(u*TAU*4+v*6.4)+.134*(u===.5))
  }
  function rosette(x,y,z,s,n=8){
   at(x,y,z,rand(0,TAU),()=>{
@@ -143,40 +143,74 @@ function botany(){
 const honey=0xffbc45;
 function mural(){
  // A single 360° painting behind the radial panes; RGB gradients through the night mist.
- const tex=paint(4096,768,(c,w,h)=>{
+ const phone=document.documentElement.classList.contains('touch');
+ const tex=paint(phone?2048:3072,phone?384:576,c=>{
+  const w=4096,h=768,f=phone?.5:.75;c.scale(f,f);
   const sky=c.createLinearGradient(0,0,0,h);
-  ['#081335','#18286a','#375494','#3797b3','#8ccfbf','#836aa4','#263863'].forEach((a,i)=>sky.addColorStop(i/6,a));
+  ['#090f36','#111b50','#182354','#254481','#6276b8','#da96ac','#4f6096'].forEach((a,i)=>sky.addColorStop(i/6,a));
   c.fillStyle=sky;c.fillRect(0,0,w,h);
   for(let j=0;j<w;j+=3){
    const u=j*TAU/w,y=123+97*sin(3.32*u)+41*sin(8*u)+14*sin(u*24),d=rand(113,241);
    const g=c.createLinearGradient(0,y-d*.225,0,y+d);
-   g.addColorStop(0,'#5b63d500');g.addColorStop(.57,'#8dcaff44');g.addColorStop(.79,'#5deed488');g.addColorStop(1,'#8bfabb00');
+   g.addColorStop(0,'#5b63d500');g.addColorStop(.57,'#8dcaff29');g.addColorStop(.79,'#5deed445');g.addColorStop(1,'#8bfabb00');
    c.fillStyle=g;c.fillRect(j,0,3,h)
   }
-  for(let j=0;j<1479;j++)compassStar(c,rand(0,w),rand(0,h*.731),rand(.89,5.381),4,'#d6f9ff');
-  for(let row=0;row<3;row++){
-   c.beginPath();c.moveTo(0,h);
-   for(let j=0;j<=w;j+=8){
-    const u=j*TAU/w;
-    c.lineTo(j,483+row*75+42*sin(14*u+row)+63*cos(5*u+.9*row)+rand(-12,12))
-   }
-   c.lineTo(w,h);c.fillStyle=['#625a91','#42467e','#193f5c'][row];c.fill()
-  }
-  for(let i=0;i<598;i++){
-   const x=rand(0,w),y=rand(548,752)+32*sin(x*.01),size=rand(29,130);
-   c.fillStyle=y<626?'#344972':'#183752';
-   for(let j=0;j<4;j++){
-    const y0=y+j*size*.141,b=(.031+.016*j)*size;
-    c.beginPath();c.moveTo(x-b,y0);c.lineTo(x,y0-size*.304);c.lineTo(x+b,y0);c.fill()
-   }
-  }
-  for(let j=0;j<270;j++){
-   const x=rand(0,w),y=rand(465,685);
+  for(let j=0;j<1479;j++)compassStar(c,rand(0,w),rand(0,h*.731),rand(.54,3.44),4,'#d6f9ffad');
+  for(let j=0;j<53;j++){
+   const x=rand(0,w),y=rand(340,642);
    c.fillStyle='#c6f1ff1d';
    c.beginPath();c.ellipse(x,y,rand(23,132),rand(1,6),0,0,TAU);c.fill()
   }
  });
  return new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:tex,fog:false})
+}
+function moonGarden(){
+ // Outside the panes, four ridges and their pines move past one another as
+ // the player walks around the pond. Only the sky stays on the distant dome.
+ const dusk=new T.MeshBasicMaterial({fog:false,side:T.DoubleSide,vertexColors:true});
+ batch('月露山影',()=>{
+  for(let j=0;j<4;j++){
+   const r=[86,67,46,34][j],h=[15,10,5.3,2.8][j];
+   const color=[0x696396,0x455283,0x263f68,0x14334c][j];
+   const lo=[0xb595c7,0x7486b3,0x5780a1,0x1f6771][j];
+   const top=a=>h+(6.4-j*1.56)*(.71*sin(a*4+j)+.41*cos(a*8-j*1.1)+.31*sin(a*13+j*.5));
+   const ridge=form(144,1,'ridge'+j,(u,v)=>{
+    const a=u*TAU,d=r+2.32*sin(a*7);
+    return [d*sin(a),v?top(a):-4,d*cos(a)]
+   });
+   gradient(ridge,matrix(0,0,0,1,1,1,0,0,0),dusk,[lo,lo,color],()=>1);
+   if(j!==1&&j!==3)continue;
+   for(let i=0;i<92;i++){
+    const a=TAU*i/92+.024*sin(i*2.46),d=r+2.32*sin(a*7),x=d*sin(a),z=d*cos(a),y=top(a)-.61;
+    const b=.71+.62*sin(i*5.12)**2,H=(j===1?5.11:3.08)*b,R=H*.197;
+    for(let k=0;k<3;k++)cyl(x,y+H*(.22+.21*k),z,0,R*(1-k*.19),H*.62,color,dusk,5)
+   }
+  }
+  const disc=cached('houseMoon',()=>new T.CircleGeometry(1,72));
+  b.emit(disc,matrix(0,30.92,-86,3.525,3.525,1,.314,0,0),0xfff6cd,dusk)
+ },scene,false);
+ const shafts=paint(128,256,(ctx,w,h)=>{
+  for(let x=0;x<w;x++){
+   const f=sin(PI*x/w)**2*(.71+.14*cos(x*.25)+.14*cos(x*.096));
+   const g=ctx.createLinearGradient(0,0,0,h);
+   for(const [p,y] of [[0,0],[.32,.39],[.67,.24],[1,0]])g.addColorStop(p,'rgba(213,235,255,'+f*y+')');
+   ctx.fillStyle=g;ctx.fillRect(x,0,1,h)
+  }
+ });
+ const glowMap=map=>new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide,map,transparent:true,
+  depthWrite:false,blending:T.AdditiveBlending});
+ const light=glowMap(halo),mist=glowMap(shafts);
+ light.forceSinglePass=mist.forceSinglePass=true;
+ batch('月下雙瀑',()=>{
+  plane(0,30.92,-85.6,45,45,0x70424c,light,0,.32);
+  plane(0,30.92,-85.5,18,18,0x89623c,light,0,.32);
+  for(const s of sides){
+   plane(s*8.46,2.86,-10.96,11,9.6,0x60b2b9,light);
+   plane(s*8.49,7.86,-10,6.44,23.31,0x82c6fb,mist,0,.31,.316*s);
+   plane(s*6.51,8.4,-9.86,1.39,24.36,0xa1ccf4,mist,0,.31,.332*s);
+   plane(s*11.5,.78,2.26,8.3,1.69,s===1?0x49dbca:0xffb346,light)
+  }
+ },scene,false)
 }
 function brasshouse(plants){
  const graphic=mural(),n=24,radius=22.291;
@@ -190,7 +224,7 @@ function brasshouse(plants){
   }
   g.computeVertexNormals();return g
  });
- b.emit(shell,matrix(0,0,0,1,1,1,0,0,0),0xffffff,graphic);
+ b.emit(shell,matrix(0,-3,0,5.94,5.94,5.94,0,0,0),0xffffff,graphic);
  cyl(0,-.281,0,22.817,22.817,.554,0x828a8c,floor,64);
  for(const [y,r,t,c] of [[.3,22.205,.368,verdigris],[1.243,22.194,.148,gold],[1.489,22.181,.071,brass],[5.81,22.23,.101,ironwork],
  [9.812,22.29,.169,ironwork],[10.38,22.291,.239,gold],[14.86,21.217,.169,ironwork],[18.733,18.144,.284,ironwork],
@@ -208,12 +242,13 @@ function brasshouse(plants){
    for(const s of sides){
     box(1.091*s,5.769,22.24,.073,8.982,.076,ironwork);
     beam(2.903*s,6.302,22.08,0,9.854,22.08,.061,brass);
-    ring(1.744*s,7.813,22.08,.841,.055,verdigris,base,0,0,0,20)
+    if(j%3===0)ring(1.744*s,7.813,22.08,.841,.055,verdigris,base,0,0,0,20)
    }
    box(0,.762,22.163,5.974,1.506,.492,0x285863,stone);
-   ring(0,8.552,22.118,.968,.069,brass,base,0,0,0,24);
-   pin(0,8.525,22.014,.201,0xffdd91);
-   for(const s of sides)beam(0,8.526,22.069,.416*s,8.526,22.063,.043,pearl,unlit,4)
+   if(j%3===0){
+    ring(0,8.552,22.118,.968,.069,brass,base,0,0,0,24);
+    pin(0,8.525,22.014,.201,0xffdd91)
+   }
   });
   const end=rand(4.599,7.701);
   for(let i=0;i<14;i++){
@@ -226,7 +261,7 @@ function brasshouse(plants){
  // Pendant pods suspended from the brass gallery, with lights trailing like rain.
  for(const [y,r] of [[15.437,12.342],[18.349,7.337]]){
   band(0,y,0,r,.082,gold,base,64);
-  for(let i=0;i<20;i++)at(0,0,0,TAU*i/20,()=>{
+  for(let i=0;i<12;i++)at(0,0,0,TAU*(i+.5)/12,()=>{
    const h=y-rand(1.824,5.606);
    beam(0,h,r,0,y,r,.018,gold,base,5);
    if(i%4===0)beam(0,y,r,0,y+4.914,r,.046,brass);
@@ -298,13 +333,13 @@ function tracery(){
  });
  const glass=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,vertexColors:true,alphaTest:.43});
  for(let i=0;i<24;i++)at(0,0,0,i*TAU/24,()=>{
-  if(i%2)plane(0,11.929,21.003,4.006,6.016,0xffffff,glass,PI,-.167);
+  if(i%6===3)plane(0,11.929,21.003,4.006,6.016,0xffffff,glass,PI,-.167);
   for(const s of sides){
    const arch=[[0,13.161,21.587],[s*1.624,12.493,21.924],[s*2.391,11.679,22.012],[s*2.987,10.482,22.072]];
-   if(!(i%2)){
+   if(i%6!==3&&i%6!==0){
     filament(arch,.062,brass,base,5,11);
     filament(arch.map(([x,y,z])=>[x,y-.212,z]),.023,gold,base,4,8);
-    ring(s*1.016,11.356,22.023,.767,.045,verdigris,base,0,0,0,16)
+    if(i%3===1)beam(.61*s,10.388,22.023,.61*s,11.008,22.023,.027,brass,base,4)
    }
   }
  })
@@ -329,9 +364,10 @@ function wisteria(plants){
 }
 
 function terrace(){
- const texture=paint(2048,2048,(ctx,w,h)=>{
+ const resolution=document.documentElement.classList.contains('touch')?1024:1536;
+ const texture=paint(resolution,resolution,(ctx,w,h)=>{
   ctx.translate(w/2,h/2);ctx.scale(w/44.9,w/44.9);
-  ctx.fillStyle='#173446';ctx.fillRect(-23,-23,46,46);
+  ctx.fillStyle='#284455';ctx.fillRect(-23,-23,46,46);
   function arc(r,color,lw,end=TAU){
    ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();ctx.arc(0,0,r,0,end);ctx.stroke()
   }
@@ -339,30 +375,43 @@ function terrace(){
    const n=42+Math.floor(i/3)*8;
    ctx.rotate(.941);
    for(let j=0;j<n;j++){
-    arc(7+i*.776,pick(['#799091','#849698','#8e9c9e','#7b9197','#829398','#8a9da2']),.751,TAU/n-.003);
+    arc(7+i*.776,pick(['#506075','#54677c','#54667a','#526578','#586a7d','#596c80']),.761,TAU/n-.0015);
     ctx.rotate(TAU/n)
    }
   }
-  for(const r of [7.7,10.336,15.733,20.299]){
-   arc(r,'#143e54',.422);arc(r,'#5e9081',.182);
-   arc(r-.119,'#ffc469',.049);arc(r+.119,'#ffce71',.049);
-   for(let j=0;j<72;j++){
-    compassStar(ctx,r,0,.192,4,'#ffe598',.43);
-    ctx.rotate(TAU/72)
-   }
+  // Keep the brass at the water's edge. The broad aisle catches pools
+  // of warm and cool light from the two flowers that supply the recipe.
+  for(const r of [7.7,15.733,20.299]){
+   arc(r,'#193849',.343);arc(r,'#418681',.146);
+   arc(r-.138,'#e8af68',.041);arc(r+.138,'#f3c77f',.041)
+  }
+  for(let j=0;j<12;j++){
+   compassStar(ctx,7.73,0,j%3===0?.291:.146,4,'#ffe5a8',.243);
+   ctx.rotate(TAU/12)
   }
   for(let j=0;j<24;j++){
-   for(const s of sides){
-    ctx.beginPath();ctx.moveTo(7.892,0);ctx.quadraticCurveTo(8.711,.813*s,10.141,0);
-    ctx.strokeStyle='#376774';ctx.lineWidth=.076;ctx.stroke();
-    for(const v of [10.536,15.528]){
-     ctx.beginPath();ctx.moveTo(v,0);ctx.quadraticCurveTo(13,1.831*s,13,0);
-     ctx.fillStyle='#3d7077';ctx.fill();ctx.strokeStyle='#ffd58e';ctx.lineWidth=.043;ctx.stroke()
-    }
-   }
-   compassStar(ctx,13,0,.429,8,'#ffd58e',.314);
-   compassStar(ctx,8.881,0,.426,4,'#ffe5a8',.223);
+   const g=ctx.createLinearGradient(10,0,22,0);
+   g.addColorStop(0,'#13214200');g.addColorStop(1,'#1122386b');
+   ctx.fillStyle=g;
+   ctx.beginPath();ctx.moveTo(8,-.21);ctx.lineTo(22,-.62);ctx.lineTo(22,.62);ctx.lineTo(8,.21);ctx.fill();
    ctx.rotate(TAU/24)
+  }
+  for(let j=0;j<4;j++){
+   // Four shallow moon inlays guide the eye from the door to the water.
+   ctx.save();ctx.translate(11.93,0);ctx.scale(.77,.77);
+   for(const s of [-1,1]){
+    ctx.beginPath();ctx.moveTo(1.81,0);ctx.bezierCurveTo(.57,.57*s,-1.29,.484*s,-2.1,0);
+    ctx.fillStyle='#254b60';ctx.fill();ctx.strokeStyle='#ab9570';ctx.lineWidth=.038;ctx.stroke()
+   }
+   ctx.beginPath();ctx.moveTo(0,.61);ctx.arc(0,0,.61,PI/2,PI*2.5);ctx.fillStyle='#203c56';ctx.fill();
+   ctx.strokeStyle='#c4aa72';ctx.lineWidth=.039;ctx.stroke();
+   ctx.beginPath();ctx.arc(0,0,.48,-PI/2,PI/2);ctx.quadraticCurveTo(-.34,0,0,-.48);
+   ctx.fillStyle='#dfbc8e';ctx.fill();ctx.restore();ctx.rotate(PI/2)
+  }
+  for(const [x,y,col] of [[0,9,'#a0c5dc63'],[11.63,2.42,'#65e3ffc4'],[-11.63,2.42,'#fea854c4']]){
+   const g=ctx.createRadialGradient(x,y,.4,x,y,7);
+   g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');
+   ctx.fillStyle=g;ctx.fillRect(x-7,y-7,14,14)
   }
  });
  const tile=mat({map:texture});
@@ -445,9 +494,9 @@ function water(api){
   'float t=uTime*.79;float r=length(p);',
   'vec2 a=p*vec2(5.,11.)+vec2(1.87*sin(2.1*p.y+2.*t),1.66*cos(1.37*p.x-t));',
   'float y=.33*(sin(a.x+t)+sin(a.y+t*1.3)+sin((a.y-a.x)*1.45-t));',
-  'vec3 c=mix(vec3(.011,.036,.203),vec3(.025,.538,.59),smoothstep(.4,7.2,r));',
-  'c+=vec3(.091,.23,.29)*smoothstep(.02,.82,y);',
-  'c+=vec3(.083,.189,.182)*smoothstep(.635,1.,sin(7.*r-3.*t+y*2.2));',
+  'vec3 c=mix(vec3(.011,.036,.203),vec3(.014,.264,.346),smoothstep(.4,7.2,r));',
+  'c+=vec3(.046,.133,.172)*smoothstep(.02,.82,y);',
+  'c+=vec3(.042,.12,.145)*smoothstep(.635,1.,sin(7.*r-3.*t+y*2.2));',
   'c+=vec3(1.,.74,.51)*smoothstep(.79,.975,y);',
   'c+=vec3(.601,.073,.352)*exp(-.263*dot(p,p));',
   'gl_FragColor=vec4(c,1.);',
@@ -479,7 +528,7 @@ function garden(plants){
     cyl(0,.254,0,diam,diam*.835,.519,0x254352,stone,18);
     cyl(0,.514,0,diam*1.04,diam,.136,brass,base,18);
     cyl(0,.595,0,diam-.052,diam,.138,0x39402c,base,18);
-    const col=pick([plum,mango,teardrop,[0x575bbb,0x858eed,0xffebb7]]);
+    const col=pick([[0x5f437e,0xb77cc5,0xffacda],[0x512f69,0xbd748e,0xffccac],[0x293586,0x6888cf,0x9ce8e5],[0x575bbc,0x8c95ef,0xffebb7]]);
     const height=h?4.654:large?7.064:rand(4.562,6.557),d=rand(.114,1.219);
     const control=[[0,.562,0],[-.773,height*.398,-.32],[.367,height*.791,-.774],[d,height+.343,.119],[d-.247,height,1.017]];
     filament(control,.126,0x338256,base,7,18);
@@ -681,7 +730,7 @@ function moonLily(plants){
  const layers=[];
  for(let j=0;j<4;j++){
   const count=[14,12,9,8][j],length=[5.04,4.632,3.727,2.961][j];
-  const col=[[0x533771,0xa1478e,0xff98ae],[0x941779,0xff6398,0xffb1c5],
+  const col=[[0x393082,0xad458a,0xffbea2],[0x941779,0xff6398,0xffb1c5],
   [0xce3b76,0xff93a4,0xffead0],[0xd26e55,0xffc67a,0xffffcc]][j];
   const group=batch('眠月芙蕖・花輪',()=>{
    for(let i=0;i<count;i++)at(0,0,0,i*TAU/count,()=>{
@@ -690,11 +739,11 @@ function moonLily(plants){
   },scene,false);
   // Fold every petal about its own tangent, keeping the outer silhouette smooth in motion.
   const mesh=group.children[0],geo=mesh.geometry,pos=geo.attributes.position,bud=pos.clone(),n=pos.count/count;
-  const tilt=1.17-j*.178;
+  const tilt=1.09-j*.165;
   for(let i=0;i<pos.count;i++){
    const a=Math.floor(i/n)*TAU/count,x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
    const d=x*sin(a)+z*cos(a)-.213,k=x*cos(a)-z*sin(a);
-   const f=i%n/n,edge=d*cos(tilt)-y*sin(tilt)+.213-.887*f**3;
+   const f=i%n/n,edge=d*cos(tilt)-y*sin(tilt)+.213-1.423*f**3+.221*sin(f*PI);
    bud.setXYZ(i,k*cos(a)+edge*sin(a),y*cos(tilt)+d*sin(tilt),-k*sin(a)+edge*cos(a))
   }
   geo.morphAttributes.position=[bud];mesh.updateMorphTargets();
@@ -720,10 +769,10 @@ function moonLily(plants){
  return {heart,layers}
 }
 
-registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.081],paths:steps,terrain,
+registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths:steps,terrain,
  outdoor:false,fog:[0x373259,.0124],light:[0xbcf5ff,1.787,0xaf9adb,0xffdba6,1.34],
  build(api){
-  const plants=botany();
+  const plants=botany();moonGarden();
   batch('月露溫室・拱頂與花架',()=>brasshouse(plants));
   batch('月露溫室・鏡池和雙瀑',()=>{
    terrace();for(const s of sides)cascade(plants,s);

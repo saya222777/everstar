@@ -1234,11 +1234,15 @@ function stainedPane(x,z,w,top,a) {
   }
  })
 }
+// Steepen the barrel vault above its spring line. The gallery, lamps and
+// long windows retain their proportions at eye level.
+const vaultRise=3.4,roundelY=12.08;
+const rafterHeight=x=>8.462+(7.942+vaultRise)*Math.sqrt(Math.max(0,1-(x/12.767)**2));
 function vault(z){
  const path=[];
  for(let j=0;j<=24;j++){
   const a=j*PI/24;
-  path.push([12.767*Math.cos(a),8.462+7.942*Math.sin(a),z])
+  path.push([12.767*Math.cos(a),8.462+(7.942+vaultRise)*Math.sin(a),z])
  }
  oakTrim(path,.328,oak,27,8);
  oakTrim(path.map(([x,y,z])=>[x*.989,y-.242,z]),.102,oakEdge,27);
@@ -1253,15 +1257,16 @@ function vault(z){
   for(const [y,w,d,c] of [[.15,1.121,.29,walnut],[.664,.988,.751,darkJade],[1.086,1.016,.114,oakEdge],[1.192,.917,.068,patina],[6.116,.914,.143,oakEdge],[6.26,.939,.086,patina],[7.987,.93,.213,oakEdge],[8.194,1.074,.219,walnut],[8.378,1.217,.157,oakEdge]]){
    box(x,y,z,w,d,w,c)
   }
-  const arc=[[9.57,5.731],[9.17,7.96],[7.88,10.347],[5.69,12.287],[2.94,13.939],[0,15.367]];
+  const arc=[[9.57,5.731],[9.27,8.49],[8.12,11.83],[6.18,14.65],[3.48,16.82],[0,18.71]];
   const rib=(dy,dz)=>arc.map(([u,y])=>[u*s,y+dy,z+dz]);
   oakTrim(rib(0,0),.294,oak,16,7);
   oakTrim(rib(-.259,.014),.091,oakEdge,16);
   oakTrim(rib(-.284,.091),.037,patina,16);
-  for(const [u,y,Y] of [[3.623,13.49,16.07],[6.227,11.896,15.379],[8.192,9.758,14.597],[9.593,8.469,13.739]]){
+  for(const [u,y] of [[3.48,16.82],[6.18,14.65],[8.12,11.83],[9.593,8.469]]){
+   const Y=rafterHeight(u);
    box(u*s,(y+Y)*.5,z,.174,Y-y,.249,oak)
   }
-  beam(x,8.5,z,4.236*s,15.758,z,.139,oak,base,6,.139,true);
+  beam(x,8.5,z,4.236*s,rafterHeight(4.236),z,.139,oak,base,6,.139,true);
   beam(x,7.978,z,9.907*s,8.902,z,.173,oakEdge,base,6,.18,true)
  }
 }
@@ -1269,9 +1274,10 @@ function vault(z){
 // the openings to the plane of the frame so an oblique view stays clear.
 function gableWall(s){
  const wall=new T.Shape();
- wall.moveTo(-13.17,-.12);wall.lineTo(-13.17,16.82);wall.lineTo(13.17,16.82);
+ const top=16.94+vaultRise;
+ wall.moveTo(-13.17,-.12);wall.lineTo(-13.17,top);wall.lineTo(13.17,top);
  wall.lineTo(13.17,-.12);wall.closePath();
- const circle=new T.Path();circle.absarc(0,10.57,3.16,0,TAU,false);wall.holes.push(circle);
+ const circle=new T.Path();circle.absarc(0,roundelY,3.16,0,TAU,false);wall.holes.push(circle);
  for(const side of sides){
   const a=6.42*side-2.36,b=a+4.72,window=new T.Path();
   window.moveTo(a,1.39);window.lineTo(b,1.39);window.lineTo(b,10.6);
@@ -1284,7 +1290,9 @@ function gableWall(s){
 function conservatory(){
  const parquet=oldParquet(),rug=runnerCloth();
  const sky=basicMap(feastPaint(512,(c,n)=>{
-  c.fillStyle='#192f39';c.fillRect(0,0,n,n);
+  const wash=c.createLinearGradient(0,0,n,0);
+  wash.addColorStop(0,'#345359');wash.addColorStop(.5,'#151f39');wash.addColorStop(1,'#345359');
+  c.fillStyle=wash;c.fillRect(0,0,n,n);
   for(let j=0;j<14;j++){
    const x=rand(0,n),y=rand(0,n),r=rand(32,127),g=c.createRadialGradient(x,y,0,x,y,r);
    g.addColorStop(0,'#3d897639');g.addColorStop(1,'#448e7800');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
@@ -1296,10 +1304,10 @@ function conservatory(){
   }
  }),{side:T.DoubleSide});
  const roof=new T.CylinderGeometry(1,1,1,32,1,true,-PI/2,PI);
- b.emit(roof,matrix(0,8.493,0,13.064,40.472,8.318,-PI/2,0,0),0xffffff,sky,4,5);
+ b.emit(roof,matrix(0,8.493,0,13.064,40.472,8.318+vaultRise,-PI/2,0,0),0xffffff,sky,1,2);
  for(let i=0;i<=12;i++){
   const a=i*PI/12;
-  const x=12.86*Math.cos(a),y=8.462+8.083*Math.sin(a);
+  const x=12.86*Math.cos(a),y=8.462+(8.083+vaultRise)*Math.sin(a);
   beam(x,y,20.1,x,y,-20.1,.143,oak,base,7,.143,true)
  }
  box(0,-.25,0,26,.5,40,0x53302b);
@@ -1310,7 +1318,7 @@ function conservatory(){
   box(12.9*s,8.364,0,.356,.449,38.64,0x6b5141,stone);
   for(let j=-3;j<=3;j++)box(12.9*s,4.77,j*6.44,.29,6.83,.589,oak);
   gableWall(s);
-  wall(s*13,0,1.13,40.64,12);wall(0,20*s,26.7,1.067,16);
+  wall(s*13,0,1.13,40.64,12);wall(0,20*s,26.7,1.067,16.94+vaultRise);
   box(0,.646,19.012*s,26.22,1.292,.245,oak);
   for(let i=-9;i<=9;i++)box(i*1.38,.66,18.884*s,1.237,.827,.098,darkJade);
   for(const y of [.186,1.198])box(0,y,18.81*s,26,.122,.149,oakEdge);
@@ -1346,7 +1354,7 @@ function conservatory(){
    }
    foliage(s*10.841,0,side*17.939,1.868,true);obstacle(s*10.841,side*17.939,.942,3.332)
   }
-  at(0,10.57,18.984*s,s>0?PI:0,()=>roundGlass(0,0,0,3.167))
+  at(0,roundelY,18.984*s,s>0?PI:0,()=>roundGlass(0,0,0,3.167))
  }
  for(let i=-3;i<=3;i++)vault(i*6.44);
  door(0,18.732,1.645);wall(0,19.203,5.765,1.002,5.472);
@@ -1684,7 +1692,9 @@ function banquetTable(x,z,idx,cloth,note) {
 }
 function crown(x,z) {
  const y=5.28;
- beam(x,15.987,z,x,y+.347,z,.056,patina);
+ const tie=rafterHeight(x)+.58;
+ beam(x,tie,z,x,y+.347,z,.056,patina);
+ cyl(x,tie-.146,z,.224,.094,.322,oakEdge,base,8);
  cyl(x,y+2.714,z,.236,.136,.306,patina,base,10);
  for(const [h,r,n] of [[y,1.439,10],[y+.974,.792,5]]){
   ring(x,h,z,r,.084,patina,base,PI/2,0,0,32);
@@ -2191,7 +2201,7 @@ function feast(api){
  solsticeTree(api);trolleys(api);bakery(api);afternoonTea(api)
 }
 registerZone({
- id:'feast',name:'燭宴餐廳',spawn:[0,12.772,0,-.046],paths:[[0,0,25.31,39.2]],outdoor:false,
+ id:'feast',name:'燭宴餐廳',spawn:[0,12.772,0,-.158],paths:[[0,0,25.31,39.2]],outdoor:false,
  viewpoints:{viaduct:[-10.83,-3.30,-1.378,-.109],clock:[10.83,3.66,1.476,-.154]},
  fog:[0x875450,.0132],light:[0xffefdc,1.884,0xd29da4,0xffcb88,1.32],build:feast
 });

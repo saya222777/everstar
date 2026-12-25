@@ -1,8 +1,8 @@
 'use strict';
 (()=>{
 const {sin,cos}=Math,half=PI/2,signs=[-1,1];
-const basalt=0x383348,obsidian=0x1b1e33,slateRock=0x5b5369,azure=0x205672,ironBlue=0x31435b;
-const gold=0xe29d4e,rust=0x874347,bronze=0xb4663e,brown=0x77372a,scarlet=0x8d2540;
+const basalt=0x323947,obsidian=0x161e2d,slateRock=0x636677,azure=0x1d626c,ironBlue=0x294961;
+const gold=0xe7b063,rust=0x78443c,bronze=0xb87a55,brown=0x63342c,scarlet=0x8d2540;
 const fire=0xff5114,apricot=0xffad3f,whiteHot=0xffef99,ice=0x93ffff;
 function spokes(n,fn){for(let i=0;i<n;i++)at(0,0,0,i*TAU/n,()=>fn(i))}
 function wheel(n,fn){for(let i=0;i<n;i++)at(0,0,0,0,()=>fn(i),1,0,i*TAU/n)}
@@ -34,9 +34,9 @@ function magma(api,heat){
  const header=noiseGLSL+`
   varying vec2 v;uniform float t,heat;
   vec3 melt(float a){
-   vec3 lava=mix(vec3(.54,.027,.029),vec3(1.,.234,.023),smoothstep(.17,.38,a));
-   lava=mix(lava,vec3(1.,.77,.089),smoothstep(.48,.88,a));
-   lava=mix(lava,vec3(1.,.89,.55),smoothstep(.73,1.14,a));
+   vec3 lava=mix(vec3(.31,.014,.033),vec3(.98,.153,.031),smoothstep(.17,.51,a));
+   lava=mix(lava,vec3(1.,.648,.095),smoothstep(.48,.91,a));
+   lava=mix(lava,vec3(1.,.932,.56),smoothstep(.78,1.15,a));
    return lava;
   }
  `;
@@ -46,8 +46,8 @@ function magma(api,heat){
    p+=vec2(.22*sin(p.y*1.28+t*.43),.13*t+.31*sin(p.x*.83-t*.5));
    float f=fbm(p*1.17+.84*fbm(.61*p-t*.047));
    float fissure=abs(.56-f);
-   vec3 col=mix(melt(.22+f*.6+heat*.076),vec3(.17,.024,.037),smoothstep(.48,.69,f)*.928);
-   col=mix(col,melt(1.05),1.-smoothstep(.001,.046,fissure));
+   vec3 col=mix(melt(.167+f*.47+heat*.1),vec3(.13,.024,.041),smoothstep(.49,.68,f)*.923);
+   col=mix(col,melt(.81),1.-smoothstep(.001,.032,fissure));
    col*=.91+.14*noise(p*8.)+.08*heat;
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
@@ -58,13 +58,13 @@ function magma(api,heat){
   void main(){
    vec2 st=vec2(v.x*16.,v.y*2.2+t*1.93);
    float f=fbm(st)+.3*noise(2.*st);
-   float a=f+.34*sin(v.y*2.71);
-   gl_FragColor=vec4(melt(.22+a*.68+heat*.18),1.);
+   float a=.39+f*.44+.205*sin(v.y*2.71)+heat*.192;
+   gl_FragColor=vec4(melt(a),1.);
    #include <colorspace_fragment>
   }`});
  for(const s of signs){
   const x=9.58*s,z=-10.38;
-  const g=new T.CylinderGeometry(1.01,1.24,11.42,24,24,true);
+  const g=new T.CylinderGeometry(.868,1.136,11.42,16,16,true);
   const position=g.attributes.position;
   for(let j=0;j<position.count;j++){
    const p=position.getY(j)/11.42+.5;
@@ -94,9 +94,9 @@ function magma(api,heat){
   const f=new T.Mesh(new T.PlaneGeometry(7.75,5.8),blaze);
   f.position.set(0,2.35,-13.67+j*.534);f.rotation.y=j%2?.27:-.27;scene.add(f)
  }
- const light=new T.PointLight(0xff5724,414,28);
+ const light=new T.PointLight(0xff742a,258,26);
  light.position.set(0,3,-9.61);scene.add(light);
- api.tick(t=>light.intensity=360+61*sin(2*t)+32*cos(6*t)+131*heat.value)
+ api.tick(t=>light.intensity=239+33*sin(2*t)+18*cos(6*t)+193*heat.value)
 }
 function ash(api,heat){
  const coords=[];
@@ -131,6 +131,18 @@ function ash(api,heat){
 function kiln(api,heat){
  const eyeMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  batch('銅鬚爐王',()=>at(0,0,-15.33,0,()=>{
+  // The flue sits in a fan of dark, lapped blue metal plates. A small
+  // opening around the crown lets some of the hot backlight through.
+  const plates=19;
+  for(let j=0;j<plates;j++){
+   const a=(j+.009)*PI/plates,d=(j+.991)*PI/plates;
+   const p=(angle,r)=>[r*cos(angle),8.65+r*sin(angle)];
+   const voussoir=(r,R,z,c,m=base)=>face([p(a,r),p(a,R),p(d,R),p(d,r)],z,c,m,.113);
+   voussoir(8.73,12.034,-.34,j%2?0x204153:0x23394c);
+   voussoir(10.77,11.77,-.17,obsidian);
+   voussoir(11.967,12.111,-.136,bronze);
+   voussoir(10.42,10.529,-.099,0xff944a,unlit)
+  }
   box(0,8,-3.27,17.4,22,7.13,basalt,stone);
   for(const [w,h,y,z,c] of [[17.72,1.05,-.47,1.17,obsidian],[17.46,.31,-.03,1.21,bronze],[14.7,1.56,8.77,1.13,rust],[14.41,4.43,10.48,1.02,slateRock],[15.52,1.05,13,.93,bronze],[15.27,.23,12.44,1,gold]]){
    box(0,y,z,w,h,1.38,c)
@@ -161,7 +173,7 @@ function kiln(api,heat){
     const x=4.17+p*1.067,bt=.65+p*.91;
     shape([[x,7.2],[x+.42,8.47],[x+1.18,7.37],[x+1.09,bt+1.12],[x+.46,bt],[x+.17,bt+.86]],2.46,ironBlue);
     shape([[x+.36,7.09],[x+.56,7.8],[x+.74,bt+.91],[x+.45,bt+.52]],2.71,bronze);
-    rune((x+.64)*s,bt+1.64,2.98,.55)
+    if(p===0)rune((x+.64)*s,bt+1.64,2.98,.454)
    }
    shape([[.13,6.02],[.87,7.92],[3.26,8.01],[4.34,7.02],[6.28,5.41],[7.52,6.48],[7.31,4.86],[6.08,3.95],[4.32,4.94],[2.54,6.16]],3.09,bronze,base,.58);
    shape([[.67,6.57],[1.21,7.48],[2.84,7.6],[6.26,4.93],[7.16,5.69],[6.19,4.49],[2.55,6.85]],3.71,gold);
@@ -172,7 +184,7 @@ function kiln(api,heat){
     const [x,y,z,r]=horn[k-1],[u,v,w,d]=horn[k];
     beam(s*x,y,z,s*u,v,w,r,bronze,flat,10,d);
     beam(s*x,y,z,s*(x+(u-x)*.17),y+(v-y)*.17,z+(w-z)*.17,r*1.043,k%2?gold:ironBlue,base,10,r*1.01);
-    if(k<5)orb(u*s,v,w,d,d,d,gold,flat,1)
+    if(k<5)orb(u*s,v,w,d,d,d,bronze,flat,1)
    }
    for(let i=1;i<=6;i++)bolt(s*i,12.95,2.16,.157);
    bolt(6.73*s,12.62,2,.654,bronze);
@@ -197,42 +209,39 @@ function kiln(api,heat){
   glow(0,13.87,3.63,7.56,fire,.87);
   glow(0,2.51,3.86,13.36,fire,.75)
  }),scene,false);
- api.tick(t=>eyeMaterial.color.setScalar(.82+.14*sin(t*2.86)+heat.value*.79))
+ api.tick(t=>eyeMaterial.color.setScalar(.77+.129*sin(t*2.86)+heat.value*.88))
 }
 function gearbox(api,heat){
- const gears=[];
+ const gears=[],axles=[];
  // Equal tooth pitch and opposite angular velocities let adjacent gears mesh.
  function gear(x,y,z,r,n,omega,start,angle=0){
   const wheelPart=batch('傳動輪',()=>{
    const width=TAU*r/n;
-   for(const [size,w,col] of [[.947,.065,bronze],[.83,.041,ironBlue],[.27,.095,gold]])
+   for(const [size,w,col] of [[.947,.073,ironBlue],[.83,.036,azure],[.268,.038,bronze]])
     ring(0,0,0,size*r,w*r,col,base,0,0,0,Math.max(24,n*2));
-   ring(0,0,.061*r,.918*r,.013*r,apricot,unlit,0,0,0,Math.max(24,n*2));
-   cyl(0,0,0,r*.2,r*.2,.31*r,obsidian,base,16,half);
-   cyl(0,0,.137*r,.141*r,.144*r,.092*r,bronze,base,12,half);
-   cyl(0,0,.206*r,.082*r,.094*r,.092*r,ironBlue,base,6,half);
+   ring(0,0,.073*r,.945*r,.013*r,gold,base,0,0,0,Math.max(24,n*2));
+   cyl(0,0,0,r*.246,r*.246,.31*r,azure,base,16,half);
+   cyl(0,0,.137*r,.151*r,.151*r,.092*r,obsidian,base,12,half);
+   cyl(0,0,.206*r,.094*r,.094*r,.092*r,bronze,base,6,half);
    wheel(n,j=>{
-    box(0,.992*r,0,width*.426,.585*width,r*.163,bronze);
-    if(!(j%2))bolt(0,.944*r,.105*r,r*.022)
+    box(0,.998*r,0,width*.426,.585*width,r*.124,0x496072)
    });
-   wheel(8,()=>{
-    box(0,.568*r,0,r*.127,r*.641,r*.122,ironBlue);
-    box(0,.598*r,.068*r,.057*r,.554*r,.025*r,bronze);
-    box(0,.751*r,.093*r,.132*r,.132*r,.046*r,gold,base,0,0,.786);
-    box(0,.751*r,.118*r,.076*r,.076*r,.027*r,apricot,unlit,0,0,.786);
-    bolt(0,.266*r,.107*r,r*.036)
+   wheel(6,()=>{
+    box(0,.586*r,0,r*.11,r*.716,r*.095,ironBlue);
+    box(.037*r,.56*r,.054*r,.015*r,.53*r,.017*r,bronze);
+    bolt(0,.829*r,.062*r,r*.028)
    })
   },scene,false);
   wheelPart.position.set(x,y,z);wheelPart.rotation.order='YXZ';wheelPart.rotation.y=angle;
   gears.push({part:wheelPart,omega,start});
-  batch('輪軸',()=>{
+  axles.push(()=>{
    at(x,y,z,angle,()=>{
     beam(0,0,0,0,0,-7,.132*r,bronze);
     cyl(0,0,-2.29,.38*r,.38*r,.52,ironBlue,base,10,half);
     box(0,0,-3.21,2.17,29,1.95,basalt,stone);
-    for(const s of signs)box(s*.91,0,-2.09,.26,29,.21,bronze)
+    for(const s of signs)box(s*.91,0,-2.09,.26,29,.21,ironBlue)
    })
-  },scene,false)
+  })
  }
  for(const s of signs){
   gear(s*18,8.27,-16.57,6.64,40,.177*s,0);
@@ -242,6 +251,7 @@ function gearbox(api,heat){
   gear(s*25.4,9.29,10.16,3.71,24,-.24*s,PI/24,-s*half);
   gear(s*10.85,12.81,22.36,5.66,32,.221*s,.43,PI)
  }
+ batch('輪軸',()=>axles.forEach(draw=>draw()),scene,false);
  let angle=0;
  api.tick((t,dt)=>{
   angle+=dt*(1+heat.value*.57);
@@ -267,13 +277,13 @@ function stoneworks(api){
    for(let i=-2;i<=2;i++){
     const z=i*9.97;
     box(27.11*s,11,z,3.31,31,3.32,basalt,stone);
-    for(const x of [25.19,25.48])box(s*x,11,z,.32,31,.96,bronze);
-    for(const y of [.74,4,15.2,15.69,19.91,23.46])box(s*27.1,y,z,4.12,.28,4.15,bronze);
-    beam(s*27.1,15.99,z,s*17.94,21.86,z,.92,ironBlue,8);
-    beam(s*17.94,21.86,z,s*3.01,26.99,z,1.04,ironBlue,8);
+    for(const x of [26.213,26.482])box(s*x,11,z,.32,31,.96,bronze);
+    for(const y of [.74,4,15.2,15.69,19.91,23.46])box(s*27.1,y,z,4.12,.28,4.15,ironBlue);
+    beam(s*27.1,15.99,z,s*17.94,21.86,z,.92,ironBlue,base,8);
+    beam(s*17.94,21.86,z,s*3.01,26.99,z,1.04,ironBlue,base,8);
     for(const h of [-1.16,1.16]){
-     beam(s*26,16.86+h,z,s*17.9,21.86+h,z,.147,bronze);
-     beam(s*17.9,21.86+h,z,s*3,27.11+h,z,.15,bronze)
+     beam(s*26,16.86+h,z,s*17.9,21.86+h,z,.147,basalt);
+     beam(s*17.9,21.86+h,z,s*3,27.11+h,z,.15,basalt)
     }
     for(let k=0;k<4;k++){
      const x=s*(16.31-2.9*k),y=22.4+k*.992;
@@ -287,14 +297,23 @@ function stoneworks(api){
    }
    for(const z of [-20.35,19.2]){
     for(const y of [2.4,4.17,14.1,16.9,20.27]){
-     beam(s*3,y,z,s*31,y,z,.52,ironBlue,10);
-     beam(s*3,y+.29,z+.41,s*31,y+.29,z+.41,.137,bronze,6);
-     for(let j=0;j<6;j++)beam(s*(5.1+4.55*j),y,z,s*(5.45+4.55*j),y,z,.791,bronze,10)
+     beam(s*3,y,z,s*31,y,z,.52,ironBlue,base,10);
+     beam(s*3,y+.29,z+.41,s*31,y+.29,z+.41,.137,basalt,base,6);
+     for(let j=0;j<6;j++)beam(s*(5.1+4.55*j),y,z,s*(5.45+4.55*j),y,z,.791,ironBlue,base,10)
+     if(z>0){
+      // The old steam mains turn back into the stone behind the door.
+      beam(s*3,y,z,s*2.49,y,z+.57,.519,ironBlue,base,10);
+      orb(s*3,y,z,.54,.54,.54,ironBlue,base,1);
+      orb(s*2.49,y,z+.57,.55,.55,.55,ironBlue,base,1);
+      beam(s*2.49,y,z+.57,s*2.49,y,28.32,.52,ironBlue,base,10);
+      for(const k of [1.21,3.13])beam(s*2.49,y,z+k,s*2.49,y,z+k+.22,.59,bronze,base,10)
+     }
     }
    }
    for(let i=0;i<4;i++){
     const x=15.38*s,z=-8.71+i*8.7;
-    chain(x,12.9,z,13.25,.19);
+    chain(x,12.9,z,1.13,.19);
+    beam(x,13.97,z,x,26.15,z,.084,ironBlue,base,6);
     for(const y of [11.08,12.94]){
      disk(x,y,z,1.03,.22,bronze,base,8);
      disk(x,y+.14,z,1.1,.14,gold,base,8)
@@ -307,9 +326,9 @@ function stoneworks(api){
    for(const z of [-5.46,8.41]){
     const x=23.74*s;
     disk(x,8,z,.656,22,ironBlue,base,10);
-    for(let j=0;j<10;j++)disk(x,.98+j*1.86,z,.88,.211,bronze,base,10);
-    beam(x,13.88,z,s*17.27,13.88,z,.587,bronze);
-    beam(s*17.27,13.88,z,s*17.27,22,z,.587,bronze);
+    for(let j=0;j<5;j++)disk(x,.98+j*3.72,z,.88,.211,0x465365,base,10);
+    beam(x,13.88,z,s*17.27,13.88,z,.587,basalt);
+    beam(s*17.27,13.88,z,s*17.27,22,z,.587,basalt);
     orb(s*17.27,13.88,z,.81,.85,.81,ironBlue,flat,1)
    }
   }
@@ -331,7 +350,8 @@ function stoneworks(api){
  const buckets=[];
  for(let i=0;i<5;i++){
   const pot=batch('運礦吊斗',()=>{
-   chain(0,2.12,0,6.77,.121);
+   chain(0,2.12,0,1.26,.121);
+   beam(0,3.372,0,0,8.958,0,.074,ironBlue,base,6);
    cyl(0,0,0,1.213,.821,1.78,ironBlue,base,10);
    for(const [y,r] of [[-.78,.847],[.22,1.077],[.8,1.242]])disk(0,y,0,r+.04,.183,bronze,base,10);
    disk(0,.904,0,1.13,.074,apricot,unlit,10);
@@ -381,22 +401,15 @@ function platform(){
  function rail(x,z,angle,length,count){
   at(x,0,z,angle,()=>{
    box(0,.328,0,length,.103,.087,obsidian);
-   box(0,.984,0,length,.132,.157,bronze);
+   box(0,.984,0,length,.132,.157,0x705041);
    box(0,1.056,0,length,.026,.076,gold);
    for(let j=0;j<=count;j++){
     const xx=length*j/count-length*.5;
     box(xx,.476,0,.173,1.14,.173,ironBlue);
     box(xx,.149,0,.362,.295,.362,obsidian);
-    box(xx,.309,0,.331,.076,.331,bronze);
-    box(xx,.948,0,.279,.081,.279,gold);
-    box(xx,1.094,0,.213,.217,.217,bronze,base,PI/4);
-    orb(xx,1.245,0,.091,.16,.091,apricot,unlit);
-    if(j<count){
-     const mid=xx+length/count*.5;
-     for(const s of signs)beam(xx+.1,.35+.56*(s>0),0,xx+length/count-.1,.35+.56*(s<0),0,.032,bronze,base,5);
-     box(mid,.634,0,.26,.26,.091,ironBlue,base,0,0,PI/4);
-     box(mid,.634,0,.122,.122,.128,apricot,unlit,0,0,PI/4)
-    }
+    box(xx,.309,0,.331,.076,.331,ironBlue);
+    disk(xx,1.058,0,.152,.082,bronze,base,8);
+    if(!j||j===count)orb(xx,1.164,0,.109,.135,.109,gold)
    }
   })
  }
@@ -405,16 +418,15 @@ function platform(){
    box(0,-.36,0,w-.3,.37,d,obsidian);
    for(let j=0;j<n;j++){
     const zz=d*(j+.5)/n-d*.5;
-    box(0,-.098,zz,w-.2,.196,d/n-.035,j%2?ironBlue:basalt);
+    box(0,-.098,zz,w-.2,.196,d/n-.019,j%2?0x303e53:0x323f54);
     for(const s of signs){
-     disk(s*(w*.5-.57),.018,zz,.079,.041,gold,base,6);
-     box(s*(w*.5-.872),.017,zz,.178,.042,d/n-.29,obsidian);
-     if(j%2===1)box(s*(w*.5-.872),.032,zz,.081,.018,d/n-.42,apricot,unlit)
+     disk(s*(w*.5-.56),.018,zz,.069,.032,ironBlue,base,6)
     }
    }
    for(const s of signs){
-    box(s*(w*.5-.198),-.13,0,.39,.43,d,bronze);
-    box(s*(w*.5-1.14),.018,0,.059,.04,d,bronze);
+    box(s*(w*.5-.198),-.13,0,.39,.43,d,ironBlue);
+    box(s*(w*.5-.869),.018,0,.046,.039,d,bronze);
+    box(s*(w*.5-.98),.018,0,.026,.037,d,gold);
     for(const xx of [.19,1.17])box(s*(w*.5-xx),-.61,0,.23,.51,d,ironBlue);
    }
   })
@@ -555,6 +567,18 @@ function ember(api,x,y,z,scale,metal,heat){
  })
 }
 function smithTools(){
+ const blueprint=new T.MeshBasicMaterial({vertexColors:true,map:paint(288,224,c=>{
+  c.fillStyle='#164253';c.fillRect(0,0,288,224);
+  c.strokeStyle='#f1ce93';c.lineWidth=2;c.strokeRect(7,7,274,210);
+  c.strokeStyle='#caece5';c.lineWidth=3;c.beginPath();
+  c.moveTo(93,147);c.lineTo(193,147);c.lineTo(202,162);c.lineTo(84,162);c.closePath();
+  c.moveTo(83,76);c.lineTo(144,40);c.lineTo(204,76);c.closePath();
+  c.moveTo(92,76);c.lineTo(100,146);c.moveTo(196,76);c.lineTo(188,146);c.stroke();
+  strokeCircle(c,144,32,9,'#c3ece1',3);compassStar(c,144,110,31,4,'#ffe199',.286);
+  c.fillStyle='#89b1b9';
+  for(let i=0;i<3;i++)c.fillRect(28,184+i*7,72-i*11,2);
+  c.fillStyle='#f0cf8d';c.font='21px serif';c.fillText('✧',237,187)
+ })});
  function hammer(x,y,z,a,size){
   at(x,y,z,a,()=>{
    disk(0,.39,0,.081,.78,brown,base,8);
@@ -611,8 +635,22 @@ function smithTools(){
     for(const b of signs)box(s*2.11,.536,b*.524,.233,1.14,.224,ironBlue);
     box(s*2.28,2.038,-.574,.178,2.057,.198,ironBlue)
    }
-   for(let i=0;i<6;i++)box(-1.976+i*.342,1.284,.17,.26,.19,.674,i%2?bronze:ironBlue);
-   for(let j=0;j<3;j++)box(-1.75+j*.527,1.472,.17,.29,.19,.656,gold);
+   for(let i=0;i<3;i++)box(-1.976+i*.342,1.284,.17,.26,.19,.674,i%2?bronze:ironBlue);
+   for(let j=0;j<2;j++)box(-1.821+j*.365,1.472,.17,.29,.19,.656,gold);
+   // A partly rolled drawing of the lantern the player is about to forge.
+   at(-.17,1.186,.169,-.116,()=>{
+    plane(0,0,0,1.331,1.041,0xffffff,blueprint,0,-half);
+    cyl(-.654,.049,0,.063,.063,1.031,0xfad18a,base,10,half);
+    beam(.676,.034,-.47,.945,.039,.32,.031,scarlet,base,6);
+    beam(.676,.034,-.47,.638,.031,-.582,.031,0xfbdd94,base,6,.003)
+   });
+   for(const side of signs){
+    const x=side*.19+.199;
+    ring(x,1.228,.499,.146,.025,gold,base,half,0,0,15);
+    disk(x,1.216,.499,.134,.016,0x246574,base,14);
+    beam(x+.129*side,1.241,.491,x+.206*side,1.255,.18,.019,bronze,base,6)
+   }
+   beam(.147,1.246,.502,.259,1.246,.502,.026,gold,base,6);
    disk(1.28,1.456,.12,.407,.546,ironBlue,base,10);
    disk(1.28,1.756,.12,.434,.086,bronze,base,10);
    for(let j=0;j<4;j++)beam(1.21+j*.087,1.69,.16,1.05+j*.233,2.18+.117*(j%2),.263,.047,bronze)
@@ -912,6 +950,6 @@ function workshop(api){
  const forged=api.get('forged',false),state={forged,ore:forged||api.get('ore',false),flame:forged||api.get('flame',false)};
  mineCart(api,heat,state);windchest(api,heat,state);smithy(api,heat,state)
 }
-registerZone({id:'forge',name:'熔星工坊',paths:[[0,13.4,6.2,16.2],[0,1.7,14.8,13.4],[0,1.7,39.6,4.8],[-17,1.7,9.3,13],[17,1.7,9.3,13]],spawn:[.35,14.1,0,-.126],fog:[0x392341,.016],light:[0x8cbdff,2.57,0xff7762,0xffc57e,1.96],build:workshop});
+registerZone({id:'forge',name:'熔星工坊',paths:[[0,13.4,6.2,16.2],[0,1.7,14.8,13.4],[0,1.7,39.6,4.8],[-17,1.7,9.3,13],[17,1.7,9.3,13]],spawn:[.35,14.1,0,-.126],fog:[0x1c2a44,.0204],light:[0x89cffc,2.35,0xb55551,0xffc58e,1.73],build:workshop});
 })();
 

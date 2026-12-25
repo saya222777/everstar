@@ -67,11 +67,11 @@ const sunGarden=(()=>{
       float u=noise(p.xz*.4+vec2(t*.22,.12));
       float blue=clamp(.08+.66*u+.38*n,0.,1.);
       vec3 col=mix(vec3(.007,.15,.185),vec3(.064,.58,.511),blue);
-      col=mix(col,vec3(.94,.479,.271),f*.81);
+      col=mix(col,vec3(.315,.543,.603),f*.653);
       float shine=pow(max(dot(v,normalize(vec3(-.422,.037,1.))),0.),138.);
       col+=vec3(1.,.837,.377)*shine*smoothstep(.312,.62,n)*1.718;
-      col+=vec3(.39,.64,.54)*smoothstep(.695,.786,n)*(.33+.67*u);
-      col=mix(col,vec3(1.,.531,.274),smoothstep(43.,115.,dist)*.68);
+      col+=vec3(.31,.54,.52)*smoothstep(.726,.806,n)*(.273+.52*u);
+      col=mix(col,vec3(.935,.641,.476),smoothstep(43.,115.,dist)*.636);
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`
@@ -107,29 +107,24 @@ const sunGarden=(()=>{
   },r)
  }
  function stonework(){
-  const freeze=mat({map:paint(1024,1024,(c,w,h)=>{
-   c.fillStyle='#bd855a';c.fillRect(0,0,w,h);
+  const freeze=mat({map:paint(512,512,(c,w,h)=>{
+   c.scale(.5,.5);
+   c.fillStyle='#bd956e';c.fillRect(0,0,1024,1024);
    for(let j=0;j<5;j++)for(let i=0;i<5;i++){
-    c.fillStyle=pick(['#ebc390','#efc385','#e6b778','#ecc285','#f3cd93','#f3cd9f']);
+    c.fillStyle=pick(['#e6cbab','#ead0aa','#e2c6a2','#f1d4b2','#e8cfb8','#eed8b5']);
     c.beginPath();c.roundRect(204.8*i+1.8,204.8*j+1.8,201.2,201.2,6);c.fill();
     c.fillStyle='#fff0c5c0';c.fillRect(i*204.8+8,j*204.8+4,189,3);
     for(let k=0;k<5;k++){
-     c.strokeStyle='#7f473526';c.lineWidth=rand(1,2.7);
+     c.strokeStyle='#7f473512';c.lineWidth=rand(1,2.7);
      const x=i*204.8+rand(0,135),y=j*204.8+rand(18,173);
      c.beginPath();c.moveTo(x,y);c.lineTo(x+24,y+4);c.lineTo(x+rand(46,63),y+rand(-19,16));c.stroke()
     }
    }
   })});
-  const braid=paint(1024,128,(c,w,h)=>{
-   c.fillStyle='#133756';c.fillRect(0,0,w,h);
-   for(const y of [2,8,19,106,117,122]){
-    c.fillStyle='#ffb65e';c.fillRect(0,y,w,3)
-   }
-   for(let i=0;i<16;i++){
-    c.save();c.translate(i*64+32,64);c.rotate(PI/4);c.fillStyle=i%2?'#47abaa':'#bc4f38';
-    c.fillRect(-20,-20,40,40);c.strokeStyle='#faca72';c.lineWidth=3;c.strokeRect(-22,-22,44,44);
-    c.restore();compassStar(c,i*64+32,64,16,4,'#ffe58f')
-   }
+  const braid=paint(256,64,(c,w,h)=>{
+   c.fillStyle='#245464';c.fillRect(0,0,w,h);
+   c.fillStyle='#d99852';c.fillRect(0,2,w,7);c.fillRect(0,55,w,7);
+   c.fillStyle='#4c8890';c.fillRect(0,15,w,34)
   });
   const mosaic=mat({map:braid});
   function island(x,y,z,w,d){
@@ -190,22 +185,28 @@ const sunGarden=(()=>{
   function palm(x,y,z,s){
    at(x,y,z,rand(0,TAU),()=>{
     shadow(0,.012,0,4.419);
-    for(let k=0;k<13;k++){
-     const t=k*.412;
-     cyl(.031*t*t,t+.2,0,.282,.366,.452,k%3===0?0x774333:0x8c4c34,base,8)
+   for(let k=0;k<7;k++){
+     const t=k*.762,u=t+.79;
+     beam(.031*t*t,t,0,.031*u*u,u,0,.318-.015*t,k<2?0x694137:0x875443,base,8,.286-.015*t)
     }
     for(let j=0;j<11;j++)at(.834,5.315,0,j*2.399,()=>{
      const l=rand(2.41,3.372),rise=rand(.668,2.115),bend=1.749+rand(-.4,.732);
      const y=f=>rise*2*f-bend*1.44*f*f;
-     const c=pick([0x487243,0x719240,0x447f53,0x37845d]);
-     for(let i=0;i<9;i++){
-      const f=i/9,v=f+1/9,u=(v+f)/2;
-      beam(0,y(f),f*l,0,y(v),v*l,.042,0x908734,base,5,.028);
-      for(const sign of sides){
-       const r=.127+.547*sin(u*PI);
-       beam(0,y(u),u*l,sign*r,y(u)-.256,(u+.119)*l,.127,c,base,5,.008)
-      }
+     const c=pick([0x28685a,0x568854,0x267663,0x368261]);
+     // Fold each frond along its midrib. The slim cuts in the edge keep
+     // the silhouette without hundreds of separate cylinders per leaf.
+     const points=[],indices=[];
+     for(let i=0;i<=18;i++){
+      const f=i/18,swell=Math.pow(Math.max(0,sin(f*PI)),.71);
+      const w=swell*(i%2?.615:.341);
+      const v=y(f),u=f*l;
+      points.push(-w,v-w*.348,u+w*.71,0,v+.039,u,w,v-w*.493,u+w*.71);
+      const k=3*i;
+      if(i)indices.push(k-3,k,k-2,k,k+1,k-2,k-2,k+1,k-1,k+1,k+2,k-1)
      }
+     const g=new T.BufferGeometry();
+     g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(indices);
+     g.computeVertexNormals();b.emit(g,matrix(0,0,0,1,1,1,0,0,0),c,dark);g.dispose()
     });
     for(let i=0;i<6;i++)orb(.773+.34*cos(i),5.132+.16*cos(i*2.33),.36*sin(i),.199,.283,.191,0x6d4333,flat,1)
    },s);
@@ -237,7 +238,7 @@ const sunGarden=(()=>{
      reedColumn(8.654*s,0,z,1.006,7.922);
      if(z!==38.12)stoneLight(5.536*s,0,z,1.133)
     }
-    for(const z of [11.309,16.028,20.701])stoneLight(3.581*s,0,z,.813);
+    for(const z of [11.309,16.028,20.701])stoneLight(3.581*s,0,z,.709);
     for(let i=0;i<19;i++){
      const z=9.897+i*.711;
      if(i%6===0)box(s*3.964,.534,z,.391,1.083,.398,marble);
@@ -268,11 +269,73 @@ const sunGarden=(()=>{
    wall(0,-31.389,46.13,.444,23)
   });
  }
+ // Two shallow-draft boats ride the edge of the lotus beds. A broad
+ // lateen sail catches the light, curved across its whole surface.
+ function ferries(api){
+  const hull=0x582f37,cedar=0x874538;
+  const silk=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+  for(const side of sides){
+   const boat=batch('睡蓮渡船',()=>{
+    const up=u=>.19+u**4*1.983;
+    const rib=u=>[6*u,up(u),1.178*(1-u*u)];
+    for(let i=-9;i<9;i++){
+     const [x,y,w]=rib(i/9),[a,b,d]=rib((i+1)/9);
+     const beamLength=Math.hypot(a-x,b-y);
+     box((x+a)/2,(y+b)*.5-.149,0,beamLength+.085,.479,w+d+.074,hull,base,0,0,Math.atan2(b-y,a-x));
+     for(const s of sides){
+      beam(x,y+.085,w*s,a,b+.085,d*s,.154,cedar,base,6);
+      beam(x,y+.194,w*s,a,b+.194,d*s,.047,gilt,base,5)
+     }
+    }
+    for(const s of sides){
+     orb(6*s,2.496,0,.176,.351,.158,gilt,flat);
+     beam(6*s,2.232,0,6.066*s,2.956,0,.077,bronze,base,6);
+     orb(6.066*s,2.963,0,.093,.115,.093,gleam,unlit)
+    }
+    for(const u of [-3.444,-1.327])for(const s of sides)beam(u,.275,s*.709,u,1.728,s*.709,.054,cedar,base,6);
+    box(-2.391,1.705,0,2.586,.25,1.956,water);
+    box(-2.391,1.751,0,2.712,.079,2.026,gilt);
+    for(const u of [1.773,2.647,3.521]){
+     cyl(u,.657,0,.332,.38,.935,cedar,base,8);
+     cyl(u,1.144,0,.384,.384,.104,gilt,base,8)
+    }
+    beam(.461,.151,0,.461,8.846,0,.113,hull,base,7,.073);
+    beam(4.681,1.493,0,-2.59,10.59,0,.093,cedar,base,6);
+    beam(-2.59,10.51,.033,-5.883,2.33,.038,.026,bronze,base,4);
+    face([[-2.471,10.294],[-4.551,10.109],[-4.172,9.886],[-4.694,9.583],[-2.147,9.914]],0,0xcb5c42,silk);
+    const point=(u,v)=>{
+     const f=u*(1-v),h=Math.max(0,sin(PI*f))*sin(PI*v);
+     return [4.32-6.709*v-6.615*f-.484*h,2.026+8.112*v+.41*f-.72*sin(PI*f),.115+1.567*h]
+    };
+    const levels=[0,.051,.069,.13,.23,.34,.45,.57,.68,.78,.88,1];
+    for(let i=1;i<levels.length;i++){
+     const g=new T.BufferGeometry(),pos=[],idx=[];
+     for(let j=0;j<=12;j++){
+      pos.push(...point(j/12,levels[i-1]),...point(j/12,levels[i]));
+      const k=2*j;
+      if(j)idx.push(k-2,k,k+1,k-2,k+1,k-1)
+     }
+     g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+     b.emit(g,matrix(0,0,0,1,1,1,0,0,0),i===1?0x20757d:i===2?0xffb54a:i<7?0xffdfae:0xffefce,i<=2?silk:dark);
+     g.dispose()
+    }
+   },scene,false);
+   boat.position.set(side<0?-27.71:29.13,-1.146,side<0?17.082:-17.667);
+   const heading=side<0?1.775:-1.025;
+   boat.scale.setScalar(side<0?.919:.829);
+   api.tick(t=>{
+    boat.rotation.set(.022*cos(t*.923+side),heading+.052*sin(t*.23),.016*sin(.697*t+side),'YXZ');
+    boat.position.y=-1.111+.068*sin(t*.792+side);
+    boat.position.z=(side<0?17.082:-17.667)+.423*sin(t*.271)
+   })
+  }
+ }
  const amberGold=0xfcbd46;
  function build(api){
   if(typeof buildRuinSky==='function')buildRuinSky(api);
   const lilies=lotuses();
   stonework();
+  ferries(api);
   const gate=typeof buildSunGate==='function'?buildSunGate(api):null;
   let bridge=api.get('bridge',false),progress=bridge?1:0;
   const mirrorState=[api.get('dawn',0),api.get('dusk',0)],target=[2,1];
@@ -493,6 +556,6 @@ const sunGarden=(()=>{
   })
  }
  return registerZone({id:'solarium',name:'時砂遺庭',spawn:[0,31.698,0,-.073],paths,
-  fog:[0xffd1a0,.0042],terrain:level,light:[0xfff1dd,1.912,0xe4b2b0,0xffde94,2.26],build})
+  fog:[0xf6bc9b,.0063],terrain:level,light:[0xd0deff,1.933,0xd098a0,0xffde9b,2.2],build})
 })();
 

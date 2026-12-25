@@ -75,9 +75,30 @@ const jadeCourt=(()=>{
     orb(x+r*u,y-1.876,z+r*v,m,m*.817,m,pick([green,pine,stone]),flat,0)
    }
   }
+  // Only the platform where the dragon receives the three offerings has
+  // the full seal. The bridges reflect the moon and its guiding stars.
+  function moon(x,y,z,r,main){
+   const shape=new T.Shape();
+   shape.moveTo(-.667,.17);
+   shape.bezierCurveTo(-.584,-.764,.514,-.89,.661,.109);
+   shape.bezierCurveTo(.397,-.469,-.416,-.406,-.667,.17);
+   const g=new T.ShapeGeometry(shape,26).rotateZ(main===blush ? .46 : -.36);
+   b.emit(g,matrix(x,y+.024,z,r,r,1,-PI/2,0,0),0xffffff,base);
+   const tone=tint(0x956145),edge=tint(0xffe3a5),a=b.parts.get(base);
+   const p=g.attributes.position,offset=a.color.length-3*p.count,tmp=new T.Color();
+   for(let k=0;k<p.count;k++){
+    tmp.copy(tone).lerp(edge,clamp(.82-.62*p.getX(k)+.38*p.getY(k),0,1)).toArray(a.color,offset+3*k)
+   }
+   g.dispose();
+   ring(x,y+.021,z,r,.021,0xb98e5c,base,PI/2,0,0,64);
+   ring(x,y+.021,z,r*.941,.016,0x8dc1bc,base,PI/2,0,0,64);
+   for(const [d,v,w] of [[.02,.11,.128],[.313,.409,.052],[-.209,.493,.039]]){
+    box(x+r*d,y+.023,z-v*r,w*r,.017,w*r,main,unlit,PI/4)
+   }
+  }
   function seal(x,y,z,r,main){
    for(const [f,c] of [[1,gold],[.961,main],[.771,gold],[.731,main],[.318,gold],[.269,main]])ring(x,y+.041,z,r*f,.026,c,unlit,PI/2,0,0,64);
-   for(let i=0;i<16;i++)at(x,y,z,i*PI/8,()=>{
+   for(let i=0;i<12;i++)at(x,y,z,i*PI/6,()=>{
     box(0,.032,r*.864,r*.079,.04,r*.079,main,unlit,PI/4);
     for(const s of sides){
      beam(0,.061,r*.714,s*r*.092,.074,.43*r,.023,shine,unlit,5);
@@ -86,6 +107,17 @@ const jadeCourt=(()=>{
     if(i%2===0)box(0,.039,r*.161,r*.042,.037,r*.159,gold,unlit)
    })
   }
+  function lamplight(colour,draw){
+   const start=b.parts.get(unlit)?.color.length||0;
+   draw();
+   const a=b.parts.get(unlit),m=b.transform.elements;
+   const paper=tint(colour),wax=tint(0xfff6cb),w=1/m[5],tone=new T.Color();
+   // Lower panels catch the wick while the upper silk keeps its tint.
+   for(let i=start;i<a.color.length;i+=3){
+    const f=(a.p[i+1]-m[13])*w;
+    tone.copy(paper).lerp(wax,f<1.412 ? .61 : .018).toArray(a.color,i)
+   }
+  }
   function lamp(x,y,z,r=1,colour=shine,block=false){
    at(x,y,z,0,()=>{
     box(0,.136,0,.624,.284,.609,stone);
@@ -93,7 +125,7 @@ const jadeCourt=(()=>{
     cyl(0,.689,0,.146,.263,.731,green,base,8);
     box(0,1.038,0,.673,.156,.664,stone);
     box(0,1.112,0,.576,.102,.564,gold);
-    box(0,1.412,0,.421,.621,.421,colour,unlit);
+    lamplight(colour,()=>box(0,1.412,0,.421,.621,.421,colour,unlit));
     for(const s of sides)for(const v of sides)box(v*.227,1.423,s*.225,.053,.64,.051,wood);
     for(const j of [-1,1])box(0,1.446+j*.216,0,.488,.038,.489,copper);
     box(0,1.781,0,.818,.102,.817,pine);
@@ -208,8 +240,8 @@ const jadeCourt=(()=>{
   }
   batch('螢海龍庭・丹橋',()=>{
    for(const [x,y,z,r] of [[0,arrival,porchZ,6.098],[0,centerY,0,6.567],[0,northY,shrineZ,6.463],[21,centerY,0,11],[-21,centerY,0,11]])pavement(x,y,z,r);
-   seal(0,centerY,0,4.176,jade);seal(0,northY,-20.142,3.664,0xffdb8c);
-   seal(0,arrival,porchZ,2.989,blush);
+   moon(0,centerY,0,3.667,jade);seal(0,northY,-20.142,3.664,0xffdb8c);
+   moon(0,arrival,porchZ,2.989,blush);
    bridge(0,12.541,0,4.661,13.341,31);
    bridge(0,-10.527,0,5.346,9.272,23,true);
    for(const s of sides){

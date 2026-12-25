@@ -157,16 +157,19 @@ function valleyArt(season){
  seed=prior;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;return tex
 }
 
-function skyline(){
- const tex=paint(4096,1536,(c,w,h)=>{
-  c.fillStyle=blend(c,0,0,0,h,['#221b54','#80599a','#d77088','#f99872','#ffc282','#ffe3a0','#bc7291','#4b426c']);
-  c.fillRect(0,0,w,h);
+function skyline(season,painted){
+ // A single transparent cloud wash catches different-coloured light as
+ // the brush crosses the easel. No need to retain four panoramic textures.
+ const small=document.documentElement.classList.contains('touch');
+ const tex=paint(small?1536:2048,small?576:768,(c,width)=>{
+  const w=4096,h=1536;
+  c.scale(width/w,width/w);
   for(let i=0;i<259;i++){
    const x=rand(0,w),y=rand(317,1249),r=rand(9,81);
    for(let j=0;j<8;j++){
     const u=j/7;
     ellipse(c,x+u*4.197*r,y+rand(-5,8),r*rand(.747,1.627),.921*r*sin(PI*u)+.363,
-      j%3===0?'#c4527421':'#fff3d037',-.098)
+      j%3===0?'#88567616':'#ffe5ca24',-.098)
    }
    line(c,x-.376*r,y+7,x+5.092*r,y-8,'#ffedb161',rand(1,9))
   }
@@ -187,14 +190,36 @@ function skyline(){
   }
   g.computeVertexNormals();return g
  });
- const mural=lit(tex);mural.fog=false;
+ const palette=[
+  [0x613865,0xf8a591,0xffdbaf,0xfff4c9,0xff9944,.34,0xffa2a9],
+  [0x39739f,0x86cbdc,0xffedbc,0xfffbd5,0xffd879,.24,0xdceb95],
+  [0x492653,0xd66969,0xffbe7b,0xffe4a7,0xff9d57,.29,0xffc87d],
+  [0x0b1744,0x474b8e,0x978bbd,0xe9faff,0xa2c3ff,.25,0xe5f8ff]
+ ];
+ const start=painted?season:2;
+ const shades=palette[start].map((v,i)=>i===5?v:new T.Color(v));
+ const mural=new T.ShaderMaterial({
+  side:T.DoubleSide,uniforms:{clouds:{value:tex},zenith:{value:shades[0]},mid:{value:shades[1]},edge:{value:shades[2]}},
+  vertexShader:`varying vec2 p;
+   void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D clouds;
+   uniform vec3 zenith,mid,edge;varying vec2 p;
+   void main(){
+    vec4 cloudsAndStars=texture2D(clouds,p);
+    vec3 c=mix(edge,mid,smoothstep(.264,.448,p.y));
+    c=mix(c,zenith,smoothstep(.41,.73,p.y));
+    gl_FragColor=vec4(mix(c,cloudsAndStars.rgb,cloudsAndStars.a),1.);
+    #include <colorspace_fragment>
+   }`
+ });
  b.emit(shell,matrix(0,0,0,1,1,1,0,0,0),0xffffff,mural);
- cyl(-4.8,12.322,-35.468,3.642,3.642,.172,0xfff4bb,unlit,64,PI/2);
- glow(-4.8,12.32,-35.054,35.217,0xffac4c,1.171);
+ const disk=new T.MeshBasicMaterial({fog:false});disk.color=shades[3];
+ cyl(-4.8,12.322,-35.468,3.642,3.642,.172,0xffffff,disk,64,PI/2);
+ const haze=glow(-4.8,12.32,-35.054,29.4,0xffac4c,.93);
  for(let j=0;j<45;j++){
   const a=(j+.5)*TAU/45,d=rand(19.2,30.5);
   at(0,0,0,a,()=>{
-   const e=rand(-4.68,1.79),r=rand(1.228,2.166),h=rand(2.993,6.883),c=pick([0x5c3150,0x77465b,0x835468,0x46315a]);
+   const e=rand(-4.68,1.79),r=rand(1.228,2.166),h=rand(2.993,6.883),c=pick([0x583753,0x704064,0x755268,0x46315a]);
    cyl(0,e-7,d,r,r,14,c,unlit,9);
    for(const dy of [-3,-.2,.36])cyl(0,e+dy,d,r*1.134,r*1.087,.23,0x673957,unlit,9);
    cyl(0,e+.825,d,r*.946,r*1.201,1.014,0x482951,unlit,9);
@@ -207,6 +232,16 @@ function skyline(){
      pick([0xffb45e,0xffdd91,0x3d3254]),unlit,-i*.484)
    }
   })
+ }
+ let from=start;
+ return (k,f,beam,sun,dust)=>{
+  const u=f*f*(3-2*f);
+  for(const i of [0,1,2,3,4,6])shades[i].lerpColors(tint(palette[from][i]),tint(palette[k][i]),u);
+  shades[5]=palette[from][5]+(palette[k][5]-palette[from][5])*u;
+  haze.material.color.copy(shades[4]);sun.color.copy(shades[4]);
+  beam.material.color.copy(shades[4]);dust.material.color.copy(shades[6]);
+  if(f===1)from=k;
+  return shades[5]
  }
 }
 function floorMat(){
@@ -230,24 +265,48 @@ function floorMat(){
  });
  return mat({map:tiles})
 }
+// The two kites from the letter are sewn into the rug. The narrow gold
+// thread follows their flight across a large, quiet expanse of blue wool.
 function cloth(){
- const bg=paint(1024,1024,(c,w,h)=>{
-  c.fillStyle='#672130';c.fillRect(0,0,w,h);c.translate(512,512);
-  for(const [r,l,t] of [[507,9,'#efb066'],[478,31,'#91313c'],[459,5,'#ffbe68'],[445,3,'#d56653'],[419,36,'#193859'],[406,4,'#ffd586']]){
-   strokeCircle(c,0,0,r,t,l)
+ const dim=document.documentElement.classList.contains('touch')?704:1024;
+ const bg=paint(dim,dim,(c,w,h)=>{
+  c.save();c.scale(w/1024,h/1024);
+  c.fillStyle='#412734';c.fillRect(0,0,1024,1024);
+  const field=blend(c,0,70,0,950,['#243852','#245362','#277477']);
+  ellipse(c,512,512,477,477,field);
+  for(const [r,l,t] of [[480,48,'#923545'],[498,6,'#d99459'],[460,6,'#ffd192'],[447,3,'#c48459']])strokeCircle(c,512,512,r,t,l);
+  for(let i=0;i<48;i++){
+   const a=i*TAU/48;
+   compassStar(c,512+479*sin(a),512+479*cos(a),i%4?7:16,4,'#ffca86',.42)
   }
-  for(let i=0;i<24;i++){
-   c.rotate(TAU/24);
-   for(const s of [-1,1]){
-    c.beginPath();c.moveTo(0,-72);c.quadraticCurveTo(s*96,-215,0,-399);
-    c.strokeStyle='#de8552';c.lineWidth=5;c.stroke()
-   }
-   compassStar(c,0,-350,24,4,'#ffbc7d');
-   compassStar(c,0,-469,14,4,'#ffecaa');compassStar(c,0,-431,12,4,'#eca455');
-   ellipse(c,0,-234,17,67,i%2?'#194664':'#a74144');compassStar(c,0,-234,29,4,'#e09960')
+  c.save();c.beginPath();c.arc(512,512,439,0,TAU);c.clip();
+  ellipse(c,519,492,281,281,blend(c,0,204,0,769,['#ef9362','#ffc47c','#ffe6aa']));
+  const shape=(d,t)=>{c.fillStyle=t;c.fill(new Path2D(d))};
+  shape('M0 576 Q184 473 277 562 Q487 395 668 563 Q903 440 1050 511 L1050 1024 H0Z','#c86a59');
+  shape('M0 566 Q255 457 453 626 Q630 510 792 582 Q937 520 1050 548 L1050 1024 H0Z','#943f49');
+  shape('M0 626 Q138 488 395 636 Q590 735 762 618 Q925 526 1024 633 V1024 H0Z','#173949');
+  // The bridge is picked out in one thread, with the tide below it.
+  c.lineCap='round';c.lineJoin='round';
+  for(let u=0;u<5;u++){
+   const x=237+110*u;
+   c.strokeStyle='#ecc47e';c.lineWidth=10;c.beginPath();c.arc(x+55,725,55,PI,TAU);c.stroke()
   }
-  for(const r of [91,132,302,327])strokeCircle(c,0,0,r,'#ffbe67',4);
-  crest(c,0,0,146);finishGrain(c,w,h,21)
+  line(c,239,659,786,659,'#edac68',6);
+  for(let i=0;i<11;i++)line(c,512-142*cos(i*7)-71,751+i*11,483-142*cos(i*7)+i*1.26,751+i*11,i%3?'#41717b':'#e19a56',4);
+  function toy(x,y,angle,s,panels,ribbon){
+   c.save();c.translate(x,y);c.scale(s,s);c.rotate(angle);
+   c.strokeStyle=panels[3];c.lineWidth=6;c.stroke(new Path2D(ribbon));
+   const corners=[[0,-113],[89,-20],[0,157],[-89,-20]];
+   for(let i=0;i<4;i++)poly(c,panels[i],[0,-20],corners[i],corners[(i+1)%4]);
+   c.strokeStyle='#ffe4a9';c.lineWidth=5;c.stroke(new Path2D('M0 -113 L89 -20 L0 157 L-89 -20 Z M0 -113 V157 M-89 -20 H89'));
+   compassStar(c,0,-20,24,4,'#fff0c7',.38);
+   c.restore()
+  }
+  toy(384,349,-.34,1.03,['#dc4d3b','#fa8048','#a42b44','#fbcd78'],'M0 148 C31 270 -134 211 -156 303 C-166 345 -75 381 -65 339 C-57 288 -198 320 -250 385');
+  toy(689,372,.45,.735,['#448f87','#1a6467','#163858','#5faaa0'],'M0 148 C-83 335 205 239 175 393 C160 451 86 414 130 374 Q170 350 262 364');
+  for(const [x,y,r] of [[171,477,11],[256,350,17],[438,175,18],[648,205,14],[792,345,17],[842,458,11],[561,224,7]])compassStar(c,x,y,r,4,'#ffdfa1');
+  c.restore();c.restore();
+  const prior=seed;finishGrain(c,w,h,13);seed=prior
  });
  return mat({map:bg})
 }
@@ -258,7 +317,10 @@ function structure(){
  for(const s of sides){
   box(9.169*s,1.627,0,.461,3.326,23.577,0x714250);
   wall(s*9.167,0,.514,23.694,9.741);
-  wall(0,s*11.679,18.465,.319,12.166);
+  // The rear window trim projects into the room behind the hatch. Stop
+  // the chase camera in front of it, even when zoomed all the way out.
+  if(s>0)wall(0,11.13,18.465,1.36,12.166);
+  else wall(0,-11.679,18.465,.319,12.166);
   for(let i=-11;i<=11;i++){
    box(8.922*s,1.638,i,.176,3.106,.972,i%2?0x85494a:0x92504c);
    box(8.791*s,1.539,i,.064,2.733,.068,fir)
@@ -684,9 +746,46 @@ function furniture(art){
  for(const s of sides)plane(s*5.861,.039,.671,4.682,10.224,0xffffff,glint,.611,-PI/2)
 }
 
-function atelier(art,canvas){
+// Drying colour studies and two small kites in the younger sister's hand.
+function studies(s,art){
+ const side=s<0?-1:1;
+ const path=[];
+ for(let i=0;i<=14;i++){
+  const t=i/14;path.push([(t-.5)*4.81,2.49+1.6*(t-.5)**2,-.48])
+ }
+ swirl(path,.014,0x71454a,base,4,14);
+ for(const u of sides){
+  cyl(u*2.405,1.44,-.48,.034,.061,2.9,fir,base,7);
+  orb(u*2.405,2.936,-.48,.078,.097,.078,gold)
+ }
+ for(const j of [-1,0,1]){
+  const cx=j*1.426,y=2.506+.124*j*j;
+  at(cx,y,-.46,0,()=>{
+   box(0,-.414,0,1.102,.831,.026,ivory);
+   if(side*j===-1){
+    plane(0,-.403,.016,.961,.605,0xffffff,art[s>0?0:2])
+   }else if(j===0){
+    for(let k=0;k<5;k++){
+     const col=paints[(k+(s<0?1:4))%8];
+     box((k-2)*.18,-.422,.016,.153,.388+(k%3)*.074,.008,col,base,0,0,-.061);
+     cyl((k-2)*.18,-.599,.021,.078,.078,.009,col,base,8,PI/2)
+    }
+   }else{
+    for(const t of sides){
+     const x=t*.276,r=t>0?.171:.142;
+     face([[x,-.156],[x-r,-.288],[x,-.526],[x+r,-.288]],.02,t===1?0xe15636:0x23787c);
+     face([[x,-.156],[x,-.526],[x+r,-.288]],.023,t===1?0xfeab42:0x53bdb7);
+     swirl([[x,-.521,.021],[x-.059,-.619,.021],[x+.035,-.725,.021]],.009,fir,base,4,6)
+    }
+   }
+   for(const u of sides)box(u*.291,.001,.036,.061,.186,.066,0xcb8350,base,0,0,.086*u)
+  },1,.062,(j===0?.04:-.091)*s)
+ }
+}
+function atelier(art,canvas,season,painted){
+ let tone;
  batch('屋脊上的畫室',()=>{structure();hatch()});
- batch('窗外的暖風',skyline,scene,false);
+ batch('窗外的暖風',()=>{tone=skyline(season,painted)},scene,false);
  batch('收藏四季的畫架',()=>{
   easel(0,-5.896,0,1.171,canvas,true);
   for(const s of sides){
@@ -695,6 +794,7 @@ function atelier(art,canvas){
    shelf(s*7.821,5.791,-s*PI/2);
    shelf(s*7.821,-8.783,-s*PI/2);
    at(s*7.401,1.447,-3.161,-s*PI/2,()=>{
+    studies(s,art);
     folios(1.939,0,-.081,.441,.719,5);
     jar(-2.149,.005,.289,.88);
     folios(-1.718,0,-.267,-.412,.73,2);
@@ -738,7 +838,8 @@ function atelier(art,canvas){
    });
    obstacle(1.841*s,-4.806,.482,1.053)
   }
- })
+ });
+ return tone
 }
 function postOwl(){
  const root=new T.Group();root.name='夜班信差・斑斑';scene.add(root);
@@ -865,13 +966,13 @@ function handletter(){
 function point(x,y,z,c,intensity,range){
  const l=new T.PointLight(c,intensity,range,1.73);l.position.set(x,y,z);scene.add(l);return l
 }
-registerZone({id:'loft',name:'風笛閣樓',spawn:[0,5.458,0,-.034],outdoor:false,
+registerZone({id:'loft',name:'風笛閣樓',spawn:[0,4.28,0,-.072],outdoor:false,
  paths:[[0,0,17.81,22.962]],fog:[0x753c54,.0117],light:[0xffdfdd,1.589,0xc4b0fb,0xffca91,1.477],
  build(api){
   const art=[0,1,2,3].map(k=>lit(valleyArt(k)));
   let season=api.get('season',2),painted=api.get('painted',false),chosen=painted?(season+1)%4:season;
   const paintedCanvas=magicPaint(art[season].map,painted);
-  atelier(art,paintedCanvas);
+  const tone=atelier(art,paintedCanvas,season,painted);
   batch('藍絨簾與靠窗的座位',()=>{curtains();furniture(art);gildedRear()});
   const owl=postOwl(),fleet=paperFleet(art),message=handletter(),kites=[kite(.968,0xe1403b),kite(.668,0x26777d)];
   const postcard=new T.Mesh(new T.PlaneGeometry(1.529,.937),new T.MeshBasicMaterial({map:art[season].map}));
@@ -880,8 +981,8 @@ registerZone({id:'loft',name:'風笛閣樓',spawn:[0,5.458,0,-.034],outdoor:fals
   display.position.set(6.716,2.758,-3.583);display.rotation.y=-2.64;
   const wand=batch('魔法畫筆',()=>brush(0xffae4a,1.123),scene,false);
   const gem=glow(0,0,0,1.487,0xffd96a,.781);
-  const sunbeam=glow(-1.675,6.127,-10.456,13.17,0xffb763,.358);
-  point(-1.347,6.917,-7.066,0xff973e,67.83,14.21);
+  const sunbeam=glow(-1.675,6.127,-10.456,12.17,0xffb763,.265);
+  const sun=point(-1.347,6.917,-7.066,0xff973e,57.83,14.21);
   for(const s of sides){
    point(s*5.131,3.683,-1.862,0xffcc91,18,9.623);
    point(s*4.118,3.419,5.483,0xffa863,19.664,11.576)
@@ -927,7 +1028,7 @@ registerZone({id:'loft',name:'風笛閣樓',spawn:[0,5.458,0,-.034],outdoor:fals
    gem.position.set(x,y,z+.111);
    gem.material.opacity=(traveling?.827:.367)+.129*cos(4*t);
    display.position.y=2.793+.13*cos(t*1.99);display.rotation.y=-2.64+.246*cos(.83*t)+TAU*spin;
-   sunbeam.material.opacity=.237+.042*cos(.853*t);
+   sunbeam.material.opacity=tone(season,stroke,sunbeam,sun,motes)+.027*cos(.853*t);
    owl.root.position.set(-6.908,1.778+.069*sin(1.773*t)+.282*bob*Math.abs(sin(6.337*t)),-3.474);
    owl.root.rotation.y=Math.atan2(player.x+6.908,player.z+3.474);
    owl.head.rotation.z=.087*cos(2.11*t)+.141*bob*sin(5.624*t);

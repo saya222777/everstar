@@ -83,12 +83,51 @@ function dungeon(api){
  const icons=seals.map((_,i)=>sealArt(i));
  const motion=[],stamped=api.get('silent',false);
  let progress=stamped?3:clamp(api.get('partial',0),0,2),quiet=stamped?1:0;
- const red=0xf74d45,cyan=0x6dffe8;
+ const red=0xff6641,cyan=0x6dffe8;
  const aura=new T.MeshBasicMaterial({color:red,vertexColors:true,side:T.DoubleSide});
  const backlight=new T.PointLight(red,16,13);
  backlight.position.set(0,5,-7);scene.add(backlight);
- const pulse=glow(0,4,-10,17,red,.67);
- dustField(api,0,5,1,13,6,20,590,0xffbc6e,.18);
+ const pulse=glow(0,4,-10,12,red,.42);
+ dustField(api,0,5,1,13,6,20,590,0xbadeff,.131);
+ // The cells sit deep below the school. Their narrow water gates carry
+ // slivers of blue light down to the old stones between the braziers.
+ const tideGlass=new T.MeshBasicMaterial({vertexColors:true,alphaTest:.45,map:paint(192,384,(c,w,h)=>{
+  c.beginPath();c.moveTo(6,h);c.lineTo(6,118);c.quadraticCurveTo(6,54,96,3);
+  c.quadraticCurveTo(186,54,186,118);c.lineTo(186,h);c.closePath();c.clip();
+  const wash=c.createLinearGradient(0,0,0,h);
+  for(const [f,col] of [[0,'#9addf4'],[.31,'#468fbe'],[.65,'#204476'],[1,'#1d203c']])wash.addColorStop(f,col);
+  c.fillStyle=wash;c.fillRect(0,0,w,h);
+  for(let i=0;i<22;i++){
+   const x=92+91*sin(3.64*i),y=34+(i*97)%302;
+   c.fillStyle='#baf3ff9a';c.beginPath();c.arc(x,y,1.4+sin(i)*.8,0,TAU);c.fill()
+  }
+  for(let i=0;i<16;i++){
+   const x=8+i*13;
+   c.fillStyle=i%2?'#23375a':'#212949';c.beginPath();c.moveTo(x-11,h);
+   c.lineTo(x,217+32*sin(i*1.64));c.lineTo(x+14,h);c.fill()
+  }
+ })});
+ const moonbeams=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,
+  opacity:.49,blending:T.AdditiveBlending,map:paint(256,256,c=>{
+   const g=c.createLinearGradient(0,0,0,256);
+   g.addColorStop(0,'#a6ebff00');g.addColorStop(.23,'#98ddffb8');g.addColorStop(.67,'#579cff73');g.addColorStop(1,'#5979ff00');
+   for(let j=0;j<9;j++){c.fillStyle=g;c.globalAlpha=.57+.27*sin(j);c.fillRect(12+26*j,0,20,256)}
+  })});
+ function sluice(x,z,a,idx){
+  at(x,0,z,a,()=>{
+   plane(0,3.75,-3.701,2.61,4.96,0xffffff,tideGlass);
+   arch(0,1.26,-3.61,1.29,3.13,.104,ash,base,5);
+   box(0,1.238,-3.48,3.069,.174,.49,ash);
+   box(0,3.713,-3.58,.103,4.921,.098,ebony);
+   box(0,4.237,-3.57,2.478,.089,.123,soot);
+   plane(0,3.44,-3.322,5.841,7.327,0x54aaff,litMat);
+   // Separate rays from a single notched shaft, crossing the bars.
+   if(idx>0&&idx<5){
+    plane(0,2.88,.326,3.986,9.272,0xb2edff,moonbeams,0,-.933);
+    plane(0,.034,3.221,3.835,6.419,0x779edf,moonbeams,0,-PI*.5)
+   }
+  })
+ }
  function pillar(x,z){
   at(x,0,z,0,()=>{
    shadow(0,0,0,5,4.6);
@@ -164,22 +203,22 @@ function dungeon(api){
   wall(x,z,.72,6.6,12)
  }
  function cage(x,y,z){
-  links(x,y+3,z,x,16.4,z,.133,brass);
-  const obj=batch('鎖燈',()=>{
-   for(const h of [0,.22,1.91,2.11])disk(0,h,0,1.1,.114,h===0||h>2?brass:soot,base,12);
-   cyl(0,2.44,0,.17,1.27,.57,soot,base,12);
-   spokes(12,()=>{
-    disk(0,1,1,.044,2,ebony,base,6);
-    beam(0,2.148,1.15,0,2.78,.1,.032,brass);
-    cyl(0,-.18,1,.094,.01,.31,brass,base,5)
+  beam(x,y+2.44,z,x,14.45,z,.063,ebony,base,6);
+  links(x,y+2.36,z,x,y+3.42,z,.133,brass);
+  at(x,y,z,0,()=>{
+   for(const h of [.147,.249,1.863,1.96])disk(0,h,0,.69,.085,h<.2||h>1.91?brass:soot,base,8);
+   cyl(0,2.229,0,.11,.792,.519,soot,base,8);
+   cyl(0,-.069,0,.653,.113,.472,ebony,base,8);
+   cyl(0,-.36,0,.162,.071,.148,gold,base,8);
+   spokes(8,()=>{
+    disk(0,1.041,.633,.041,1.679,ebony,base,5);
+    beam(0,1.94,.78,0,2.473,.115,.032,brass,base,5)
    });
-   ring(0,2.89,0,.236,.057,brass,base,0,0,0,12);
-   orb(0,1,0,.49,.81,.49,0xff9142,unlit,1);
-   ring(0,1,0,.71,.062,0xfedd86,unlit,0,0,0,24)
-  },scene,false);
-  obj.position.set(x,y,z);
-  const g=glow(x,y+1,z,6,0xff7b27,.65);
-  motion.push(t=>{obj.rotation.y=t*.37+x;g.material.opacity=.61+.06*sin(t+x)})
+   orb(0,1,0,.368,.678,.368,0xffb564,unlit,1);
+   orb(0,-.491,0,.078,.17,.078,gold,unlit)
+  });
+  const g=glow(x,y+1,z,4.46,0xff923c,.52);
+  motion.push(t=>{g.material.opacity=.51+.06*sin(t+x)})
  }
 
 
@@ -192,14 +231,15 @@ function dungeon(api){
   }
   for(const s of sides){
    box(14.5*s,13,1,3,9,39,ash,stone);
-   for(let i=0;i<6;i++)cell(13.7*s,-14.75+6.4*i,-s*PI/2);
+   for(let i=0;i<6;i++){
+    cell(13.7*s,-14.75+6.4*i,-s*PI/2);
+    sluice(13.7*s,-14.75+6.4*i,-s*PI/2,i)
+   }
    for(let j=0;j<7;j++){
     const z=-17.95+6.4*j;
     pillar(s*12.55,z);
     if(j>0&&j!==6){
-     cage(s*7.5,5.4+1.2*(j%2),z);
-     links(s*13.13,10.4,z,s*7.5,7.97+1.2*(j%2),z,.153,brass);
-     links(s*7.5,7.97+1.2*(j%2),z,s*3.4,14.57,z,.153,brass);
+     cage(s*7.5,5.5+.91*(j%2),z);
     }
     for(const [a,h,u,v] of [[12.54,9.4,9.16,13.07],[9.16,13.07,3.5,15.92],[3.5,15.92,0,16.8]]){
      beam(s*a,h,z,s*u,v,z,.68,soot,flat,8);
@@ -210,7 +250,7 @@ function dungeon(api){
      for(const x of [3.45,9.41])box(s*x,x===3.45?16.04:13.45,z+3.2,.61,.82,6.42,soot);
     }
    }
-   for(const z of [-12.31,-5.35,5.51,12.81])flame(s*(z>10?4.23:9.86),0,z,1.13);
+   for(const z of [-12.31,-5.35,5.51,12.81])flame(s*(z>10?4.91:9.86),0,z,.949);
    for(const x of [4.56,10.7]){
     box(s*x,0,2,.081,.036,37,brass);
     for(let j=0;j<19;j++)box(s*x,.012,19-j*1.92,.264,.076,.264,rust,base,PI/4);
@@ -240,10 +280,9 @@ function dungeon(api){
   for(const z of [11.51,14.78,18.03]){
    for(const s of sides)box(s*2.71,.02,z,.45,.067,.45,brass,base,PI/4)
   }
-  box(0,.004,14.32,5.15,.036,11.27,0x642741);
+  box(0,.004,14.32,5.15,.036,11.27,0x36486c);
   for(const s of sides){
-   for(const x of [2.23,2.34,2.49])box(s*x,.026,14.32,.03,.029,11.27,brass);
-   for(let j=0;j<20;j++)box(s*1.99,.026,8.97+j*.54,.14,.027,.14,brass,base,PI/4)
+   for(const x of [2.23,2.39])box(s*x,.026,14.32,.038,.029,11.27,brass);
   }
   arch(0,.02,19.37,3.57,4.24,.61,ash,stone);
   arch(0,.02,19.12,3.14,4.24,.136,brass);
@@ -286,9 +325,9 @@ function dungeon(api){
     float r=length(tc),a=.23*t*(1.-.64*quiet)+r*4.;
     vec2 sw=mat2(cos(a),sin(a),-sin(a),cos(a))*tc;
     float glow=fbm(5.2*sw+t*.26);
-    float value=pow(glow,2.)*1.9+.61*exp(-23.*abs(r-.77))+.81*exp(-14.*abs(r-.5));
-    vec3 col=mix(vec3(.88,.10,.15),vec3(.062,.75,.94),quiet);
-    gl_FragColor=vec4(vec3(.016,.013,.054)+col*value*.8,1.);
+    float value=pow(glow,2.)*.38+.38*exp(-18.*abs(r-.77))+.55*exp(-8.*abs(r-.5));
+    vec3 col=mix(vec3(.77,.23,.13),vec3(.052,.72,.88),quiet);
+    gl_FragColor=vec4(vec3(.009,.019,.055)+col*value,1.);
     #include <colorspace_fragment>
    }`
  }));
@@ -296,14 +335,14 @@ function dungeon(api){
  const bell=batch('沉鐘',()=>{
   const profile=[[.13,-.28],[.58,-.38],[.6,-.77],[1.2,-.91],[1.64,-1.33],[1.79,-1.92],[2.05,-4.42],[2.51,-5.38],[2.93,-5.68],[2.91,-5.8],[2.63,-5.85],[2.18,-5.51],[1.81,-4.5],[1.5,-2.04],[.1,-1.6]];
   const body=new T.LatheGeometry(profile.map(v=>new T.Vector2(...v)),48);
-  b.emit(body,matrix(0,0,0,1,1,1,0,0,0),0xaa6746,flat);
+  b.emit(body,matrix(0,0,0,1,1,1,0,0,0),0x497779,base);
   for(const [r,h,w] of [[.72,-.84,.12],[1.79,-1.91,.082],[1.83,-2.19,.093],[2.02,-4.21,.102],[2.12,-4.54,.12],[2.61,-5.4,.12],[2.92,-5.71,.11]])ring(0,h,0,r,w,brass,base,PI/2);
   for(const [r,h] of [[1.82,-2.05],[2.08,-4.37],[2.49,-5.2]])ring(0,h,0,r,.048,0xffffff,aura,PI/2);
-  spokes(12,()=>{
-   box(0,-3.37,1.85,.93,.93,.27,ebony,base,0,0,PI/4);
-   box(0,-3.37,2,.71,.71,.12,brass,base,0,0,PI/4);
-   charm(0,-3.37,2.07,.43,0xffffff,aura);
-   for(const s of sides)beam(0,-4.08,1.94,s*.5,-3.39,1.94,.037,gold);
+  spokes(4,()=>{
+   cyl(0,-3.337,1.93,.743,.743,.128,brass,base,24,PI/2);
+   cyl(0,-3.337,2.006,.651,.651,.067,ebony,base,24,PI/2);
+   charm(0,-3.337,2.054,.542,0xffffff,aura);
+   for(const s of sides)orb(s*.923,-3.337,1.674,.086,.101,.091,gold)
   });
   ring(0,-.16,0,.57,.17,brass,base,0,0,0,26);
   disk(0,-3,0,.137,6.1,ebony);
@@ -394,12 +433,12 @@ function dungeon(api){
   bell.rotation.z=.142*sin(t*1.7)*(1-quiet);
   vortex.material.uniforms.quiet.value=quiet;
   aura.color.lerpColors(ember,sea,quiet);
-  pulse.material.color.copy(aura.color);pulse.material.opacity=.42+.12*sin(t*3.4);
-  backlight.color.copy(aura.color);backlight.intensity=22+6*sin(t*3.4);
+  pulse.material.color.copy(aura.color);pulse.material.opacity=.22+.06*sin(t*3.4);
+  backlight.color.copy(aura.color);backlight.intensity=14+4*sin(t*3.4);
   for(const tick of motion)tick(t,p)
  })
 }
-registerZone({id:'dungeon',name:'沉鐘地牢',spawn:[0,13.1,0,-.085],paths:[[0,1,27.52,38]],outdoor:false,fog:[0x251c37,.021],light:[0xb3c0ff,2.16,0xcc7f98,0xffbf88,1.2],build:dungeon});
+registerZone({id:'dungeon',name:'沉鐘地牢',spawn:[0,13.1,0,-.085],paths:[[0,1,27.52,38]],outdoor:false,fog:[0x16213d,.022],light:[0xabbcff,2.18,0x8197b9,0xffcb87,1.09],build:dungeon});
 
 
 /* The manta's leading and trailing edges are cut separately so the tips trail

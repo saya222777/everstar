@@ -468,7 +468,8 @@ const elixirClass=(()=>{
   return light
  }
  function flower(g){
-  const petals=[];
+  const layers=[],pose=new T.Object3D();
+  pose.rotation.order='YXZ';
   batch('紅蓮 • 葉脈',()=>{
    cyl(0,.079,0,.713,.512,.158,teal);
    ring(0,.15,0,.723,.038,gold,metal,PI/2);
@@ -486,9 +487,10 @@ const elixirClass=(()=>{
   },g,false);
   for(let k=0;k<3;k++){
    const n=10-k*2;
-   for(let i=0;i<n;i++){
-    const petalGroup=new T.Group();g.add(petalGroup);
-    const petal=petalGroup;batch('紅蓮花瓣',()=>{
+   // All petals in a whorl breathe together. Build the veins and the
+   // lamina only once, then use one instance per direction.
+   const petalGroup=new T.Group();
+   batch('紅蓮花瓣',()=>{
      const u=(f,d)=>[d*.309*Math.sin(PI*f)**.748,1.198*f,.283*Math.sin(PI*f*.974)+.225*f**6-.092*d*d*Math.sin(PI*f)];
      const pos=[],idx=[],rgb=[];
      for(let j=0;j<=15;j++)for(let m=0;m<=6;m++){
@@ -506,15 +508,32 @@ const elixirClass=(()=>{
      for(const d of [-1,1])line(Array.from({length:11},(_,i)=>u(.28+.072*i,d)),.0075,0xff9f79,unlit,4,11);
      line(Array.from({length:12},(_,i)=>{const [x,y,z]=u(.179+.074*i,0);return [x,y,z+.006]}),.0065,0xff996e,unlit,4,13);
      jewel(0,1.196,.246,.027,.048,cream)
-    },petalGroup,false);
-    petal.position.set(0,.58+.029*k,0);petal.scale.setScalar(.935-k*.089);petal.rotation.order='YXZ';
-    petal.rotation.y=i*TAU/n+.267*k;petals.push([petal,k])
+   },petalGroup,false);
+   const layer=[];
+   petalGroup.traverse(m=>{
+    if(!m.isMesh)return;
+    const parts=new T.InstancedMesh(m.geometry,m.material,n);
+    parts.name=m.name;parts.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    // The petal tips move in a sphere about the common stem.
+    parts.boundingSphere=new T.Sphere(V(0,.63,0),1.46);
+    g.add(parts);layer.push(parts)
+   });
+   layers.push(layer)
+  }
+  const unfold=(t,f)=>{
+   for(let k=0;k<layers.length;k++){
+    const layer=layers[k],n=layer[0].count;
+    pose.position.set(0,.58+.029*k,0);pose.scale.setScalar(.935-k*.089);
+    pose.rotation.x=.979-.365*k+.09*Math.sin(t*1.613+k)+.146*f;
+    for(let i=0;i<n;i++){
+     pose.rotation.y=i*TAU/n+.267*k;pose.updateMatrix();
+     for(const mesh of layer)mesh.setMatrixAt(i,pose.matrix)
+    }
+    for(const mesh of layer)mesh.instanceMatrix.needsUpdate=true
    }
-  }
-  return (t,f)=>{
-   for(const [p,k] of petals)p.rotation.x=.979-.365*k+.09*Math.sin(t*1.613+k)+.146*f;
    g.rotation.y=.16*t
-  }
+  };
+  unfold(0,0);return unfold
  }
  function moonwell(g){
   batch('糖晶天球',()=>{
@@ -776,7 +795,7 @@ const elixirClass=(()=>{
   update()
  }
  registerZone({id:'elixir',name:'星釀魔藥課',spawn:[-2.479,10.036,.003,-.104],paths:[[0,0,21.173,31.387]],
-  light:[0xffefdb,2.283,0xc6a4de,0xffd089,1.88],fog:[0x8d586f,.0118],build:classroom});
+  light:[0xe2e3ff,1.717,0xa482b4,0xffbc81,1.73],fog:[0x55425e,.012],build:classroom});
  return {unlocked,shifting,isCat,salute,starGate,cast,wave,hub,actorPose,coatName:()=>coats[coat()]}
 })();
 

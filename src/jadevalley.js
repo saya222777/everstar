@@ -4,7 +4,7 @@
 function buildJadeValley(api){
  const {cos,sin}=Math,side=[-1,1],slate=0x252a58,stoneBlue=0x213664,moss=0x23616b,iron=0x183153;
  const azure=0x51faff,mint=0x96ffd8,pink=0xf598e1,violet=0x9e81f7,warm=0xffca71;
- const moon=V(1,31.6,-135);
+ const moon=V(-4.71,33.6,-135);
  const veil=new T.ShaderMaterial({
   uniforms:{clock:clockUniform,moon:{value:moon}},
   vertexShader:`varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;
@@ -16,27 +16,27 @@ function buildJadeValley(api){
    vec3 d=normalize(moon-cameraPosition);
    float glow=length(v-d);
    float a=clamp((v.y+.068)*1.13,0.,1.);
-   vec3 col=mix(vec3(.086,.31,.42),vec3(.046,.067,.24),smoothstep(.01,.389,a));
-   col=mix(col,vec3(.008,.005,.051),smoothstep(.275,1.,a));
+   vec3 col=mix(vec3(.356,.394,.591),vec3(.038,.071,.238),smoothstep(.074,.53,a));
+   col=mix(col,vec3(.009,.008,.069),smoothstep(.275,1.,a));
    vec2 cc=v.xz/(abs(v.y)+.392);
    float x=fbm(cc*1.6+vec2(clock*.012,.236));
    float n=fbm(cc*4.97+vec2(x,clock*.028));
-   col+=mix(vec3(.054,.13,.22),vec3(.233,.076,.216),x)*smoothstep(.357,.863,n)*.716;
+   col+=mix(vec3(.054,.13,.22),vec3(.233,.076,.216),x)*smoothstep(.386,.843,n)*.384;
    float ribbon=abs(v.y-.354-.115*sin(v.x*5.174+clock*.124+v.z*1.86)-.068*x);
    col+=mix(vec3(.021,.343,.268),vec3(.095,.095,.399),x)*exp(-ribbon*12.)*(.691+.42*sin(v.x*62.+clock*.319));
-   col+=vec3(.115,.654,.972)*exp(-glow*6.7);
-   col+=vec3(.431,.794,.811)*exp(-abs(glow-.116)*77.);
-   if(glow<.116){
+   col+=vec3(.113,.381,.558)*exp(-glow*7.71);
+   col+=vec3(.531,.491,.308)*exp(-abs(glow-.106)*79.);
+   if(glow<.106){
     vec2 p=(v.xy-d.xy)*25.;
     float m=fbm(p+fbm(p*3.215));
-    col=mix(vec3(.515,.83,.886),vec3(1.,1.,.874),smoothstep(.174,.736,m));
-    col+=.118*noise(p*11.);
+    col=mix(vec3(.743,.681,.639),vec3(1.,.956,.704),smoothstep(.174,.736,m));
+    col+=.037*noise(p*11.);
    }
    for(int k=0;k<2;k++){
     vec2 st=cc*(k==0?185.:309.);
     float h=hash(floor(st));
     float r=length(fract(st)-.5);
-    col+=vec3(.88,.957,1.)*smoothstep(.941,1.,h)*(1.-smoothstep(.037,.187,r))*(.72+.278*sin(clock*1.74+571.*h));
+    col+=vec3(.88,.957,1.)*smoothstep(.978,1.,h)*(1.-smoothstep(.037,.187,r))*(.72+.278*sin(clock*1.74+571.*h));
    }
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
@@ -46,10 +46,10 @@ function buildJadeValley(api){
  const unclouded=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide});
  batch('垂星・月暈',()=>{
   at(moon.x,moon.y,moon.z,0,()=>{
-   for(const r of [16.913,21.552,22.238]){
+   for(const r of [16.29,21.552]){
     ring(0,0,0,r,.04,0xadf6ff,unclouded,0,0,0,144)
    }
-   for(let j=0;j<48;j++)at(0,0,0,0,()=>{
+   for(let j=0;j<48;j+=3)at(0,0,0,0,()=>{
     box(0,21.912,0,j%6?.211:.926,j%6?.211:.926,.131,j%6?mint:0xffe7a9,unclouded,0,0,PI/4);
     if(j%6===0){
      const pts=[[0,-3.083],[.431,-.666],[1.981,0],[.431,.666],[0,3.083],[-.431,.666],[-1.981,0],[-.431,-.666]];
@@ -71,13 +71,13 @@ function buildJadeValley(api){
     float c=noise(vec2(q.x*.29,q.y*2.7)+a+vec2(t*.37,-t));
     float g=.53*a+.31*b+.16*c;
     float rip=smoothstep(.682,.971,.483*b+.517*c);
-    float lunar=exp(-abs(v.x+(b-.5)*.161)*9.3)*max(0.,v.z);
+    float lunar=exp(-abs(v.x+.025+(b-.5)*.161)*10.6)*max(0.,v.z);
     float low=pow(1.-v.y,3.2);
     vec3 col=mix(vec3(.004,.016,.096),vec3(.002,.26,.263),smoothstep(.18,.89,g));
     col=mix(col,vec3(.058,.16,.426),.79*low);
-    col+=vec3(.043,.537,.49)*rip;
+    col+=vec3(.033,.329,.377)*rip;
     col+=vec3(.477,.816,1.)*(.094+.82*smoothstep(.52,.86,c))*lunar*(.24+.73*low);
-    col+=vec3(.128,.041,.185)*smoothstep(.45,.84,noise(q*.08+vec2(t*.06,0.)));
+    col+=vec3(.076,.041,.104)*smoothstep(.45,.84,noise(q*.08+vec2(t*.06,0.)));
     col=mix(col,vec3(.038,.068,.198),smoothstep(32.,102.,d));
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
@@ -101,8 +101,18 @@ function buildJadeValley(api){
     #include <colorspace_fragment>
    }`
  });
+ cascade.forceSinglePass=true;
  function falls(x,y,z,w,a){
   at(x,0,z,a,()=>{
+   // Lip and twin shoulders keep the source of the falls visible in flight.
+   cyl(0,y*.5-1.347,-w*.647,w*.628,w*.724,y+2.361,stoneBlue,flat,9);
+   orb(0,y-.476,-w*.586,w*.681,.661,w*.671,moss,flat,1);
+   for(const d of side){
+    const h=y*(1.019+.088*d);
+    cyl(w*.63*d,h*.5-1.19,-w*.299,w*.154,w*.334,h+2.38,stoneBlue,flat,7);
+    orb(w*.651*d,h-.841,-w*.279,w*.208,1.83,w*.226,moss,flat,1);
+    orb(w*.795*d,h-2.721,-w*.242,w*.209,3.2,w*.203,stoneBlue,flat,0)
+   }
    for(let i=0;i<3;i++)plane((i-1)*.169*w,(y-1.893)/2,i*.425,w*(1-i*.159),y+1.912,0xffffff,cascade,0,.091-i*.031);
    for(let i=0;i<27;i++){
     const d=rand(-.588,.588)*w;orb(d,-.879,rand(.331,2.27),rand(.4,1.41),rand(.196,.641),rand(.416,1.612),pick([0x77fff9,0x5de7f9,0x90d7fa]),unlit,1)
@@ -120,16 +130,24 @@ function buildJadeValley(api){
    falls(d*11.323,12.745,43.31,6.871,-d*2.926)
   }
  },scene,false);
+ const outcrops=[];
  function tor(x,z,r,h,seed,c){
   const n=13,levels=[[0,1.31],[.19,1.007],[.41,.827],[.62,.853],[.717,.759],[.916,.737],[.963,.641],[1,.368],[1.037,.007]];
   const verts=[],indices=[],tones=[];
-  const tint0=tint(c).clone(),tint1=tint(moss).clone();
+  const tint0=tint(c).clone(),tint1=tint(0x276c7a);
+  const far=clamp((Math.hypot(x,z)-52)/37,0,1);
+  const rim=tint(0xd1b5d9),foot=tint(0x5384a1);
+  outcrops.push([x+r*.25*cos(seed+1.22),h,z+r*.193*sin(seed-.67)]);
   for(let j=0;j<levels.length;j++){
    const [u,ratio]=levels[j],dx=r*(.251*u*cos(seed+u*1.223)),dz=r*.193*u*sin(seed-u*.673);
    for(let k=0;k<n;k++){
     const a=k*TAU/n,dr=r*ratio*(.856+.148*cos(3*a+seed)+.214*rand()-.091*sin(seed+u*5.273+k*2.764));
     verts.push(x+dx+dr*sin(a),u*(h+3)-3+.017*h*sin(k*1.148+seed+u),z+dz+dr*cos(a));
-    const tone=tint0.clone().lerp(tint1,.78*clamp((u-.88)*7.3,0,1)).multiplyScalar(.732+.418*rand()+.279*u);
+    const sunward=.5+.5*cos(a+.56);
+    const tone=tint0.clone().lerp(tint1,.7*clamp((u-.88)*7.3,0,1))
+     .multiplyScalar(.53+.17*rand()+.282*sunward)
+     .lerp(foot,.71*clamp(1-u*1.69,0,1)**2)
+     .lerp(rim,far*(.132+.282*(1-u))+.136*sunward*clamp((u-.935)*15,0,1));
     tones.push(...tone.toArray());
     if(j===0)continue;
     const l=(j-1)*n+k,m=(j-1)*n+(k+1)%n;
@@ -148,9 +166,10 @@ function buildJadeValley(api){
    for(let i=0;i<n;i++){
     const a=(i+.17)*TAU/n,r=rand(49.7,56.893)+j*17.77;
     const x=r*sin(a),z=r*cos(a);
-    const notch=z<0?clamp((Math.abs(x)-3.4)/26,.096,1):1;
-    const h=(rand(15.85,44.51)+j*7.06)*notch;
-    const s=rand(4.72,9.315)+1.81*j;
+    const notch=z<0?clamp((Math.abs(x)-3.4)/33,.083,1):1;
+    const ridge=.5+.5*sin(a*5.3+2.094*j);
+    const h=(rand(9.84,23.51)+j*11.53+ridge*8.13)*notch;
+    const s=rand(3.61,7.91)+1.56*j;
     all.push(tor(x,z,s,h,i*3.887,pick([0x3a4277,0x30456e,0x282859,0x363e68,0x15506b,0x394065])))
    }
   }
@@ -162,10 +181,54 @@ function buildJadeValley(api){
   }
   const geo=new T.BufferGeometry();
   for(const [name,data] of [['position',p],['color',c],['normal',n]])geo.setAttribute(name,new T.Float32BufferAttribute(data,3));
-  geo.setIndex(idx);const crags=new T.Mesh(geo,flat);
+  geo.setIndex(idx);const crags=new T.Mesh(geo,unclouded);
   crags.name='石林與青苔';scene.add(crags)
  }
  mountains();
+ // Mist settles in the saddles between karst peaks. Each bank moves
+ // with the whole mountain layer as the dragon crosses the valley.
+ const silk=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,
+  map:paint(256,64,(ctx,w,h)=>{
+   for(let i=0;i<w;i++){
+    const x=i/w,d=sin(PI*x)**1.72;
+    const g=ctx.createLinearGradient(0,0,0,h);
+    const t=.51+.045*cos(2*TAU*x)+.026*sin(13*x)+.012*cos(45*x);
+    for(const [k,a] of [[0,0],[t-.20,.064],[t-.10,.21],[t,.417],[t+.14,.216],[t+.27,.056],[1,0]]){
+     g.addColorStop(k,'rgba(255,255,255,'+(d*a)+')')
+    }
+    ctx.fillStyle=g;ctx.fillRect(i,0,1,h)
+   }
+  }),side:T.DoubleSide});
+ silk.forceSinglePass=true;
+ const wakes=batch('龍庭・繞山的雲海',()=>{
+  for(let i=0;i<34;i++){
+   const a=TAU*i/34,r=42.08+1.83*sin(a*8),x=sin(a)*r,z=cos(a)*r;
+   const h=(z<0&&Math.abs(x)<20?3.47:8.826)+3.383*sin(a*5.7)+2.7*cos(i*2.31);
+   plane(x,h,z,31.51+11*sin(i*2.39),8.94,i%3===1?0x67bbc6:0x68a2c8,silk,a,0,.142*sin(i*2));
+   plane(x*.924,h*.69+1.12,z*.924,19.87+5.4*cos(i*1.72),4.62,0x9cd1d7,silk,a,0,.09*cos(i))
+  }
+  for(let j=0;j<27;j++){
+   const a=TAU*j/27+.123,r=61+5*cos(11*a);
+   plane(sin(a)*r,18.61+5.78*sin(a*5.2),cos(a)*r,33.28,16.1,0xb0aec9,silk,a)
+  }
+ },scene,false);
+ api.tick(t=>{wakes.position.set(1.04*sin(t*.123),.192*cos(t*.172),.86*cos(t*.098))});
+ batch('龍庭・峰上松',()=>{
+  const colors=[0x254369,0x15365b,0x205673];
+  for(let i=0;i<65;i++){
+   const [x,y,z]=outcrops[i];
+   if(y<6.1)continue;
+   at(x,y-.68,z,i*1.16,()=>{
+    const n=colors[i%3];
+    beam(0,-1.56,0,-.196,1.2,0,.149,n,unclouded,5,.077);
+    beam(-.196,1.19,0,.79,2.033,0,.082,n,unclouded,5,.052);
+    for(const [u,v,d,r] of [[.89,2.047,0,1.18],[-1.08,1.276,.15,.963],[1.82,1.736,-.117,.779]]){
+     beam(.017,1.41,0,u,v,d,.061,n,unclouded,4,.041);
+     orb(u,v,d,r,.329*r,.67*r,n,unclouded)
+    }
+   },.86+.48*sin(i*1.774))
+  }
+ },scene,false);
  const gem=new T.ShaderMaterial({vertexColors:true,uniforms:{clock:clockUniform},side:T.DoubleSide,
   vertexShader:`varying vec3 v,n,col;void main(){
    v=(modelMatrix*vec4(position,1.)).xyz;n=mat3(modelMatrix)*normal;col=color;
@@ -175,8 +238,8 @@ function buildJadeValley(api){
    float edge=1.-abs(dot(normalize(n),normalize(cameraPosition-v)));
    float u=.54+.46*sin(v.y*.897+v.x*.168-clock*.768);
    float a=.57+.43*normalize(n).y;
-   vec3 base=col*(.107+.932*a*a+.31*u)*(.817+.187*cos(v.z*1.801+v.y*.98+clock*.54));
-   vec3 rgb=base+pow(edge,4.)*vec3(.298,.479,.626)+pow(a,9.)*vec3(.343,.352,.529);
+   vec3 base=col*(.033+.467*a*a+.149*u)*(.817+.187*cos(v.z*1.801+v.y*.98+clock*.54));
+   vec3 rgb=base+pow(edge,5.)*vec3(.287,.435,.543)+pow(a,9.)*vec3(.248,.334,.377);
    gl_FragColor=vec4(mix(rgb,vec3(.027,.044,.142),smoothstep(38.,127.,distance(cameraPosition,v))),1.);
    #include <colorspace_fragment>
   }`
@@ -260,10 +323,10 @@ function buildJadeValley(api){
    const r=rand(.267,1.24);
    at(x,-.861,z,i,()=>{
     cyl(0,0,0,r,r,.055,pick([0x188171,0x1c6969,0x146051,0x348d7d]),base,12);
-    for(let j=0;j<5;j++)at(0,0,0,j*TAU/5,()=>beam(0,.03,0,0,.029,r*.903,.013,0x5c9f85,base,4,.003));
+    for(let j=0;j<3;j++)at(0,0,0,j*TAU/3,()=>beam(0,.03,0,0,.029,r*.903,.013,0x5c9f85,base,4,.003,true));
     if(i%4===0){
      const color=pick([pink,mint,0xfe6f96,0xf9abff]);
-     for(let j=0;j<10;j++)at(0,.034,0,j*PI/5,()=>{
+     for(let j=0;j<7;j++)at(0,.034,0,j*TAU/7,()=>{
       at(0,.128,.271,0,()=>orb(0,0,0,.123,.094,.295,color,flat),1,-.471);
       at(0,.155,.142,0,()=>orb(0,0,0,.111,.093,.237,color,unlit),1,-.963)
      },Math.min(r*1.74,1));
@@ -284,7 +347,7 @@ function buildJadeValley(api){
  const ports=[];
  for(let j=0;j<n;j++){
   const a=j*2.399,r=rand(32.83,45.113);
-  ports.push([r*sin(a),r*cos(a),rand(.103,.433),rand(.41,1.114),rand(0,47.11)]);
+  ports.push([r*sin(a),r*cos(a),rand(.094,.373),rand(.41,1.084),rand(0,47.11)]);
   lightbox.setColorAt(j,tint(pick([0xffa634,0xffdd82,0xff8743,0xf9ac54])))
  }
  const sparks=new T.BufferGeometry(),p=[],c=[];
@@ -294,7 +357,7 @@ function buildJadeValley(api){
   c.push(...tint(pick([0xffe688,azure,mint,0xffbf6b])).toArray())
  }
  sparks.setAttribute('position',new T.Float32BufferAttribute(p,3));sparks.setAttribute('color',new T.Float32BufferAttribute(c,3));
- const mu=new T.Points(sparks,new T.PointsMaterial({map:halo,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,size:.543}));
+ const mu=new T.Points(sparks,new T.PointsMaterial({map:halo,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,size:.354,opacity:.68}));
  scene.add(mu);
  api.tick(t=>{
   lotuses.position.y=.015*cos(t*.918);dome.position.copy(camera.position);

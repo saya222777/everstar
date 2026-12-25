@@ -93,6 +93,40 @@ function buildResidents(api){
   },[0,4]);
   const navy=0x22416b,rust=0xc26836,chestnut=0x7d3b35;
   batch('映月郵筒',()=>{
+   // The night post has arrived, leather straps still on the mail trunk.
+   const trunk=(w,h,d,c)=>{
+    box(0,h/2,0,w,h,d,c);
+    box(0,h*.89,0,w+.032,h*.16,d+.028,c);
+    box(0,h*.779,0,w+.03,.032,d+.031,0x462437);
+    for(const s of sides){
+     box(s*w*.327,h*.518,0,.097,h*1.045,d+.046,0x733732);
+     box(s*w*.327,h*.69,d*.5+.028,.14,.117,.025,honey);
+     box(s*w*.327,h*.69,d*.5+.044,.09,.079,.023,0x442331);
+     for(const t of sides)for(const f of [.065,.907]){
+      box(s*w*.47,h*f,t*d*.466,.115,.085,.108,brassColor)
+     }
+     box(.14*s,h*.54,d*.5+.069,.032,.065,.115,brassColor)
+    }
+    box(0,h*.54,d*.5+.127,.291,.047,.053,0x452737);
+    box(0,h*.83,d*.5+.031,.115,.124,.017,honey)
+   };
+   at(3.257,Y,32.047,-.718,()=>{
+    shadow(0,.013,0,2.409);trunk(1.183,.618,.782,0x154251);
+    at(-.071,.636,-.046,.231,()=>trunk(.943,.358,.627,0x8e4135));
+    at(.261,.442,.458,-.117,foldedLetter,.567,-.109,.294);
+    // A bundle of letters, bound with the same ribbon as the owl's bag.
+    for(let i=0;i<5;i++)box(-.132,1.045+.033*i,0,.555,.029,.343,i%2?0xeec38b:cream,base,.083*i-.156);
+    box(-.132,1.132,0,.054,.203,.389,beet);box(-.132,1.136,0,.575,.202,.045,beet);
+    for(const s of sides)ring(-.13+s*.065,1.267,0,.066,.014,beet,base,PI/2,0,0,12)
+   });
+   at(3.481,Y,30.067,-.28,()=>{
+    shadow(0,.018,0,1.463);
+    for(const [y,w,h,c] of [[.139,.759,.268,0xd89254],[.437,.634,.321,0xe6b879]]){
+     box(0,y,0,w,h,w*.814,c);
+     box(0,y,0,w+.01,h+.007,.025,cream);box(.089,y,0,.023,h+.012,w*.83,cream)
+    }
+    at(-.061,.66,.012,.328,foldedLetter,.993,-1.488)
+   });
    at(X,Y,Z,-.684,()=>{
     shadow(0,.008,0,2.365);
     cyl(0,.11,0,.47,.57,.217,navy,base,12);
@@ -110,6 +144,7 @@ function buildResidents(api){
    })
   });
   obstacle(X,Z,.475,Y+2.492);
+  obstacle(3.257,32.047,.584,Y+1.32);obstacle(3.481,30.067,.384,Y+.653);
   const owl=node(scene,X,Y+1.219,Z),wings=[];owl.rotation.y=-.731;
   model(owl,'郵差栗燈',()=>{
    orb(0,.375,-.03,.369,.386,.303,rust,flat,1);
