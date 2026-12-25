@@ -87,6 +87,7 @@ function step(dt){
  camera.position.copy(pivot).addScaledVector(dest,camDist);
  camera.rotation.set(-pitch,-yaw,0,'YXZ');
  actor.visible=!showScene&&!first&&camDist>1.92;
+ if(actor.visible)active.frameView?.(camera,player,yaw,pitch);
  contact.visible=actor.visible;
  sky.position.copy(camera.position);
 }

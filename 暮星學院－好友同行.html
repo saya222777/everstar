@@ -10683,6 +10683,29 @@ function instruments(api,remaining,power,{sheet,charts,plate,inked}){
  })
 }
 
+// When looking up from a landing, the chase camera can drop behind the
+// handrail. Raise the lens while preserving the aim point on the dial.
+// The input angles and the traveller's heading stay unchanged.
+function frameView(camera,p,yaw,pitch){
+ const eye=camera.position,dx=sin(yaw),dz=-cos(yaw);
+ const lift=p.y-playerJump.height+2.42-eye.y;
+ if(lift<=0||pitch< -1.1)return;
+ for(let k=1;k<=3;k++){
+  const [x,,z]=polar(k*turn,0,20.47);
+  const dist=Math.hypot(x-p.x,z-p.z);
+  if(dist>=7.8||dist<.01)continue;
+  const facing=((x-p.x)*dx+(z-p.z)*dz)/dist;
+  const smooth=v=>{const t=clamp(v,0,1);return t*t*(3-2*t)};
+  const weight=smooth((7.8-dist)/3.5)*smooth((facing-.38)/.52)*smooth((pitch+1.1)/.45);
+  if(!weight)return;
+  const depth=(x-eye.x)*dx+(z-eye.z)*dz;
+  const up=Math.min(lift,2.35)*weight;
+  eye.y+=up;
+  camera.rotation.x=Math.atan2(-Math.tan(pitch)*depth-up,depth);
+  return
+ }
+}
+
 function towerBuild(api){
  portable=document.documentElement.classList.contains('touch');
  const power={value:0};heavens(api,power);dome();deck();mechanism(api,power);
@@ -10692,7 +10715,7 @@ function towerBuild(api){
  instruments(api,remaining,power,atlas);
  stairFinches(api,remaining,level);
 }
-registerZone({id:'orrery',name:'天穹星塔',paths:routes(),terrain:height,spawn:[.56,16.35,-.033,-.215],light:[0xb7cdfc,2.12,0xcbb1df,0xffce71,2.51],fog:[0x534672,.0089],build:towerBuild});
+registerZone({id:'orrery',name:'天穹星塔',paths:routes(),terrain:height,frameView,spawn:[.56,16.35,-.033,-.215],light:[0xb7cdfc,2.12,0xcbb1df,0xffce71,2.51],fog:[0x534672,.0089],build:towerBuild});
 })();
 
 </script>
@@ -39520,6 +39543,7 @@ function step(dt){
  camera.position.copy(pivot).addScaledVector(dest,camDist);
  camera.rotation.set(-pitch,-yaw,0,'YXZ');
  actor.visible=!showScene&&!first&&camDist>1.92;
+ if(actor.visible)active.frameView?.(camera,player,yaw,pitch);
  contact.visible=actor.visible;
  sky.position.copy(camera.position);
 }

@@ -134,6 +134,19 @@ const dials=['鶴尾星儀','鶴翼星儀','鶴首星儀'],summit='查看星盤|
 
   await enter('orrery');
   assert.ok(await page.evaluate(()=>active.root.getObjectByName('星儀引路・折金雀')?.visible));
+  await page.evaluate(()=>{
+   const mode=first;
+   for(const [x,z,a] of [[16.78,0,Math.PI/2],[0,-16.78,0],[-16.78,0,-Math.PI/2]]){
+    first=false;go(['',x,z,a,-.35],true);step(0);tickZone(0);
+    if(camera.position.y<terrain(x,z)+2.3)throw Error('Rail blocks the dial');
+    if(yaw!==a||pitch!==-.35)throw Error('Framing changed the input angles');
+    if(active.root.getObjectByName('星儀引路・折金雀').visible)throw Error('Finches in front of dial');
+    first=true;step(0);
+    if(Math.abs(camera.rotation.x-.35)>.001||Math.abs(camera.position.y-player.y-1.676)>.001)
+     throw Error('First person view shifted')
+   }
+   first=mode;go(['',...active.spawn],true);step(0)
+  });
   for(const key of [...dials,summit])await route(key,true);
   await guide(dials[0]);
   assert.match(await use(summit),/查看星盤/);
