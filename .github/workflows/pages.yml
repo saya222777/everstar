@@ -7,18 +7,31 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: everstar-pages
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: everstar-pages-build
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          # Keep downloads, the 71-photo journal and compiled builds out of CI.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /src/
+            /vendor/
+            /tools/build*.cjs
+            /music/evening.mp3
+            /art/atlas.png
+            /art/glasshouse.jpg
+            /art/lagoon.jpg
+            /art/orrery.jpg
+            /art/lines.jpg
+            /art/好友同行.jpg
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -30,6 +43,9 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: build
+    concurrency:
+      group: everstar-pages-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
