@@ -2,6 +2,7 @@
 :root{--serif:"Noto Serif TC","PMingLiU",serif;--line:#ebcb8063;--sky:#10192e;--pale:#f6dba1}
 [hidden]{display:none!important}body{touch-action:none}
 #tools{position:absolute;right:1.66vw;top:calc(4.9vh + clamp(116px,10.4vw,194px));width:clamp(171px,14.19vw,260px);display:flex;justify-content:space-around}
+#tools:has(#crystalLight:not([hidden])){width:clamp(210px,17.1vw,312px)}
 #tools button{width:clamp(32px,2.55vw,56px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:#fff2cf;border:1px solid #f7d68ebd;background:#101329a6;box-shadow:0 3px 12px #240f2140;transition:transform .2s}
 #tools svg{width:85%;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linejoin:round;stroke-linecap:round}
 #tools button:hover{transform:translateY(-2px);background:#344969}

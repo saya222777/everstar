@@ -110,6 +110,13 @@ function setupAtlas(){
   el('music').setAttribute('aria-pressed',String(!tune.paused))
  };
  el('photoMode').onclick=photograph;
+ const light=el('crystalLight');
+ light.setAttribute('aria-pressed',String(tideQuartz.refraction));
+ light.onclick=()=>{
+  tideQuartz.setRefraction(!tideQuartz.refraction);
+  light.setAttribute('aria-pressed',String(tideQuartz.refraction));
+  tell(tideQuartz.refraction?'已開啟水晶折射，靠近晶柱看看光影的變化。':'已關閉水晶折射，保留半透明晶面。')
+ };
  el('guide').onclick=guideStar;
  el('dawn').onclick=toggleMorning;el('night').onclick=toggleNight;el('climate').onclick=weather.cycle;
 }

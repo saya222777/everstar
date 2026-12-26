@@ -108,6 +108,9 @@ function activateZone(id){
  assemble(zone);
  active.root.visible=false;zone.root.visible=true;
  active=zone;currentAction=null;
+ const hasCrystals=id==='jade'||id==='cave';
+ document.getElementById('crystalLight').hidden=!hasCrystals;
+ if(!hasCrystals)crystalRefraction.release();
  stepSparks(0,true);
  walls.length=0;walls.push(...zone.box);circles.length=0;circles.push(...zone.round);
  for(const obj of [sky,lake,valley])obj.visible=zone.outdoor;

@@ -1,4 +1,4 @@
-// Render the same facets over a fixed scene with and without blending.
+// Compare refraction and alpha blending over a fixed scene.
 // Run node tools/build-pages.cjs once before this check, or pass --live.
 'use strict';
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
@@ -13,16 +13,27 @@ const views=[['jade','azure'],['jade','peach'],['cave','amethyst'],['forest','st
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))});
  if(!live)await p.route(/^https?:/,route=>route.request().url()===site?route.fulfill({body,contentType:'text/html; charset=utf-8'}):route.abort());
  await p.addInitScript(()=>requestAnimationFrame=()=>0);
+ // Each fresh document must remember the previous view's UI toggle.
+ let expected=!phone;
  for(const [zone,key] of views){
   await p.goto('about:blank');const res=await p.goto(site+'#visit='+zone+'&view='+key,{timeout:80000});assert.equal(res.status(),200);
-  const result=await p.evaluate(([zone,key])=>{
+  const result=await p.evaluate(([zone,key,phone,expected])=>{
+   if(tideQuartz.refraction!==expected)throw Error('Unexpected refraction setting on load: '+key);
    if(active.id!==zone||!first||blocked(player.x,player.z,player.y+.42,.34))throw Error('Bad view '+key);
    const [x,z,a,u]=active.viewpoints[key];if(Math.hypot(player.x-x,player.z-z,yaw-a,pitch-u)>.001)throw Error('Wrong camera');
    autoScale=()=>{};resize();step(0);
    for(let i=0;i<45;i++){time+=1/30;clockUniform.value=time;step(1/30);tickZone(1/30)}
-   const draw=()=>{campusCulling();active.beforeDraw?.();renderer.render(scene,camera)};
+   let copies=0;
+   const copy=renderer.copyFramebufferToTexture.bind(renderer);
+   renderer.copyFramebufferToTexture=(...args)=>{copies++;return copy(...args)};
+   function draw(){
+    copies=0;campusCulling();active.beforeDraw?.();renderer.render(scene,camera);
+    const wanted=tideQuartz.refraction&&active.id!=='forest'?1:0;
+    if(copies!==wanted)throw Error(active.id+' framebuffer copies: '+copies+', expected '+wanted)
+   }
    draw();
    if(zone==='forest')return 'deer loaded';
+   tideQuartz.setRefraction(false);
    const group=active.root.getObjectByName('晶潮・透光晶簇');
    const depth=group.getObjectByName('晶潮・晶面深度'),glass=group.children.find(m=>m.material.depthFunc===T.EqualDepth);
    if(depth.geometry!==glass.geometry)throw Error('Depth buffer geometry is different');
@@ -44,13 +55,27 @@ const views=[['jade','azure'],['jade','peach'],['cave','amethyst'],['forest','st
     }
    }
    if(through<200||solid<200)throw Error('Expected transparent and solid facets '+[through,solid]);
+   tideQuartz.setRefraction(true);
+   const refracted=shot();
+   if(glass.material.uniforms.indexRatio.value!==1.35)throw Error('Wrong crystal index');
+   let changed=0;
+   for(let i=0;i<tinted.length;i+=4)if(Math.abs(tinted[i+1]-refracted[i+1])>8)changed++;
+   if(changed<200)throw Error('No visible refraction: '+key);
    for(let i=-3;i<=3;i++){yaw=a+.103*i;step(1/24);tickZone(1/24);draw()}
-   if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL');
-   const next=zone==='jade'?'cave':'jade';transfer(next);step(0);tickZone(.01);draw();
+   const next=zone==='jade'?'cave':'jade';
+   transfer(next,zones.get(next).viewpoints[next==='jade'?'azure':'amethyst']);step(0);tickZone(.01);draw();
    const other=active.root.getObjectByName('晶潮・晶面深度').material.uniforms,m=glass.material.uniforms;
    if(other.ore.value!==m.ore.value||other.spectrum===m.spectrum||other.feet===m.feet||other.chord===m.chord)throw Error('Inconsistent mineral or shared room state');
-   return {through,solid}
-  },[zone,key]);
+   tideQuartz.setRefraction(expected);
+   if(phone)el('touchMenu').click();
+   const toggle=document.querySelector(phone?'#journeyMenu [data-command=refraction]':'#crystalLight');
+   if(!toggle?.getClientRects().length)throw Error('Missing refraction control');
+   toggle.click();draw();
+   if(tideQuartz.refraction===expected)throw Error('Refraction switch did not toggle');
+   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('WebGL');
+   return {through,solid,changed}
+  },[zone,key,phone,expected]);
+  if(zone!=='forest')expected=!expected;
   console.log(phone?'touch':'PC',key,result);assert.deepEqual(errors,[])
  }
  await p.close()

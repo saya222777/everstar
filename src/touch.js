@@ -68,7 +68,7 @@ const touchTravel=(()=>{
    ['dawn','晨曦',()=>el('dawn').click()],['night','星夜',()=>el('night').click()],['climate','換天氣',()=>el('climate').click()],
    ['fox','墨尾書狐',toggleInkFox],['dragon','小龍澄霄',()=>courtDragon.toggle()],['lamp','提燈',toggleLamp],
    ['wings','星羽',toggleWings],['crown','曙金冠',toggleCrown],['cat','變身貓咪',()=>elixirClass.cast()],
-   ['paw','揮爪',()=>elixirClass.wave()]
+   ['refraction','水晶折射',()=>el('crystalLight').click()],['paw','揮爪',()=>elixirClass.wave()]
   ];
   menu.innerHTML='<header><h2 id="journeyTitle">旅人選單</h2><button aria-label="關閉選單" id="journeyClose">×</button></header>'+
    '<p>搖桿推到底快跑，滑動畫面轉向，雙指縮放。<br>靠近菱形標記按「互動」，按「引路」找下一站。</p><div></div>';
@@ -87,6 +87,9 @@ const touchTravel=(()=>{
   el('touchMenu').onclick=()=>{
    stop();
    menu.querySelector('[data-command=music]').textContent=el('score').paused?'開啟配樂':'關閉配樂';
+   const light=menu.querySelector('[data-command=refraction]');
+   light.hidden=el('crystalLight').hidden;
+   light.textContent=tideQuartz.refraction?'關閉水晶折射':'開啟水晶折射';
    menu.querySelector('[data-command=cat]').textContent=elixirClass.shifting()?'變回旅人':'變身貓咪';
    menu.querySelector('[data-command=paw]').hidden=!elixirClass.isCat();
    menu.showModal();menu.scrollTop=0

@@ -5,6 +5,19 @@ const tideQuartz=(()=>{
 const {sin,cos}=Math;
 const colors=[0x20d3fb,0x465de9,0xb668f7,0x2edcb7,0xff79be];
 const maps=new Map();
+// A device preference, independent of the journal and the room host.
+const preference='evenstar.crystalRefraction',surfaces=[];
+let refraction=!document.documentElement.classList.contains('touch')&&!matchMedia('(pointer:coarse)').matches;
+try{
+ const saved=localStorage.getItem(preference);
+ if(saved==='on'||saved==='off')refraction=saved==='on'
+}catch{}
+function setRefraction(enabled){
+ refraction=!!enabled;
+ for(const apply of surfaces)apply(refraction);
+ if(!refraction)crystalRefraction.release();
+ try{localStorage.setItem(preference,refraction?'on':'off')}catch{}
+}
 // A single set of inclusion maps lights both the mineral seams and the
 // quartz above them. Red holds the cut facets, green the layers of growth,
 // and blue the tiny fractures and flecks of pyrite. Keep these as linear data.
@@ -82,13 +95,16 @@ function create(small,{rose=false,mist=.00072}={}){
  prism.setAttribute('position',new T.Float32BufferAttribute(p,3));
  prism.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  prism.setIndex(idx);prism.computeVertexNormals();
- const crystals=new Model();
+ const crystals=new Model(),transforms=[];
  const material={
   vertexColors:true,side:T.DoubleSide,uniforms,
   vertexShader:`varying vec3 tint,n,p;varying vec2 v,h;
    uniform vec2 feet;
    void main(){
     tint=color;v=uv;n=normal;
+    #ifdef REFRACTION
+    prepareRefraction();
+    #endif
     p=position-cameraPosition;
     h=vec2(1.-smoothstep(1.4,6.3,distance(feet,position.xz)),normal.y);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
@@ -138,6 +154,9 @@ function create(small,{rose=false,mist=.00072}={}){
     #endif
     gl_FragColor=vec4(mix(haze,col,exp(-mist*dot(p,p))),alpha);
     #include <colorspace_fragment>
+    #ifdef REFRACTION
+    transmit(p,normalDir,cd,y,detail,rim,grain,alpha,gl_FragColor);
+    #endif
    }`
  };
  const crystalMat=new T.ShaderMaterial({...material,defines:{TRANSLUCENT_QUARTZ:1},
@@ -147,7 +166,10 @@ function create(small,{rose=false,mist=.00072}={}){
  const stoneMat=new T.ShaderMaterial(material);
  function shard(x,y,z,r,h,a,lean,c){
   crystals.transform=b.transform;
-  crystals.emit(prism,matrix(x,y,z,r,h,r,lean,a,0),c,crystalMat)
+  const m=matrix(x,y,z,r,h,r,lean,a,0);
+  crystals.emit(prism,m,c,crystalMat);
+  // emit premultiplies the parent transform. Preserve it before matrix() reuses m.
+  transforms.push(m.clone())
  }
  function vein(x,y,z,r,h,a,lean,c){
   crystals.transform=b.transform;
@@ -165,9 +187,11 @@ function create(small,{rose=false,mist=.00072}={}){
    side:T.DoubleSide,transparent:true,colorWrite:false,forceSinglePass:true
   }));
   depth.name='晶潮・晶面深度';
+  const apply=crystalRefraction.attach(glass,prism,count,transforms);
+  surfaces.push(apply);apply(refraction);
   depth.renderOrder=-2;glass.renderOrder=-1;group.add(depth)
  }
  return {uniforms,shard,vein,mount}
 }
-return {create,colors,chordGLSL}
+return {create,colors,chordGLSL,setRefraction,get refraction(){return refraction}}
 })();

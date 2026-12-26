@@ -18,6 +18,8 @@
 
 ## 今晚去哪裡
 
+在螢海龍庭和晶潮洞窟，試著左右走幾步，看看水晶裡的菇屋和燈光怎麼隨切面移動。電腦預設開啟水晶折射，點右上小地圖下方的鑽石按鈕可切換。手機預設保留半透明晶面，可在「選單」點「開啟水晶折射」。若畫面不夠流暢，隨時可以關閉。瀏覽器會記住你的選擇，不影響同房的朋友。
+
 - [青晶裡的菇屋](https://saya222777.github.io/everstar/#visit=jade&view=azure)　站在螢海龍庭的南門，左右移動幾步，透過青晶看對岸的菇屋和燈火。另一側的[粉晶](https://saya222777.github.io/everstar/#visit=jade&view=peach)正對著萬華樹。
 - [棧道旁的紫晶](https://saya222777.github.io/everstar/#visit=cave&view=amethyst)　看看切面裡的礦紋，再試著撥動潮汐琴，或到西側喚起玫瑰潮。
 - [白鹿的林間空地](https://saya222777.github.io/everstar/#visit=forest&view=stag)　到霧鹿森庭看白鹿。這幾個觀景連結會直接進入第一人稱，按 **V** 或點「視角」就能切換。
