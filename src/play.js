@@ -3,7 +3,7 @@
 memories.capture();addSecretRoutes();connectWorkshops();
 const el=id=>document.getElementById(id);
 const locations=[
- ['映月長橋',0,36,0,.025],['星儀中庭',0,8,0,-.08],['藏書大廳',0,-16,0,.02],
+ ['映月長橋',...campus.spawn],['星儀中庭',0,8,0,-.18],['藏書大廳',0,-16,0,-.19],
  ['楓葉花園',-16,0,-PI/2,-.035],['觀星露臺',16,0,PI/2,-.062],
  ['白鷺船塢',-48.2,-4,-PI/2,-.064],['時漏庭園',0,-64,0,-.193],['曦羽獸舍',48.2,-4,PI/2,-.064],
 ];
@@ -20,11 +20,12 @@ function title(){
 }
 function stop(){keys.clear();speed.setScalar(0);drag=null;playerJump.reset()}
 function go(place,stay=false){
+ bridgeRest.stand();
  if(riding)endRide();
  if(!stay && (active!==campus||!campus.ready))activateZone('campus');
  stop();const [,x,z,y,p]=place;player.set(x,terrain(x,z),z);
  if(active===campus)memories.update(player);else el('memory').hidden=true;
- yaw=y;pitch=p;faceTraveller(actor,-y);phase=0;run=0;camDist=thirdDistance;lastMap=-1;
+ yaw=y;pitch=p;faceTraveller(actor,-y);phase=0;run=0;camDist=active===campus?16:thirdDistance;lastMap=-1;
  el('atlas').hidden=true;el('controls').hidden=true;
  if(showScene)photograph();
  clearTrail();lastMap=-1;el('toast').hidden=true;
@@ -47,6 +48,7 @@ function step(dt){
  yaw+=input('ArrowRight','ArrowLeft')*dt*1.82;
  pitch=clamp(pitch+input('ArrowDown','ArrowUp')*dt*1.2,-1.26,1.11);
  const f=riding?0:input('KeyW','KeyS'),s=riding?0:input('KeyD','KeyA'),sy=Math.sin(yaw),cy=Math.cos(yaw);
+ if(bridgeRest.seated&&(f||s||elixirClass.isCat()))bridgeRest.stand();
  const skating=!riding&&active.skating?.(player.x,player.z);
  const amount=(skating?(keys.has('ShiftLeft')||keys.has('ShiftRight')?10.7:6.52):(keys.has('ShiftLeft')||keys.has('ShiftRight')?7.8:4.1))/Math.max(1,Math.hypot(f,s));
  const blend=1-Math.exp(-dt*(skating?(f||s?4.17:2.76):15));
@@ -72,9 +74,15 @@ function step(dt){
  walk(time,phase,run);flutter(time);
  // Trace from the traveller toward the camera, including lintels and furniture.
  const salute=elixirClass.salute();
- const d=first?0:T.MathUtils.lerp(thirdDistance,2.803,salute),cp=Math.cos(pitch),sp=Math.sin(pitch);
- const rise=Math.min(.95,d*.178),back=d*cp-rise*sp;
- const eyeLevel=player.y-(first?0:playerJump.height*.72);
+ // Frame both towers above the hat on arrival. Fade the wider view when
+ // the player approaches the steps, turns aside or manually zooms in.
+ const entry=active===campus&&!bridgeRest.seated&&!first&&!riding?
+  T.MathUtils.smoothstep(player.z,23,35)*(1-T.MathUtils.smoothstep(player.z,37,43))*
+  (1-T.MathUtils.smoothstep(Math.abs(player.x),1.7,4))*T.MathUtils.smoothstep(cy,.47,.93)*
+  T.MathUtils.smoothstep(thirdDistance,3.18,5.4):0;
+ const d=first?0:T.MathUtils.lerp(thirdDistance+entry*3.64,2.803,salute),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const rise=Math.min(.95,d*.178)+entry*1.687,back=d*cp-rise*sp;
+ const eyeLevel=player.y-(first?0:playerJump.height*.72)-(bridgeRest.seated?.102:0);
  const pivot=V(player.x,eyeLevel+(elixirClass.isCat()?(first?.852:1.067-.27*salute):1.676),player.z);
  const dest=V(-sy*back,d*sp+rise*cp,cy*back);
  const len=dest.length();dest.normalize();

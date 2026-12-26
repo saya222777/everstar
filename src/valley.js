@@ -84,8 +84,8 @@ batch('山谷',()=>{
  for(let row=0;row<3;row++){
   for(let i=0;i<55;i++){
    const a=(i+rand())*TAU/55,r=rand(75,105)+row*42+(Math.cos(a)<.59?48:0);
-   const x=Math.sin(a)*r,z=Math.cos(a)*r;
-   const h=rand(9,29)+row*rand(6,24),w=rand(11,34);
+   const x=Math.sin(a)*(r+18),z=Math.cos(a)*(r+18);
+   const h=(rand(9,29)+row*rand(6,24))*.55,w=rand(11,34);
    const c=pick([0x494769,0x625975,0x464769,0x484e69,0x4b5667]);
    orb(x,-10,z,w,h,w,c,flat,1,a);
    if(!row)for(let j=0;j<21;j++){
@@ -97,19 +97,24 @@ batch('山谷',()=>{
  for(let i=0;i<76;i++){
   const a=rand(0,TAU),r=rand(36,68);let x=Math.cos(a)*r,z=Math.sin(a)*r;
   if((Math.abs(x)<10&&z>0)||(Math.abs(x)<40&&Math.abs(z)<15))continue;
-  if(z<16){x+=Math.cos(a)*76;z+=Math.sin(a)*76}
-  const h=rand(2,9);
+  // Keep open water between the landing, the viaduct and the air route.
+  // Keep the original number of random draws so the gardens stay put.
+  const step=z<16?76:Math.max(17,71-r);
+  x+=Math.cos(a)*step;z+=Math.sin(a)*step;
+  const h=rand(2,9)*.79;
   orb(x,-8,z,h*1.35,h,h*1.23,pick([0x4c525f,0x534e64,0x67616d]),flat,0,a);
   for(let j=0;j<6;j++)pine(x+rand(-h*.6,h*.6),-10+h*.71,z+rand(-h*.6,h*.6),rand(3.2,9))
  }
 },scene,false);
 const lake=new T.Mesh(new T.PlaneGeometry(510,510),new T.ShaderMaterial({
- uniforms:{time:clockUniform,night:nightUniform,dawn:dawnUniform},
+ uniforms:{time:clockUniform,night:nightUniform,dawn:dawnUniform,facade:{value:null},campusWater:{value:false}},
  vertexShader:`
  varying vec3 p;
  void main(){vec4 wp=modelMatrix*vec4(position,1.); p=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}
  `,fragmentShader:noiseGLSL+`
  varying vec3 p;uniform float time;uniform float night;uniform float dawn;
+ uniform sampler2D facade;
+ uniform bool campusWater;
  void main(){
  vec3 v=normalize(cameraPosition-p);
  float dist=distance(p,cameraPosition);
@@ -117,10 +122,12 @@ const lake=new T.Mesh(new T.PlaneGeometry(510,510),new T.ShaderMaterial({
  float t=time*.56;
  float wave=noise(q+vec2(t*.53,t))*.7+noise(q*2.1-t)*.3;
  float second=noise(q*.3+t*.23);
- float fresnel=pow(1.-v.y,3.);
- vec3 col=mix(vec3(.085,.34,.45),vec3(.64,.53,.69),fresnel);
- col+=vec3(.06,.17,.21)*smoothstep(.48,.76,wave+second*.19);
+ vec3 col;
  float spec=exp(-35.*abs(v.x-.61))*smoothstep(.0,.4,v.z);
+ if(!campusWater){
+ float fresnel=pow(1.-v.y,3.);
+ col=mix(vec3(.085,.34,.45),vec3(.64,.53,.69),fresnel);
+ col+=vec3(.06,.17,.21)*smoothstep(.48,.76,wave+second*.19);
  col+=vec3(.99,.68,.38)*spec*(.4+wave);
  col+=vec3(.89,.78,.65)*smoothstep(.78-.13*spec,.85,wave);
  col=mix(col,vec3(.96,.73,.65),smoothstep(23.,130.,dist));
@@ -132,11 +139,58 @@ const lake=new T.Mesh(new T.PlaneGeometry(510,510),new T.ShaderMaterial({
   col=mix(col,clear,dawn);
  }
  col=mix(col,col*vec3(.31,.44,.71)+vec3(.17,.12,.32)*spec,night);
+ }else{
+  // Project one painted elevation through the reflected view ray. A low
+  // ripple bends the silhouettes and a fine one breaks up the window lights.
+  vec2 swell=vec2(second-.5,wave-.5);
+  float sparkle=noise(vec2(.71*p.x,4.9*p.z)-time*.38);
+  float level=clamp(v.y,0.,1.);
+  vec3 mist=mix(vec3(.93,.701,.64),vec3(.793,.877,.96),dawn);
+  mist=mix(mist,vec3(.24,.234,.427),night);
+  vec3 shallows=mix(vec3(.126,.475,.516),vec3(.07,.614,.7),dawn);
+  shallows=mix(shallows,vec3(.047,.153,.268),night);
+  vec3 ink=mix(vec3(.195,.252,.429),vec3(.075,.108,.222),night);
+  vec3 water=mix(shallows,ink,.28+.53*pow(1.-level,2.));
+  water=mix(water,mist,.56*smoothstep(15.,113.,dist));
+  water+=vec3(.102,.176,.218)*(second-.34)*(.95-.53*night);
+  if(p.z>11.9&&v.z>0.){
+   float reach=(p.z-2.)/max(.001,v.z);
+   vec2 hit=vec2(p.x-v.x*reach,level*reach);
+   hit+=vec2(.44*(wave-.5),.61*(sparkle-.55))+swell*(.2+.038*reach);
+   vec2 st=vec2(.5+hit.x/102.,hit.y/62.);
+   vec4 glass=texture2D(facade,st);
+   float border=1.-smoothstep(.461,.5,max(abs(st.x-.5),abs(st.y-.5)));
+   // canvas textures are linear on read; shading below is in display space.
+   vec3 echo=sqrt(glass.rgb)*mix(vec3(1.,.93,.96),vec3(.67,.78,1.),night);
+   echo+=vec3(.52,.326,.114)*glass.r*max(0.,.32+wave);
+   water=mix(water,echo,.68*border*glass.a*smoothstep(.01,.24,v.z)*smoothstep(11.9,14.,p.z));
+   water=mix(water,ink,.41*(1.-smoothstep(12.,17.,p.z))*(1.-smoothstep(36.,43.,abs(p.x))));
+  }
+  // The arcaded span casts three scalloped shadows. Water at the base
+  // of each rigid pier picks up a broken ribbon of lamplight.
+  if(p.z>11.&&p.z<54.){
+   float x=abs(p.x);
+   float span=1.-smoothstep(4.3,6.1,x+.68*swell.y);
+   float gap=abs(fract((p.z-20.)/7.3333+.5)-.5)*7.3333;
+   float post=1.-smoothstep(.54,1.88,gap);
+   float nearPier=exp(-.155*abs(x-4.55));
+   water*=1.-(.43+.16*post)*span;
+   water=mix(water,ink,.39*nearPier*post);
+   float wick=exp(-2.3*abs(gap+1.3*swell.x))*nearPier*smoothstep(4.65,5.7,x);
+   water+=vec3(1.,.584,.238)*wick*(.2+smoothstep(.45,.71,wave))*(.83+.32*night);
+  }
+  float sunPath=mix(spec,exp(-26.*abs(v.x+.61))*smoothstep(.0,.4,v.z),dawn);
+  water+=mix(vec3(1.,.682,.332),vec3(.41,.537,.76),night)*sunPath*(.28+wave);
+  water+=mix(vec3(.611,.567,.46),vec3(.244,.571,.79),night)*
+    smoothstep(.79-.128*sunPath,.881,wave+.084*(sparkle-.5))*(1.-smoothstep(23.,82.,dist));
+  col=mix(water,mist,.85*smoothstep(42.,115.,dist));
+ }
  gl_FragColor=vec4(pow(col,vec3(2.2)),1.);
  #include <colorspace_fragment>
  }`
 }));
 lake.rotation.x=-PI/2; lake.position.y=-6;scene.add(lake);
+lake.onBeforeRender=()=>{lake.material.uniforms.campusWater.value=active===campus&&!!lake.material.uniforms.facade.value};
 function dust(num,wide,h,color,size) {
  const pts=[];
  for(let i=0;i<num;i++)pts.push(rand(-wide,wide),rand(-1,h),rand(-42,50));

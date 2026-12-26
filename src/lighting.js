@@ -57,7 +57,12 @@ function batchZoneLamps(zone){
 // pass the engine's bounding-sphere test. Keep the full shadow pass intact.
 const campusCulling=(()=>{
  const groups=[],frustum=new T.Frustum(),vp=new T.Matrix4();
+ // Only the front door of the reading hall is open. Its stained glass,
+ // back wall and roof are opaque, including on the upper gallery.
+ const door=new T.Box3(V(-3,.3,-13.1),V(3,8.3,-11.37));
+ const interior='書庫與閱覽區',shell='藏書大廳・建築';
  const fixed=new Set(['湖岸拾級','北岸岩盤','書庫與閱覽區','庭院與花園','流泉','觀星露臺','藏書大廳・建築','暮星石橋','夜讀長廊','鐘樓與東西翼','白鷺船塢','曦羽獸舍','時漏庭園・花鐘臺','時漏庭園・紫藤小徑']);
+ for(const name of ['映月長橋・石拱與南岸','湖畔燈影','時漏庭園・鎏金漏刻','時漏庭園・漣漪','時漏庭園・日晷'])fixed.add(name);
  return ()=>{
   if(active!==campus)return;
   if(!groups.length){
@@ -73,8 +78,15 @@ const campusCulling=(()=>{
   frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const {x,y,z}=camera.position;
   const front=z> -11.34&&Math.abs(x)<30&&y<9.2;
+  const inHall=z< -13&&z> -38.25&&Math.abs(x)<10.25&&y>.75&&y<16.78;
+  const doorInView=frustum.intersectsBox(door);
+  const enclosed=inHall&&!doorInView;
+  const shadows=renderer.shadowMap.needsUpdate;
+  valley.visible=lake.visible=shadows||!enclosed;
   for(const {g,bounds,rear} of groups){
-   g.visible=renderer.shadowMap.needsUpdate||(!(front&&rear)&&frustum.intersectsBox(bounds))
+   const hidden=enclosed?g.name!==interior&&g.name!==shell:
+    (front&&rear)||(g.name===interior&&z>-11.34&&!doorInView);
+   g.visible=shadows||(!hidden&&frustum.intersectsBox(bounds))
   }
  }
 })();

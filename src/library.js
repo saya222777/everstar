@@ -125,6 +125,202 @@ const runnerMap=paint(512,2048,(ctx,w,h)=>{
  for(const j of [256,1792])crest(ctx,256,j,106);
 });
 const carpet=new T.MeshBasicMaterial({map:runnerMap,vertexColors:true});
+// The upper gallery uses a single painted row of books on each shelf.
+// Nobbly spines and brass foils are painted in close-up palette colours.
+function folioGallery(){
+ const saved=seed;
+ const volumes=paint(768,512,(c,w,h)=>{
+  c.fillStyle='#231728';c.fillRect(0,0,w,h);
+  for(let row=0;row<4;row++){
+   const y=(row+1)*128-2;
+   for(let x=2;x<w-18;){
+    const dx=rand(17,44),dy=rand(79,119);
+    const col='#'+pick(bookColors).toString(16),g=c.createLinearGradient(x,0,x+dx,0);
+    g.addColorStop(0,'#291b28');g.addColorStop(.33,col);g.addColorStop(.81,col);g.addColorStop(1,'#382129');
+    c.fillStyle=g;c.fillRect(x,y-dy,dx-1,dy);
+    c.fillStyle='#ffe5b42a';c.fillRect(x+5,y-dy,3,dy);
+    if(rand()>.28){
+     c.fillStyle='#e8bb79';c.fillRect(x+2,y-dy+15,dx-5,3);
+     c.fillRect(x+2,y-12,dx-5,2)
+    }
+    x+=dx
+   }
+  }
+ });
+ seed=saved;
+ const bound=mat({map:volumes});
+ const glassMap=paint(256,512,(c,w,h)=>{
+  const g=c.createLinearGradient(0,0,0,h);
+  ['#2b396b','#69aeb4','#ffda9f','#fff0b9','#e08e65'].forEach((a,i)=>g.addColorStop(i/4,a));
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+  for(const x of [12,244]){c.fillStyle='#88295870';c.fillRect(x-6,0,12,h)}
+  const ink='#703844a0';
+  c.strokeStyle=ink;c.lineWidth=3;
+  c.beginPath();c.arc(128,143,67,0,TAU);c.moveTo(128,207);c.lineTo(128,377);c.stroke();
+  compassStar(c,128,143,64,8,'#ffedb2',.34);
+  for(const x of [51,205]){
+   c.beginPath();c.moveTo(x,179);c.lineTo(x,356);c.stroke();
+   compassStar(c,x,363,15,4,'#f7b867');
+  }
+  compassStar(c,128,366,27,4,'#ffe599');
+  c.fillStyle='#462f44';for(const x of [29,227])c.fillRect(x-3,0,6,512);
+  for(const y of [269,428])c.fillRect(0,y,256,6)
+ });
+ const panes=new T.MeshBasicMaterial({map:glassMap,vertexColors:true});
+ // An arched pane sits immediately inside the original lancet.
+ const outline=[[-1.26,0],...arc(1.26,3.672),[1.26,0]];
+ const lancet=new T.ShapeGeometry(new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y))));
+ const {uv,position}=lancet.attributes;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/2.52,position.getY(i)/5.5);
+ for(const s of [-1,1]){
+  for(let i=0;i<6;i++){
+   const z=-14.9-4.1*i;
+   at(s*9.86,0,z,-s*PI/2,()=>{
+    // Recessed shelves behind the rail, ending below the clerestory.
+    box(0,8.04,.02,3.86,2.61,.58,redwood);
+    plane(0,8.05,.317,3.62,2.56,0xffece1,bound);
+    for(let j=0;j<=4;j++)box(0,6.775+.64*j,.174,3.81,.08,.669,wood);
+    for(const d of [-1,1]){
+     box(d*1.837,8.07,.281,.123,2.63,.331,redwood);
+     box(d*1.837,8.07,.451,.034,2.63,.013,golden)
+    }
+    box(0,9.402,.21,3.89,.14,.82,wood);
+    box(0,9.478,.21,3.9,.041,.77,golden);
+    b.emit(lancet,matrix(0,9.51,-.261,1,1,1,0,0,0),0xffffff,panes);
+    arch(0,9.51,-.25,1.26,3.672,.079,iron,base,5);
+    glow(0,11.96,.12,5.18,0xffae71,.23);
+    for(const d of [-1,1]){
+     const u=d*2.02;
+     box(u,7.234,1.83,.11,1.21,.131,redwood);
+     box(u,7.704,1.83,.172,.165,.182,golden);
+     beam(u,5.53,.42,u,6.5,1.82,.078,wood,base,5);
+     beam(u,5.907,.41,u,6.5,1.62,.038,golden,base,5)
+    }
+    for(let j=-5;j<=5;j++)box(j*.336,7.193,1.829,.047,.922,.049,iron);
+    box(0,7.253,1.832,.427,.427,.067,0x2e736d,base,0,0,PI*.25);
+    box(0,7.253,1.877,.179,.179,.047,lightGold,base,0,0,PI*.25)
+   })
+  }
+  for(const [y,x,w,h,col] of [[6.584,9.138,2.78,.228,redwood],[6.73,7.83,.24,.078,golden],[6.454,7.968,.288,.079,wood],[7.69,8.026,.185,.122,wood],[7.578,8.026,.08,.039,golden],[6.947,8.026,.12,.066,wood]]){
+   box(x*s,y,-25.38,w,h,25.1,col)
+  }
+  for(const z of s>0?[-15.43,-31.48]:[-23.1,-35.8]){
+   // Rolling ladders occupy the narrow strip along the wall.
+   const x=8.552*s;
+   at(x,0,z,-s*PI/2,()=>{
+    for(const d of [-1,1]){
+     beam(d*.425,.864,.404,d*.425,6.69,-.748,.062,0x89523d,base,7);
+     beam(d*.425,.82,.42,d*.425,1.4,.3,.067,golden,base,7);
+     cyl(d*.425,.858,.41,.112,.112,.143,iron,base,10,0,0,PI/2);
+     cyl(d*.425,6.55,-.763,.144,.144,.147,golden,base,10,PI/2)
+    }
+    for(let j=0;j<13;j++)box(0,1.179+j*.41,.341-.081*j,.82,.082,.14,j===0?golden:wood);
+    shadow(0,.753,.28,1.55,.925)
+   });
+   wall(8.723*s,z,1.36,.922,6.64)
+  }
+ }
+ lancet.dispose()
+}
+
+// A small reading nook. Animate just the cat's sleeping flank, leaving
+// the face and curled tail tucked against the cushions.
+let readingCat;
+function windowSeat(){
+ at(6.3,.75,-35.71,0,()=>{
+  shadow(0,0,0,5.55,3.45);
+  for(const x of [-1.37,1.37])for(const z of [-.412,.412])box(x,.21,z,.143,.42,.149,wood);
+  box(0,.396,0,3.13,.316,1.204,redwood);
+  box(0,.552,0,3.14,.043,1.221,golden);
+  box(0,.991,-.488,3.17,1.115,.226,wood,base,0,-.12);
+  box(0,1.083,-.436,3.047,.87,.234,0x255151,base,0,-.12);
+  for(const d of [-1,1]){
+   box(.737*d,.662,0,1.445,.223,1.026,0x23615e);
+   box(1.572*d,.784,0,.167,.731,1.19,redwood);
+   orb(1.57*d,1.136,0,.132,.083,.701,wood);
+   orb(1.57*d,1.126,.557,.087,.089,.087,golden)
+  }
+  // A quilt thrown over the far arm.
+  for(const x of [-1.31,-1.11,-.91]){
+   box(x,.796,.17,.214,.072,.808,0xaf4748);
+   box(x,.516,.563,.219,.563,.081,0xb14b45);
+   box(x,.365,.611,.22,.045,.013,lightGold)
+  }
+  at(1.047,1.076,-.066,0,()=>{
+   box(0,0,0,.653,.653,.26,0xdd963d);
+   box(0,0,.135,.291,.291,.023,0xffd488,base,0,0,PI/4);
+   box(0,0,.153,.162,.162,.012,0x913f3e,base,0,0,PI/4)
+  },1,-.186,-.218);
+  const fur=0xc66b3d,cream=0xffe0ac;
+  readingCat=batch('睡在書庫裡的橘貓',()=>{
+   orb(0,0,0,.478,.238,.361,fur,base,1);
+   for(let j=0;j<3;j++)orb(-.19+.112*j,.187,-.024,.031,.021,.132,0x9b4a31,base,1)
+  },scene,false);
+  readingCat.position.set(6.107,1.682,-35.64);
+  orb(.162,.933,.177,.248,.212,.224,fur,base,1);
+  for(const d of [-1,1]){
+   cyl(.16+d*.153,1.113,.183,.012,.094,.219,fur,base,6,0,0,-d*.32);
+   orb(.168+d*.086,.886,.374,.092,.081,.049,cream,base,1);
+   beam(.167+d*.032,.969,.388,.159+d*.129,.952,.365,.013,0x372536);
+   orb(.115+d*.128,.829,.347,.112,.065,.105,cream,base,1)
+  }
+  orb(.164,.904,.411,.026,.024,.021,0x562d38);
+  for(let i=0;i<11;i++){
+   const a=1.3+.208*i;
+   orb(-.25+.412*Math.cos(a),.862,.109+.291*Math.sin(a),.125,.079,.111,i<2?cream:i%3?0xdb8144:0x8b432d,base,1)
+  }
+ });
+ wall(6.3,-35.71,3.351,1.247,2.33)
+}
+function hallLantern(x,z,s){
+ beam(x,16.31,z,x,8.19+3.44*s,z,.042,iron);
+ at(x,8.191,z,0,()=>{
+  const r=1.48;
+  ring(0,0,0,r,.077,redwood,base,PI/2);
+  ring(0,.114,0,r,.037,golden,base,PI/2);
+  ring(0,-.611,0,.686,.044,golden,base,PI/2);
+  for(let j=0;j<10;j++){
+   const a=TAU*j/10,px=Math.sin(a)*r,pz=Math.cos(a)*r;
+   if(!(j%2)){
+    beam(px,0,pz,0,3.441,0,.029,iron);
+    beam(px,0,pz,px*.46,-.612,pz*.46,.029,golden)
+   }
+   cyl(px,.195,pz,.069,.076,.389,0xffdda1,unlit,7);
+   orb(px,.506,pz,.074,.182,.074,0xfff0b4,unlit);
+   glow(px,.531,pz,1.386,0xff9d41,.69)
+  }
+  for(const y of [-.698,.704])cyl(0,y,0,.128,.257,.199,golden);
+  cyl(0,1.951,0,.039,.055,3.077,golden,base,6);
+  orb(0,0,0,.413,.886,.413,0xffe0a1,unlit,1);
+  orb(0,-1.063,0,.143,.284,.143,0xffeba7,unlit);
+  glow(0,0,0,4.25,0xffae61,.56)
+ },s);
+ pool(x,.788,z,6,0xf1a346)
+}
+function hallDetails(){
+ folioGallery();windowSeat();
+ for(const z of [-17.1,-25.47,-33.8])for(const s of [-1,1])hallLantern(4.417*s,z,.846);
+ // A warm brass reading lamp and a cup on a folded paper coaster.
+ for(const x of [-5.4,5.4]){
+  at(x,1.861,-29.2+.906,0,()=>{
+   box(0,.008,0,.424,.012,.411,0xebc485,base,-.19);
+   cyl(0,.029,0,.191,.164,.034,0xffeaca,base,14);
+   cyl(0,.115,0,.131,.087,.167,0xb65539,base,14);
+   cyl(0,.201,0,.136,.136,.019,lightGold,base,14);
+   cyl(0,.212,0,.117,.117,.012,0x642637,base,14);
+   ring(.143,.127,0,.067,.018,0xc87839,base,0,0,0,10)
+  })
+ }
+ for(const d of [-1,1]){
+  // Gold book corners, curving masonry and slim carved upright mouldings.
+  for(const z of [-13,-17.1,-21.3,-25.47,-29.64,-33.8,-37.94]){
+   const x=d*9.41;
+   box(x,13.536,z,.302,5.83,.367,wood);
+   box(x-.155*d,13.531,z,.052,5.631,.088,golden);
+   for(const h of [6.131,6.346,9.759,10.009])cyl(x,h,z,.46,.46,.093,golden,base,10)
+  }
+ }
+}
 function library(){
  plane(0,.783,-24.7,4.43,25.3,0xece1de,carpet,0,-PI/2);
  for(const s of [-1,1]){
@@ -155,7 +351,7 @@ function library(){
   box(s*6.96,10.04,-12.85,7.1,.32,.49,wood)
  }
  rosette(0,10.78,-38.07,4.16);
- rosette(0,12.68,-12.86,2.83);
+ at(0,12.68,-12.86,PI,()=>rosette(0,0,0,2.83));
  for(const z of [-13,-17.1,-21.3,-25.47,-29.64,-33.8,-37.94]){
   box(0,16.42,z,21,.7,.73,wood);
   for(const s of [-1,1]){
@@ -166,24 +362,7 @@ function library(){
    beam(s*4.5,14.85,z,s*4.5,16.58,z,.13,golden)
   }
  }
- for(const z of [-17.1,-25.47,-33.8]){
-  beam(0,16.42,z,0,9.21,z,.06,golden);
-  for(const r of [2.37,1.44]){
-   const y=6.28+r*.84;
-   ring(0,y,z,r,.086,golden,base,PI/2);
-   ring(0,y-.15,z,r,.051,iron,base,PI/2);
-   for(let j=0;j<10;j++){
-    const a=TAU*j/10,px=Math.sin(a)*r,pz=z+Math.cos(a)*r;
-    if(!(j%2))beam(px,y,pz,0,11.66,z,.034,iron);
-    cyl(px,y+.19,pz,.085,.095,.39,0xffde91,unlit,8);
-    orb(px,y+.51,pz,.074,.179,.074,0xffeba1,unlit);
-    glow(px,y+.52,pz,1.48,0xff9931,.77)
-   }
-  }
-  orb(0,7.81,z,.53,1.49,.53,0xffd582,unlit);
-  glow(0,7.81,z,4.83,0xffaf57,.79);
-  pool(0,.781,z,8,0xc76022);
- }
+ hallDetails();
  for(const s of [-1,1]){
   for(const z of [-35.31,-14.25]){
    lamp(s*3.25,.75,z,1.36);obstacle(3.25*s,z,.28,4.5);
@@ -197,6 +376,79 @@ function library(){
  glow(0,2.66,-36.22,4.64,0xffc36e,.58);
 }
 campusBatch('書庫與閱覽區',library);
+// Shafts are single feathered planes aligned to the tall west windows.
+// Clip the lower glow with the actual floor and reading tables. Confine
+// this draw and the motes to cameras that can see into the hall.
+const readingLight=(()=>{
+ const rays=new T.ShaderMaterial({
+  transparent:true,side:T.DoubleSide,forceSinglePass:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{moon:nightUniform,dawn:dawnUniform},
+  vertexShader:`
+   varying vec2 v;
+   void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+  `,
+  fragmentShader:`
+   varying vec2 v;uniform float moon,dawn;
+   void main(){
+    float u=abs(v.x-.5)*2.;
+    float band=smoothstep(.0,.7,v.y)*(1.-smoothstep(.38,1.,v.y));
+    float w=u/(1.09-.28*v.y);
+    float shade=1.-smoothstep(.39,1.,w);
+    float split=1.-.56*(1.-smoothstep(.01,.15,abs(w-.39)));
+    vec3 hue=mix(vec3(1.,.711,.444),vec3(.79,.876,1.),dawn);
+    hue=mix(hue,vec3(.422,.561,1.),moon);
+    gl_FragColor=vec4(hue,.217*band*shade*split);
+   }`
+ });
+ const shafts=batch('高窗斜照',()=>{
+  for(const z of [-17.09,-25.55,-33.78]){
+   plane(-4.45,6.19,z,5.29,19.116,0xffffff,rays,PI/2,-.719);
+   plane(-2.18,.81,z,11.63,3.827,0xffba6d,litMat,0,-PI/2)
+  }
+ },scene,false);
+ const dust=[],phase=[];
+ for(let j=0;j<136;j++){
+  const q=j*.6180339887%1,r=j*.41421356%1,a=j*2.399963;
+  dust.push(-1.1-6.61*q+Math.sin(a),1.7+q*8.6,-17.09-8.345*(j%3)+1.95*Math.cos(a));
+  phase.push(r*TAU)
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(dust,3));
+ geo.setAttribute('phase',new T.Float32BufferAttribute(phase,1));
+ const glints=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{t:clockUniform,moon:nightUniform},
+  vertexShader:`
+   attribute float phase;uniform float t;varying float blink;
+   void main(){
+    float a=t*.37+phase;
+    vec3 p=position+vec3(.3*sin(a*1.09),.35*cos(a),.14*sin(a*.78));
+    vec4 mv=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*mv;
+    gl_PointSize=clamp(41./max(.12,-mv.z),1.,9.);
+    blink=(.58+.42*sin(3.4*a))*smoothstep(.36,2.,-mv.z);
+   }`,
+  fragmentShader:`
+   uniform float moon;varying float blink;
+   void main(){
+    float d=length(gl_PointCoord-.5);
+    vec3 tone=mix(vec3(1.,.82,.52),vec3(.72,.89,1.),moon);
+    gl_FragColor=vec4(tone,(1.-smoothstep(.0,.5,d))*blink);
+   }`
+ });
+ shafts.add(new T.Points(geo,glints));
+ return shafts
+})();
+function hallLife(t){
+ const {x,y,z}=camera.position;
+ readingLight.visible=Math.abs(x)<12&&z<1&&z>-39&&y<16.85;
+ readingCat.visible=z<2&&y<17&&Math.abs(x)<13;
+ if(readingCat.visible){
+  const breath=.5-.5*Math.cos(t*1.957);
+  readingCat.scale.y=1+.062*breath;
+  readingCat.position.y=1.682+.012*breath
+ }
+}
 const flyingBooks=[];
 for(let i=0;i<14;i++){
  const obj=batch('浮書',()=>openBook(0,0,0,rand(.82,1.32),0),scene,false);

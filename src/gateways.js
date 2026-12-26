@@ -103,5 +103,6 @@ campus.build=api=>{
  gates(api);
  if(typeof buildWhale==='function')buildWhale(api);
  if(typeof buildResidents==='function')buildResidents(api);
+ bridgeRest.mount(api);
 };
 

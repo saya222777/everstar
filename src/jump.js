@@ -24,7 +24,7 @@ const playerJump=(()=>{
  }
  function start(){
   if(velocity||height||riding||showScene||!el('atlas').hidden||document.querySelector('dialog[open]'))return;
-  velocity=launch;landing=0;
+  bridgeRest.stand();velocity=launch;landing=0;
   pulse(player.x,terrain(player.x,player.z),player.z,false)
  }
  function reset(){

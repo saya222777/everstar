@@ -68,6 +68,37 @@ function buildArcades(api){
   })
  }
  const north=brassSign('時漏庭園'),west=brassSign('白鷺船塢'),east=brassSign('曦羽獸舍');
+ // A light open trellis between the three arches, with a single run
+ // of coloured lanterns on each side. Keep the central view of the sky.
+ function starWalk(s){
+  for(const d of sides){
+   const z=-65+2.729*d;
+   box(35.761*s,7.248,z,22.049,.234,.249,jade);
+   box(35.761*s,7.131,z,22.057,.046,.251,gilt);
+   const vine=[0x28675b,0x44876e,0x65905e];
+   for(let i=0;i<3;i++){
+    const x=(24.761+11*i)*s;
+    for(let j=0;j<12;j++){
+     const t=j/11,h=2.48*t;
+     orb(x+.187*Math.sin(j),7.59-h,z+.104*Math.cos(1.74*j),.32-.064*t,.309,.319,vine[(i+j)%3],flat,0,j);
+     if(j%2===0)orb(x+.181,7.478-h,z-.232*d,.126,.193,.101,j%4?0xa79de3:0xedb5e0,flat,0,j)
+    }
+    if(i===2)continue;
+    const leafHeight=u=>7.51-.622*Math.sin(u*PI);
+    for(let j=0;j<12;j++){
+     const u=j/12,h=leafHeight(u),cx=x+11*u*s;
+     beam(cx,h,z,cx+11*s/12,leafHeight(u+1/12),z,.038,umber,base,5);
+     if(j%3||!j)continue;
+     const y=h-.437;
+     beam(cx,h,z,cx,y,z,.023,gilt,base,4);
+     cyl(cx,y,z,.082,.231,.166,jade,base,6);
+     cyl(cx,y-.27,z,.174,.108,.383,j===6?0xffd38d:skyFire,unlit,6);
+     orb(cx,y-.499,z,.112,.079,.109,gilt);
+     glow(cx,y-.274,z,1.778,j===6?0xffb55e:0x76e3e5,.51)
+    }
+   }
+  }
+ }
  function approach(x,z,az,from,to,length,count,spacing){
   const delta=to-from,dy=delta/count,dz=length/count,hyp=Math.hypot(length,delta);
   const tilt=-Math.atan2(delta,length);
@@ -138,7 +169,8 @@ function buildArcades(api){
     arbor(2.79,jade);
     for(const d of sides)flag(d*2.72,3.926,3.167,.884)
    });
-   for(let k=0;k<3;k++)at(s*(24.761+11*k),4,-65,s*PI/2,()=>arbor(0,jade,1))
+   for(let k=0;k<3;k++)at(s*(24.761+11*k),4,-65,s*PI/2,()=>arbor(0,jade,1));
+   starWalk(s)
   });
   for(const dir of sides){
    wall(41*s,-4+dir*2.879,5.98,.212,Math.max(baseY,0)+1.23);

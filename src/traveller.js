@@ -55,13 +55,16 @@ const cape=new T.Mesh(capeGeo,new T.MeshLambertMaterial({map:cloakMap,side:T.Dou
 body.add(cape);
 for(const s of [-1,1]){
  const leg=batch('步伐',()=>{
-  cyl(0,-.245,0,.105,.079,.51,0x373348);
-  cyl(0,-.56,0,.101,.081,.364,redwood);
-  cyl(0,-.404,0,.11,.106,.053,wood);
-  cyl(0,-.43,0,.107,.107,.019,golden);
-  orb(0,-.711,-.061,.102,.091,.178,redwood,flat,1);
+  cyl(0,-.203,0,.105,.084,.426,0x373348);
  },actor,false);
  leg.position.set(s*.124,.785,0);
+ const knee=batch('校靴',()=>{
+  cyl(0,-.17,0,.101,.081,.364,redwood);
+  cyl(0,-.014,0,.11,.106,.053,wood);
+  cyl(0,-.04,0,.107,.107,.019,golden);
+  orb(0,-.321,-.061,.102,.091,.178,redwood,flat,1);
+ },leg,false);
+ knee.position.y=-.39;
  const arm=batch('衣袖',()=>{
   beam(0,0,0,s*.078,-.395,0,.127,velvet,flat,10,.097);
   cyl(s*.08,-.417,0,.113,.113,.067,teal);
@@ -72,10 +75,19 @@ for(const s of [-1,1]){
    orb(.334,-.31,-.418,.041,.041,.041,0xffefae,unlit);
   }
  },body,false);
- arm.position.set(.235*s,1.344,0);limbs.push({leg,arm,s});
+ arm.position.set(.235*s,1.344,0);limbs.push({leg,knee,arm,s});
 }
 const contact=new T.Mesh(new T.PlaneGeometry(1.46,1.18),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
 contact.rotation.x=-PI/2;scene.add(contact);
+// Use the same hip and knee pose on this traveller and on a friend's avatar.
+function benchPose(torso,pair,t,seated){
+ if(seated){torso.position.y-=.09;torso.rotation.x=-.043}
+ for(const {leg,knee,arm,s} of pair){
+  leg.position.y=seated?.659:.785;
+  knee.rotation.x=seated?-1.61+.094*Math.sin(t*2.42+s*1.3):0;
+  if(seated){leg.rotation.x=1.454;arm.rotation.x+=.55}
+ }
+}
 function walk(t,phase,intensity){
  const air=playerJump.air,step=Math.sin(phase)*intensity*(1-air);
  body.position.y=.043*Math.abs(step)+.012*Math.sin(t*2.7)-playerJump.compress;
@@ -86,6 +98,7 @@ function walk(t,phase,intensity){
   arm.rotation.x=-step*.51*s+.055+s*air*.27;
   arm.rotation.z=s*air*.94;leg.rotation.z=s*air*.067;
  }
+ benchPose(body,limbs,t,bridgeRest.seated);
  const attr=capeGeo.attributes.position;
  for(let j=0;j<=14;j++)for(let i=0;i<=18;i++){
   const v=j/14,u=i/9-1;

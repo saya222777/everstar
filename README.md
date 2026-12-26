@@ -18,6 +18,12 @@
 
 ## 今晚去哪裡
 
+**從映月長橋回家**　走到[橋上看星窗](https://saya222777.github.io/everstar/#visit=campus&view=rose)。西邊的鐘樓跟著你的當地時間走，在本校開著配樂，整點會聽到一聲鐘響。往東看，偶爾會有學生提燈穿過高處的迴廊。
+
+- [西側長椅](https://saya222777.github.io/everstar/#visit=campus&view=quay)　面向湖畔的兩座觀景台各有三個位子。電腦按 **E**，手機點互動鍵，就能和朋友並肩坐下。再按一次、走動或跳躍就能起身。
+- [藏書大廳](https://saya222777.github.io/everstar/#visit=campus&view=stacks)　沿著紅毯往裡走，看看桌上攤開的筆記。走到右後方，放輕腳步，[沙發上的橘貓](https://saya222777.github.io/everstar/#visit=campus&view=nook)已經睡著了。
+- [沉鐘地牢的月印](https://saya222777.github.io/everstar/#visit=dungeon&view=moon)　靠近發亮的月牙，抬頭看看沉鐘下的銘文。
+
 在螢海龍庭和晶潮洞窟，試著左右走幾步，看看水晶裡的菇屋和燈光怎麼隨切面移動。電腦預設開啟水晶折射，點右上小地圖下方的鑽石按鈕可切換。手機預設保留半透明晶面，可在「選單」點「開啟水晶折射」。若畫面不夠流暢，隨時可以關閉。瀏覽器會記住你的選擇，不影響同房的朋友。
 
 - [青晶裡的菇屋](https://saya222777.github.io/everstar/#visit=jade&view=azure)　站在螢海龍庭的南門，左右移動幾步，透過青晶看對岸的菇屋和燈火。另一側的[粉晶](https://saya222777.github.io/everstar/#visit=jade&view=peach)正對著萬華樹。

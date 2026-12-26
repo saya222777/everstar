@@ -99,7 +99,7 @@ var makePartyAvatar=(()=>{
   person.position.set(0,0,0);person.rotation.set(0,0,0);person.scale.setScalar(1);
   person.visible=true;parent.add(person);
   const torso=pairs.get(body),mantle=pairs.get(cape);
-  const limbsHere=limbs.map(({leg,arm,s})=>({leg:pairs.get(leg),arm:pairs.get(arm),s}));
+  const limbsHere=limbs.map(({leg,knee,arm,s})=>({leg:pairs.get(leg),knee:pairs.get(knee),arm:pairs.get(arm),s}));
   const glasses=torso.getObjectByName('金絲眼鏡'),braids=torso.getObjectByName('幸運繩');
   const crown=pairs.get(sunCrown);
   const wings=torso.children.filter(w=>w.name==='晨曦星羽');
@@ -134,7 +134,7 @@ var makePartyAvatar=(()=>{
    if(crown)crown.visible=style.crown===true;
    for(const w of wings)w.visible=style.wings===true
   }
-  function animate(t,stride,run,wave,air){
+  function animate(t,stride,run,wave,air,seated){
    const step=Math.sin(stride)*run*(1-air),beat=Math.sin(9.7*t);
    torso.position.set(0,.043*Math.abs(step)+.012*Math.sin(t*2.7)+wave*(.011+.017*beat),0);
    torso.rotation.set(.038*run-.097*air,-step*.087+.084*wave,.054*wave-.019*step);
@@ -146,6 +146,7 @@ var makePartyAvatar=(()=>{
      -signal*.343,s*air*.94*(1-signal)+signal*(-2.16+.328*beat),'XZY'
     )
    }
+   benchPose(torso,limbsHere,t,seated);
    const shut=Math.max(0,1-Math.abs(t%3.847-1.917)*9.43);
    if(shut!==lastBlink){
     for(const [p,ids,y] of lids){
@@ -256,7 +257,7 @@ var makePartyAvatar=(()=>{
      if(idle>24){cat.dispose();cat=null}
     }
     if(!human)human=traveller(root,assets);
-    human.person.visible=true;human.dress(style);human.animate(clock,phase,run,wave,air)
+    human.person.visible=true;human.dress(style);human.animate(clock,phase,run,wave,air,state.seated)
    }
    if(style.lamp===true){
     if(!lamp)lamp=lantern(root,assets);

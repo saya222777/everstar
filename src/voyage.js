@@ -176,6 +176,7 @@ function startRide(finale=false){
 }
 function beginExcursion(route){
  if(riding)return;
+ bridgeRest.stand();
  stop();clearTrail();riding={...route,age:0,origin:player.clone(),yaw,pitch,lastFire:-1};
  document.body.classList.add('riding');
  el('rideNote').textContent=route.name;el('rideBar').style.width='0%';

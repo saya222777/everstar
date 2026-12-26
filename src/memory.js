@@ -59,7 +59,7 @@ const memories=(()=>{
   const pos=riding?.origin||player;
   const state={
    token:Date.now().toString(36),journal,zone:active.id,
-   where:[pos.x,pos.z,riding?.yaw??yaw,riding?.pitch??pitch],first,night,morning,weather:weather.mode()
+   where:[bridgeRest.seated?bridgeRest.aisle():pos.x,pos.z,riding?.yaw??yaw,riding?.pitch??pitch],first,night,morning,weather:weather.mode()
   };
   const json=JSON.stringify(state).replace(/</g,'\\u003c');
   const out=template

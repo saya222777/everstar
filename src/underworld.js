@@ -64,8 +64,11 @@ function sealArt(index){
    compassStar(c,0,0,92,8,'#fff',.31);
    strokeCircle(c,0,0,42,'#fff',3)
   }else if(index===1){
-   c.beginPath();c.arc(0,0,71,Math.PI*.31,Math.PI*1.69);c.arc(32,-16,59,-1.41,1.42,true);c.fill();
-   compassStar(c,28,-6,30,4,'#fff')
+   // Cut two level circles so the crescent ends at their exact intersections.
+   c.beginPath();c.arc(0,0,71,0,TAU);c.fill();
+   c.save();c.globalCompositeOperation='destination-out';
+   c.beginPath();c.arc(33,0,59,0,TAU);c.fill();c.restore();
+   compassStar(c,32,0,30,4,'#fff')
   }else{
    c.beginPath();c.arc(0,0,42,0,TAU);c.fill();
    for(let i=0;i<12;i++){
@@ -438,7 +441,8 @@ function dungeon(api){
   for(const tick of motion)tick(t,p)
  })
 }
-registerZone({id:'dungeon',name:'沉鐘地牢',spawn:[0,13.1,0,-.085],paths:[[0,1,27.52,38]],outdoor:false,fog:[0x16213d,.022],light:[0xabbcff,2.18,0x8197b9,0xffcb87,1.09],build:dungeon});
+registerZone({id:'dungeon',name:'沉鐘地牢',spawn:[0,13.1,0,-.085],viewpoints:{moon:[-7,1.12,0,-.31]},
+ paths:[[0,1,27.52,38]],outdoor:false,fog:[0x16213d,.022],light:[0xabbcff,2.18,0x8197b9,0xffcb87,1.09],build:dungeon});
 
 
 /* The manta's leading and trailing edges are cut separately so the tips trail

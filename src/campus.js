@@ -1,6 +1,8 @@
 'use strict';
 const wood=0x683e36,redwood=0x4d2a2b;
 const paths=[[0,0,76,24],[0,27,9,30],[0,47,22,10],[0,-25.5,22,27]];
+// Two broad refuges off the carriageway share the bridge's walking level.
+paths.push([0,31,15.4,5.44]);
 // Three lakeside landings and a connected walk behind the castle.
 for(const side of [-1,1]){
  paths.push([41*side,-4,6.02,6],[56*side,-17,24,40],
@@ -82,7 +84,8 @@ function ivyBox(x,y,z,s){
 }
 function bridge(){
  foundation(0,0,76,24);foundation(0,47,22,10,-1.6);
- foundation(0,31,9,22,-1.6);
+ box(0,-2.09,31,9.29,.36,22.29,edge);
+ box(0,-1.77,31,9,.34,22,0xd4c0ab,floor);
  for(let i=0;i<16;i++){
   const h=-i*.1;box(0,h-.16,12.25+.5*i,9,.31,.51,0xddbea0,floor);
   box(0,h-.052,12.5+.5*i,9,.091,.076,0xf0d6aa)
@@ -94,9 +97,11 @@ function bridge(){
   wall(24.45*s,-12.6,26.9,.9,14);
   wall(21.25*s,11.9,33.5,.52,.95);
   wall(37.86*s,5.5,.54,13,.98);wall(37.86*s,-9.5,.54,5,.98);
-  wall(4.3*s,31,.49,22,-.67);
+  for(const z of [24.14,37.86]){
+   wall(4.3*s,z,.49,8.28,-.67);parapet(4.26*s,-1.6,z,8.28,PI/2)
+  }
+  lookout(s);
   parapet(10.8*s,-1.6,47,10,PI/2);parapet(7.6*s,-1.6,42.22,6.3);
-  parapet(4.26*s,-1.6,31,22,PI/2);
   at(s*4.26,-.8,16,0,()=>parapet(0,0,0,8.16,PI/2),1,Math.atan(.2));
   for(const x of [2.68,2.84,3.41]){
    box(x*s,-1.594,31,x===2.84?.21:.06,.015,22,x===2.84?0x806675:golden);
@@ -130,12 +135,40 @@ function bridge(){
    if(z>=20){shadow(x,y,z,2.8);pool(x,y,z,5,0xfa8e32)}
   }
   for(const z of [23.66,31,38.33]){
-   ivyBox(4.238*s,-.664,z,s);
+   if(z!==31)ivyBox(4.238*s,-.664,z,s);
    box(2.84*s,-1.582,z,.33,.014,.33,lightGold,base,PI/4);
    box(2.84*s,-1.571,z,.18,.012,.18,iron,base,PI/4)
   }
  }
  parapet(0,-1.6,51.8,21.5);
+}
+function lookout(s){
+ const x=6.03*s;
+ box(x,-1.77,31,3.06,.34,5.44,0xd4c0ab,floor);
+ box(6.19*s,-2.09,31,3.25,.36,5.71,edge);
+ box(6.1*s,-2.31,31,3.2,.14,5.54,stoneTrim);
+ for(const d of [-1,1]){
+  const z=31+d*2.56;
+  parapet(5.86*s,-1.6,z,3.26);wall(5.86*s,z,3.26,.46,-.62);
+  beam(4.17*s,-5.27,z,7.41*s,-2.3,z,.34,edge,base,8,.47);
+  beam(4.39*s,-4.18,z,6.94*s,-2.27,z,.077,golden);
+  lamp(7.4*s,-.33,z,.82,false);
+  cyl(7.4*s,-1,z,.23,.32,1.22,stoneTrim,base,8);
+  for(const side of [-1,1]){
+   const a=31+d*1.24;
+   box(x+.22*side,-1.32,a,.085,.55,.1,iron);
+   box(x+.22*side,-1.566,a,.161,.066,.16,golden)
+  }
+  box(x,-1.118,31+d*1.36,.73,.095,.095,iron)
+ }
+ wall(s*7.41,31,.23,5.29,-.55);
+ for(const y of [-1.49,-.96,-.68])box(7.41*s,y,31,.11,.065,5.17,y===-.68?golden:iron);
+ for(let i=-10;i<=10;i++)cyl(7.41*s,-1.138,31+i*.237,.021,.024,.89,iron,base,5);
+ // A slatted, backless seat leaves a clear silhouette of the lake.
+ for(let i=-1;i<=1;i++)box(x+.223*i,-1.094,31,.21,.101,3.38,0x89503b);
+ for(const d of [-1,1])box(x+d*.323,-1.13,31,.035,.074,3.42,golden);
+ wall(x,31,.64,3.38,-1.02);
+ shadow(x,-1.6,31,1.47,4.28)
 }
 // Exterior & walkable library
 function libraryShell(){
@@ -192,45 +225,10 @@ function libraryShell(){
   beam(s*8.9,17,-11.44,0,26.4,-11.44,.19,stoneTrim);
   box(s*8.39,16.98,-11.51,5.3,.5,.8,stoneTrim);
  }
- rosette(0,15.39,-11.44,4.42);
- for(let j=-1;j<=1;j++)glass(j*1.25,21.16,-11.72,.68,3.5-Math.abs(j)*1.28,0xffdb81,false);
+ collegeSkyline.front();
 }
 function glassOnSide(s,z){
  at(s*10.34,0,z,-s*PI/2,()=>glass(0,7.33,0,2.52,7.55,0xffad63))
-}
-function wings(){
- for(const s of [-1,1]){
-  box(s*21.58,3.6,-17,21,17.8,9.4,0xbe997b,stone);
-  for(const h of [1,6.1,11.78,12.5])box(s*22,h,-17,21.4,.36,10,stoneTrim);
-  for(let i=0;i<7;i++){
-   const x=(12+i*3.06)*s;
-   box(x,5.96,-12.14,.46,12.1,.54,stoneTrim);
-   for(const h of [1.35,6.68])glass(x+1.48*s,h,-12.22,1.39,4.28,i%3?0xffc779:0x554664);
-  }
-  for(const a of [-1,1])box(s*21.7,14.87,-17+2.7*a,22,.44,7.78,slateBlue,slate,0,PI/4*a);
-  box(s*21.7,17.73,-17,22,.38,.44,golden);
-  for(let i=0;i<3;i++){
-   const x=(18.4+i*4.4)*s;
-   box(x,14.4,-13.62,1.71,2.4,1.4,sand,stone);
-   glass(x,13.65,-12.87,.77,1.63,0xffc779,false);pinnacle(x,15.63,-13.62,1.37,2.5,slateBlue,4)
-  }
-  tower(s*33.02,-16.35,3.74,s<0?15:20,s<0?10:13);
-  tower(s*13.2,-16.85,3.26,s<0?20:17.5,10.4,0x305969);
-  tower(s*10.26,-12.87,1.74,17.1,7.4);
-  obstacle(s*10.26,-12.87,1.84,24);
-  for(let i=0;i<4;i++)tower(s*rand(16,35),-30-rand(0,13),rand(2.1,3.9),rand(16,27),rand(9,17),pick([0x473d62,0x33506e,0x356270]));
- }
- tower(-20.56,-24.2,4.88,30.6,14.1,0x294966,true);
- tower(-24.6,-23.1,1.95,25,9.8);
- tower(7.7,-45.5,4.8,33.6,16.35,0x345379);
- const x=22,z=-22;
- cyl(x,8,z,5.2,5.91,24,sand,stone,16);
- for(const h of [17.3,19,20])cyl(x,h,z,5.68,5.68,.41,golden,base,16);
- for(let j=0;j<16;j++)at(x,0,z,j*PI/8,()=>column(0,16.1,5.18,3.9,.24));
- const dome=cached('dome',()=>new T.SphereGeometry(1,32,12,0,TAU,0,PI/2));
- b.emit(dome,matrix(x,20.3,z,5.6,6.43,5.6,0,0,0),0x367479,slate,5,2);
- for(let j=0;j<8;j++)ring(x,20.3,z,5.69,.059,golden,base,0,PI*j/8);
- pinnacle(x,26.42,z,1.1,4);
 }
 // Campus masonry is built at startup, before the lazy district builders.
 function campusBatch(name,build){
@@ -240,5 +238,5 @@ function campusBatch(name,build){
 }
 campusBatch('暮星石橋',bridge);
 campusBatch('藏書大廳・建築',libraryShell);
-campusBatch('鐘樓與東西翼',wings);
+campusBatch('鐘樓與東西翼',collegeSkyline.wings);
 

@@ -131,7 +131,7 @@ function postcard(){
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
  const c=cv.getContext('2d');
  try{
-  renderer.setPixelRatio(w/innerWidth);renderer.render(scene,camera);
+  renderer.setPixelRatio(w/innerWidth);campusCulling();renderer.render(scene,camera);
   c.drawImage(renderer.domElement,0,0,w,h)
  } finally {renderer.setPixelRatio(old)}
  const g=c.createLinearGradient(0,h-200,0,h);
@@ -259,6 +259,7 @@ function fieldHints(){
  for(const a of active.events){
   if(a.enabled&&!a.enabled())continue;
   const d=Math.hypot(player.x-a.x,player.z-a.z);
+  if(a.rest&&d>3.6)continue;
   if(d>(a.portal?17:13)||d<1.25||next===a)continue;
   const dx=a.x-player.x,dz=a.z-player.z;
   if(dx*Math.sin(yaw)-dz*Math.cos(yaw)<-.67)continue;

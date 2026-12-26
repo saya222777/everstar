@@ -57,7 +57,80 @@ function bench(x,z,a) {
  });
  wall(x,z,a===0||a===PI?2.86:.82,a===0||a===PI?.82:2.86,1.24)
 }
+// Two rose bowers along the sunny edge of the courtyard. The curved ribs
+// stand directly behind the benches and keep the route to the portals free.
+function roseBower(x,z){
+ const jade=0x285350,leaves=[0x225046,0x3e6947,0x668554];
+ at(x,0,z,PI,()=>{
+  for(const d of [-1,1]){
+   for(let j=0;j<2;j++){
+    const y=j?1.61:.57;
+    beam(d*1.33,y,-.365,d*1.33,y+1.082,-.365,.056,j?golden:jade,base,7);
+    if(j)for(const v of [1.61,2.64])cyl(d*1.33,v,-.365,.114,.114,.087,jade,base,8)
+   }
+   for(let i=0;i<3;i++){
+    const u=d*(1.285-.185*i);
+    beam(u,1.13,-.384,u,2.664,-.384,.026,jade);
+   }
+   beam(d*1.33,1.14,-.367,d*.905,2.621,-.367,.022,golden);
+   for(let j=0;j<12;j++){
+    const y=1.21+j*.146,u=d*(1.311+.109*Math.cos(j*1.4+d));
+    orb(u,y,-.398,.193,.149,.19,leaves[j%3],flat,0,j);
+    if(j%4===0)orb(u,y+.075,-.206,.091,.081,.074,j%3?0xe48c77:0xffdaad,flat,1)
+   }
+  }
+  for(let i=0;i<21;i++){
+   const a=i*PI/20,u=1.33*Math.cos(a),y=2.593+.798*Math.sin(a),v=1.33*Math.cos(a+PI/20),h=2.593+.798*Math.sin(a+PI/20);
+   if(i<20)for(const z of [-.401,.048])beam(u,y,z,v,h,z,.036,jade,base,5);
+   if(i%4===0)beam(u,y,-.457,u,y,.136,.048,golden,base,6);
+   if(i<9||i>11){
+    orb(u,y+.073,-.186,.235,.198,.312,leaves[(i*7)%3],flat,0,i*.14);
+    orb(u+.044,y-.053,.098,.134,.11,.177,leaves[(i+1)%3],flat,0,i*.14);
+    if(i%2===0)orb(u+.061,y+.068,.13,.101,.106,.073,i%3?0xffcc89:0xff8b7d,flat,1);
+    if(i%3===1)for(let j=1;j<4;j++)orb(u-.078,y-.093*j,-.047,.088,.103,.081,leaves[j%3],flat,0,j)
+   }
+  }
+  beam(0,3.397,.078,0,3.073,.078,.027,golden);
+  cyl(0,3.046,.078,.124,.242,.126,jade,base,6);
+  cyl(0,2.857,.078,.169,.096,.283,0xffda8b,unlit,6);
+  orb(0,2.689,.078,.123,.068,.123,golden);
+  glow(0,2.844,.178,2.047,0xffbc68,.49);
+  pool(0,.007,.311,4.688,0xf49a5b)
+ })
+}
+function courtyardStones(){
+ const blue=0x395160,brass=0xd3a363;
+ for(const s of [-1,1]){
+  roseBower(14.6*s,7.4);
+  for(const d of [-1,1]){
+   const z=d*2.854;
+   box(13.239*s,.007,z,18.497,.014,.25,blue);
+   box(13.226*s,.017,z,18.475,.008,.062,brass);
+   for(let i=0;i<4;i++)at(s*(7.346+i*4.359),.023,z,.785,()=>{
+    box(0,0,0,.328,.012,.328,blue);
+    box(0,.007,0,.182,.011,.182,lightGold)
+   })
+  }
+  for(const z of [-5.731,5.707]){
+   const d=Math.sign(z);
+   box(2.88*s,.008,z*1.39,.292,.019,8.067,blue);
+   box(2.88*s,.022,z*1.39,.052,.012,8.077,brass);
+   box(2.88*s,.032,d*8.053,.324,.018,.324,blue,base,PI/4);
+   box(2.88*s,.042,d*8.053,.193,.015,.193,lightGold,base,PI/4)
+  }
+ }
+ // Continue the old bridge's twin brass lines through the round plaza.
+ for(const [r,w,c] of [[4.819,.036,0x9e6c52],[4.974,.063,brass],[5.106,.036,0xb37e51]]){
+  ring(0,0,0,r,w,c,base,PI/2,0,0,96)
+ }
+ for(let i=0;i<8;i++)at(0,0,0,i*PI/4,()=>{
+  box(0,.059,4.952,.479,.039,.479,blue,base,.785);
+  box(0,.089,4.952,.273,.028,.273,lightGold,base,.785)
+ });
+ pool(0,.059,0,8.466,0xd47b35)
+}
 function gardens(){
+ courtyardStones();
  for(const s of [-1,1]){
   for(const [x,z,h,col] of [[9.53,7.4,9.8,maple],[19.5,7.3,7.4,crimson],[32,7.2,10.1,maple],[19.2,-7.3,8,maple],[32.15,-7.0,7.5,crimson]]){
    planter(x*s,z,h*rand(.91,1.18),col);
@@ -189,9 +262,24 @@ campusBatch('觀星露臺',observatory);
 batch('星盤',()=>inlay(0,0,0,4.55));
 
 const orrery=batch('浮空星儀',()=>{
- for(const [r,rx,ry] of [[1.81,0,0],[1.64,.6,.87],[1.39,PI/2,.5],[1,.85,-.67]]){
-  ring(0,0,0,r,.055,golden,base,rx,ry);
-  orb(0,r*Math.cos(rx),r*Math.sin(rx),.168,.168,.168,lightGold)
+ // Wide outer dial and four brass pivots. Mount each planet in the
+ // same local space as its orbit so it never floats off the ring.
+ ring(0,0,0,1.94,.132,0x23445b,base,0,0,0,64);
+ for(const d of [-1,1])ring(0,0,.11*d,1.94,.041,lightGold,base,0,0,0,64);
+ for(let i=0;i<36;i++)at(0,0,0,0,()=>{
+  for(const d of [-1,1])box(0,1.94,.132*d,.035,.117,.027,golden);
+  if(i%9===0){
+   cyl(0,1.921,0,.112,.11,.438,golden,base,10,PI/2);
+   orb(0,2.108,0,.152,.217,.144,lightGold,base,1)
+  }
+ },1,0,i*TAU/36);
+ for(const [r,rx,ry,rz,c] of [[1.691,.56,.87,.71,0x78dfcf],[1.395,PI/2,.5,-1.24,0xe8916c],[1.086,.85,-.67,.23,0xffd087]]){
+  at(0,0,0,ry,()=>{
+   ring(0,0,0,r,.041,golden);
+   orb(0,r,0,.167,.167,.167,c,unlit,1);
+   ring(0,r,0,.227,.023,lightGold,base,PI/2,.262,0,15);
+   orb(0,-r,0,.083,.083,.083,golden)
+  },1,rx,rz)
  }
  orb(0,0,0,.49,.52,.49,0xffec9a,unlit,1);
  for(let j=0;j<8;j++)at(0,0,0,0,()=>{

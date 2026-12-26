@@ -68,7 +68,7 @@ function dial(clock=false) {
 const rose=dial(),clockFace=dial(true);
 function rosette(x,y,z,r,clock=false){
  cyl(x,y,z,r*1.05,r*1.05,.25,iron,base,48,PI/2);
- plane(x,y,z+.15,r*2,r*2,0xffffff,clock?clockFace:rose);
+ plane(x,y,z+.15,r*2,r*2,0xffffff,clock===true?clockFace:rose);
  for(const [size,t,col] of [[1.13,.08,stoneTrim],[1.01,.045,golden],[.78,.022,iron],[.24,.026,golden]]) ring(x,y,z+.12,r*size,r*t,col);
  if(!clock)for(let i=0;i<12;i++) {
   const dx=Math.cos(i*PI/6)*r,dy=Math.sin(i*PI/6)*r;

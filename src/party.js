@@ -6,11 +6,13 @@ function makeSchoolParty(){
  const tags=document.createElement('div');
  tags.id='partyTags';el('hud').append(tags);
  let me=null,skyState=null,previousSky=null,hello=-10,lastPanel=0,lastZone=null,lastOverlap=0;
+ bridgeRest.setOccupancy((x,z)=>[...members.values()].some(({row:r})=>
+  r.zone==='campus'&&r.seated&&Math.hypot(x-r.x,z-r.z)<.55));
  const jumpHeight=()=>riding||typeof playerJump==='undefined'?0:playerJump.height;
  const localPose=()=>{
   const pos=riding?.origin||player;
   return {...partyLook(),x:pos.x,z:pos.z,zone:active.id,a:Math.atan2(Math.sin(actor.rotation.y),Math.cos(actor.rotation.y)),
-   jump:jumpHeight(),run:riding?0:run,wave:riding?0:Math.max(greeting(),elixirClass.salute()),riding:!!riding}
+   jump:jumpHeight(),run:riding?0:run,wave:riding?0:Math.max(greeting(),elixirClass.salute()),riding:!!riding,seated:bridgeRest.seated}
  };
  function greeting(){return clamp(Math.min((time-hello)*6,(hello+2.45-time)*5),0,1)}
  function area(row){
@@ -186,6 +188,7 @@ function makeSchoolParty(){
   // precisely the same spawn point. The host never has to move.
   const other=[...members.values()].find(({row:r,jump})=>r.id<me&&r.zone===active.id&&!r.riding&&!jump&&r.run<.1&&Math.hypot(player.x-r.x,player.z-r.z)<.16);
   if(!other)return;
+  if(bridgeRest.seated){bridgeRest.moveAside();return}
   const point=freeSpot(other.row,true);
   if(point){player.set(point[0],terrain(...point),point[1]);speed.setScalar(0);lastMap=-1}
  }

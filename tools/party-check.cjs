@@ -117,6 +117,18 @@ const click=(p,s)=>p.locator(s).click({timeout:10000});
   await h.keyboard.press('n');await wait(g,()=>night);
   await h.keyboard.press('t');await wait(g,()=>weather.mode()===1);
   console.log('Arrival separation, walking, outfit, wave and shared weather passed');
+  // --campus checks the new Pages build. Older downloadable games have no benches.
+  if(process.argv.includes('--campus')){
+   const sit=async p=>{assert(await p.evaluate(()=>{go(['',-4.9,31,-1,.24],true);interact();return bridgeRest.seated}))};
+   const peerSeated=p=>wait(p,()=>scene.getObjectByName('同行旅人')?.getObjectByName('校靴')?.rotation.x<-1.4);
+   await sit(h);await peerSeated(g);await sit(g);await peerSeated(h);
+   const places=await Promise.all(pages.map(p=>p.evaluate(()=>[player.x,player.z,bridgeRest.seated])));
+   console.log('Bench places',places);
+   assert(places.every(a=>a[2])&&Math.abs(places[0][1]-places[1][1])>=1.1);
+   await shot(h,'benches',620);await g.evaluate(()=>{yaw=2.03;pitch=.17});await shot(g,'side',450);
+   await h.keyboard.press('Space');await wait(h,()=>!bridgeRest.seated);await wait(g,()=>scene.getObjectByName('同行旅人').getObjectByName('校靴').rotation.x===0);
+   await g.keyboard.press('e');await wait(g,()=>!bridgeRest.seated);console.log('Shared bench, synchronized legs and dismount passed');
+  }
   await h.keyboard.press('n');await h.evaluate(()=>weather.setMode(0));
   await g.keyboard.press('m');await click(g,'#showRail');await click(g,'[data-stop=station]');
   await wait(h,()=>el('partyPlayers').textContent.includes('暮星驛站')&&!scene.getObjectByName('同行旅人').visible);

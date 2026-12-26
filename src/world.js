@@ -20,7 +20,9 @@ function registerZone(options){
  const root=new T.Group();root.name=zone.name;root.visible=false;zone.root=root;
  zones.set(options.id,zone);return zone
 }
-const campus=registerZone({id:'campus',name:'暮星學院',outdoor:true,paths,terrain:campusHeight,spawn:[0,36,0,.025]});
+const campus=registerZone({id:'campus',name:'暮星學院',outdoor:true,paths,terrain:campusHeight,spawn:[0,36,0,-.175],
+ viewpoints:{rose:[.27,37.087,.02,-.224],stacks:[0,-15.5,0,-.114],quay:[-4.9,31,-1,.24],nook:[5.72,-33.018,.14,.181]}
+});
 campus.root.add(...scene.children.filter(o=>!shared.has(o)));
 campus.box=walls.splice(0);campus.round=circles.splice(0);
 let active=campus,currentAction=null;
@@ -129,7 +131,10 @@ function activateZone(id){
 function terrain(x,z){return active.terrain(x,z)}
 function tickZone(dt){
  active.elapsed+=dt;
- if(active===campus){animateCampus(time);floatBooks(time)}
+ if(active===campus){
+  animateCampus(time);floatBooks(time);hallLife(time);
+  collegeSkyline.tick(time);lakeLife(time);schoolLife(time)
+ }
  for(const fn of active.ticks)fn(active.elapsed,dt,player);
  if(active===campus)memories.update(player);else document.getElementById('memory').hidden=true;
  stepSparks(dt)
