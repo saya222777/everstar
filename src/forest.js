@@ -42,140 +42,6 @@ function sweep(path,c,m=base,n=8,steps=0,axis=V(1,0,0),flute=0,adjustNormals){
  adjustNormals?.(geo.attributes);
  b.emit(geo,matrix(0,0,0,1,1,1,0,0,0),c,m);geo.dispose()
 }
-// White hart, built in local space facing +Z. The shoulders stay planted while
-// the head turns and dips on its own pivot, carrying all the branches of light.
-function hart(){
- const stag=new T.Group(),pivot=new T.Group(),crown=new T.Group();
- scene.add(stag);stag.add(pivot);pivot.add(crown);
- const snow=mat({emissive:0x63644f}),antler=mat({emissive:0xa66426});
- const glove=0xc7edf2,hide=0xfff6df,hoof=0x382c4a;
- const flare=new T.MeshBasicMaterial({vertexColors:true,color:0xffd075,side:T.DoubleSide});
- // Blend the body, upper legs and neck into one continuous coat in the
- // resting pose. The neck keeps its own pivot when the hart bows.
- function coat(path,n=10,steps=0,origin=V()){
-  sweep(path,hide,snow,n,steps,V(1,0,0),0,({position,normal})=>{
-   const norm=V(),envelope=V();
-   for(let k=0;k<position.count;k++){
-    const x=position.getX(k)+origin.x,y=position.getY(k)+origin.y,z=position.getZ(k)+origin.z;
-    const w=clamp((y-1.38)/.46,0,1)*clamp((3.3-y)/.47,0,1);
-    envelope.set(x*1.77,(y-2.15)*1.06,(z-clamp(z,-1.07,.895))*1.55).normalize();
-    norm.fromBufferAttribute(normal,k).lerp(envelope,w*.97).normalize();
-    normal.setXYZ(k,norm.x,norm.y,norm.z)
-   }
-  })
- }
- batch('白鹿',()=>{
-  coat([[0,2.17,-1.72,.01],[0,2.23,-1.55,.42,.48],[0,2.23,-1.15,.61,.68],[0,2.23,-.54,.55,.61],[0,2.17,.13,.62,.74],[0,2.12,.61,.69,.82],[0,2.15,1.12,.61,.79],[0,2.26,1.47,.37,.48],[0,2.42,1.62,.03]],22,30);
-  sweep([[0,2.54,-1.41,.12],[0,2.39,-1.8,.181,.16],[0,2.13,-1.86,.154,.21],[0,1.85,-1.86,.005]],hide,snow);
-  for(const s of sides){
-   const x=s*.35,f=s>0?.27:-.21,h=s>0?-.19:.36;
-   // Scapula, carpus, fetlock, cloven hoof.
-   coat([[x,2.6,.85,.21],[x,2.12,1,.282,.385],[x,1.51,.9,.166,.249],[x,1.31,1,.125],[x,1.04,1+f*.48,.114,.141],[x,.56,1+f*.85,.084,.096],[x,.34,1+f,.106,.122],[x,.115,1.1+f,.068]]);
-   coat([[x,2.57,-1.02,.18],[x,2.13,-1.1,.32,.52],[x,1.82,-1.03,.294,.423],[x,1.45,-.91,.18,.27],[x,1.13,-1.24+h*.55,.125,.188],[x,.94,-1.38+h*.66,.093,.147],[x,.41,-1.22+h,.079,.105],[x,.31,-1.21+h,.09,.123],[x,.1,-1.14+h,.077]]);
-   for(const z of [1.1+f,-1.14+h]){
-    for(const sign of sides)orb(x+.046*sign,.093,z+.046,.073,.103,.169,hoof,flat,1);
-    shadow(x,.018,z+.06,.79,.89);
-    shadow(x,.018,z+.06,.42,.55);
-    disc(x,.191,z,.113,.054,gold,unlit,9);
-   }
-   for(let j=0;j<12;j++){
-    const z=-1.42+.17*j,dx=.57+.028*sin(j*.82),y=2.32+.13*cos(j*.7);
-    orb(dx*s,y,z,.041,.059,.048,gold,unlit);
-   }
-   for(let j=0;j<7;j++){
-    const z=-1.15+.22*j;
-    orb(s*(.55+.047*cos(j)),2.49+.12*sin(j*1.8),z,.055,.041,.051,glove,unlit);
-   }
-  }
- },stag,false);
- pivot.position.set(0,2.35,1);
- batch('白鹿鬃頸',()=>{
-  coat([[0,-.23,-.16,.52,.69],[0,.12,.06,.55,.63],[0,.74,.37,.35,.47],[0,1.18,.51,.31,.37],[0,1.66,.64,.27,.34],[0,1.94,.7,.19]],20,24,pivot.position);
-  for(let j=0;j<9;j++){
-   const h=.41+j*.16,z=.31+j*.058;
-   sweep([[0,h,z-.2,.13],[0,h-.13,z-.54,.14],[0,h-.38,z-.74,.01]],j%2?glove:hide,snow,6,5);
-  }
-  for(const h of [.5,.65])ring(0,h,.27,.5-(h-.5)*.48,.049,gold,unlit,PI/2+.39,0,0,24);
-  ring(0,.28,.73,.171,.038,gold,unlit,0,0,0,18);
-  orb(0,.28,.743,.128,.181,.108,mint,unlit);
-  star(0,-.01,.74,.175);
- },pivot,false);
- crown.position.set(0,1.77,.65);
- const eyes=[],ears=[],lights=[],tassels=[];
- batch('霧鹿之冠',()=>{
-  sweep([[0,.03,-.41,.006],[0,.055,-.19,.361,.38],[0,.027,.118,.39,.41],[0,-.098,.443,.292,.292],[0,-.276,.704,.209,.232],[0,-.34,.985,.188,.145],[0,-.34,1.045,.045]],hide,snow,20,22);
-  orb(0,-.321,1.033,.151,.105,.104,hoof,base,1);
-  sweep([[0,-.407,.49,.115],[0,-.498,.83,.167,.084],[0,-.47,1,.052]],glove,snow,9);
-  for(const s of sides){
-   // Tiered tines: broad, curled main beams and buds terminating in lights.
-   const branch=path=>sweep(path.map(([x,y,z,r])=>[x*s,y,z,r]),gold,antler,9);
-   branch([[.22,.25,-.06,.137],[.35,.61,-.16,.12],[.84,.94,-.31,.104],[1.68,1.19,-.62,.089],[2.14,1.63,-.72,.059],[2.42,2.22,-.79,.012]]);
-   branch([[.38,.56,-.13,.092],[.54,.99,.25,.08],[.535,1.39,.53,.048],[.38,1.59,.66,.006]]);
-   branch([[.96,1,-.36,.082],[1.17,1.42,-.46,.069],[1.02,1.97,-.53,.046],[1.28,2.54,-.59,.009]]);
-   branch([[1.11,1.56,-.51,.058],[.85,1.84,-.62,.035],[.74,2.19,-.66,.005]]);
-   branch([[1.36,1.11,-.49,.074],[1.75,1.67,-.31,.056],[1.65,2.28,-.23,.038],[1.86,2.62,-.08,.005]]);
-   branch([[2.04,1.55,-.68,.058],[2.59,1.74,-.65,.029],[2.82,2.02,-.6,.004]]);
-   for(const [x,y,z] of [[2.42,2.22,-.79],[1.28,2.54,-.59],[.38,1.59,.66],[1.86,2.62,-.08],[2.82,2.02,-.6]]){
-    orb(x*s,y,z,.053,.081,.051,0xfff2b5,unlit);
-    star(x*s,y,z+.027,.166,0xfffdce);
-    lights.push([x*s,y,z])
-   }
-   for(const [x,y,z,h] of [[1.54,1.15,-.55,.61],[1.92,1.39,-.66,1.14],[2.22,1.71,-.66,.88]]){
-    const tassel=batch('垂星',()=>{
-     beam(0,0,0,0,-h,0,.009,gold,unlit,4);
-     ring(0,-h,0,.065,.013,cream,unlit,0,0,0,12);
-     orb(0,-h-.157,0,.061,.146,.061,0xffffff,flare)
-    },crown,false);
-    tassel.position.set(s*x,y,z);tassels.push(tassel)
-   }
-   for(let j=0;j<5;j++){
-    const x=s*(.27+j*.032),y=.116-.056*j,z=.466-.065*j;
-    orb(x,y,z,.026,.024,.025,gold,unlit)
-   }
-   beam(.28*s,.172,.413,.424*s,.163,.188,.021,0x5e394f,base,6,.009)
-  }
-  star(0,.159,.489,.183,0xffffff);
-  orb(0,.373,.274,.071,.116,.063,gold,unlit)
- },crown,false);
- for(const s of sides){
-  const eye=batch('林間之瞳',()=>{
-   orb(0,0,0,.057,.092,.122,0x392338,base,1);
-   orb(s*.044,0,.035,.025,.073,.064,0xb67228,unlit,1);
-   orb(s*.055,.005,.036,.021,.071,.04,0x272039,unlit,1);
-   orb(s*.068,.043,.042,.016,.021,.021,pearl,unlit)
-  },crown,false);
-  eye.position.set(.326*s,.036,.32);eye.rotation.y=-s*.48;eyes.push(eye);
-  const ear=batch('耳尖',()=>{
-   sweep([[0,0,0,.07],[s*.32,.097,-.16,.171,.123],[s*.63,.25,-.21,.154,.115],[s*.84,.36,-.28,.002]],hide,snow,9,9,V(0,1,0));
-   sweep([[s*.11,.046,.015,.018],[s*.33,.11,-.052,.115,.038],[s*.64,.271,-.121,.073,.027],[s*.767,.353,-.221,.001]],0xfac484,snow,7,7,V(0,1,0))
-  },crown,false);
-  ear.position.set(s*.248,.193,-.15);ears.push(ear)
- }
- for(const [x,y,z] of lights){
-  const lamp=glow(x,y,z,.92,0xffcf69,.66);crown.add(lamp)
- }
- stag.rotation.y=1.17;stag.position.set(-.95,0,-4.8);
- const eyeLine=new T.Euler(0,0,0,'YXZ'),orient=new T.Quaternion();
- let turn=-.97;
- function pose(t,p,feeding){
-  const dx=p.x-.8,dz=p.z+4.29;
-  const look=clamp(Math.atan2(dx,dz),-.46,1.34);
-  const h=.5-.5*cos(TAU*clamp(feeding,0,1));
-  pivot.rotation.x=.037*sin(t*1.67)+h*.93;
-  turn+=(clamp(look-1.17,-1.08,.45)-turn)*.053;
-  // Counter-rotate the tilted neck so paired antlers stay balanced.
-  eyeLine.set(.02+.054*cos(t*.89)+.84*h,turn,-.053*sin(.67*t));
-  crown.quaternion.copy(pivot.quaternion).invert().multiply(orient.setFromEuler(eyeLine));
-  tassels.forEach((o,i)=>{
-   o.quaternion.copy(orient).invert();
-   o.rotateX(.048*sin(t*3+i)+.12*h*cos(8*t));o.rotateZ(.048*cos(t*2.8+i*.94))
-  });
-  ears.forEach((ear,i)=>ear.rotation.x=.047*sin(4*t+i)+.32*Math.pow(Math.max(0,sin(t*1.07+i*1.76)),24));
-  for(const o of eyes)o.scale.y=.084+.916*Math.min(1,Math.abs((t+.86)%4.5-2.25)*8)
- }
- return {pose}
-}
-
 
 const pondRadius=(x,z)=>Math.hypot(x/9.7,(z+5)/7.32);
 function groundAt(x,z){
@@ -441,8 +307,14 @@ function wisps(api){
  api.tick(t=>glints.position.x=.089*sin(t*.42));
  const daylight=new T.PointLight(0xffe6a3,18,12);daylight.position.set(.6,5.4,-3.9);scene.add(daylight);
  const top=glow(.1,6.3,-10,21,0xffdf90,.42);
- glow(-4.2,2.22,-10.82,13,0x8cf6c7,.54);glow(4.7,3.2,-10.7,13,0x8cf6c7,.38);
- api.tick(t=>top.material.opacity=.36+.082*sin(t*.73))
+ const left=glow(-4.2,2.22,-10.82,13,0x8cf6c7,.54),right=glow(4.7,3.2,-10.7,13,0x8cf6c7,.38);
+ // Keep light shafts behind the animal when walking around the pool.
+ api.tick(t=>{
+  const light=.056+.944*T.MathUtils.smoothstep(camera.position.z,-10.08,-5.36);
+  top.material.opacity=light*(.36+.082*sin(t*.73));
+  left.material.opacity=.54*light;right.material.opacity=.38*light;
+  shaft.opacity=.31+.69*light
+ })
 }
 function candle(x,y,z,s,c=cream){
  at(x,y,z,0,()=>{
@@ -750,7 +622,17 @@ function forestMist(){
 }
 function forest(api){
  land(api);grove();woods();wisps(api);faerieGrove();
- const deer=hart(),offering=fern(),shrines=[];
+ const deer=makeMoonHart(),offering=fern(),shrines=[];
+ const leaf=batch('月露新葉',()=>{
+  sweep([[0,0,0,.014],[-.04,-.19,.014,.017],[-.08,-.35,.019,.008]],cream,unlit,5,2);
+  for(let i=0;i<5;i++){
+   const x=-.024-.013*i,y=-.103-.045*i,s=i%2?1:-1;
+   sweep([[x,y,0,.013],[x+s*.077,y-.054,.015,.039,.031],
+          [x+s*.146,y-.131,.047,.006]],i%2?mint:0xceff96,unlit,6,3)
+  }
+ },scene,false);
+ let nibble=false;
+ const start=V(1.265,1.286,-2.965),lip=V();
  let herbs=api.get('herbs',0),fed=api.get('fed',false),dipped=1,blessing=fed?1:0;
  portal(api,0,19.14,'campus',cream);
  portal(api,-16.98,-6.17,'village',mint);
@@ -771,7 +653,7 @@ function forest(api){
    api.say(herbs===0?'白鹿輕輕抖動耳尖。到池畔東、西兩座神龕，為牠培育一株鹿角蕨。':herbs===1?'白鹿望向東方，還缺紅色神龕的日光孢子。':'白鹿望向西方，還缺藍色神龕的月露。');
    return
   }
-  dipped=0;api.burst(1.19,3.41,-3.37,gold);
+  nibble=!fed;dipped=0;api.burst(1.19,3.41,-3.37,gold);
   if(!fed){
    fed=true;api.set('fed',true);api.stamp('森鹿之印');
    api.say('白鹿低下頭，叼走一片新葉。牠的角尖托起了一輪金色的月亮。')
@@ -789,14 +671,22 @@ function forest(api){
   for(let i=0;i<=24;i++){const a=PI*(-.33-1.34*i/24);pts.push([.346+.841*cos(a),.84*sin(a)])}
   face(pts,0,gold,unlit);star(.29,0,.08,.38)
  },scene,false);
- const haze=glow(.71,7.38,-6.48,5,glowGold,.4);
+ const haze=glow(.08,7.85,-6.48,5,glowGold,.4);
  api.tick((t,dt,p)=>{
   dipped=Math.min(1,dipped+dt/3.58);
-  blessing+=((fed?1:0)-blessing)*(1-Math.exp(-dt*1.6));
-  deer.pose(t,p,dipped);
-  lunar.visible=blessing>.01;lunar.position.set(.71,7.4+.16*sin(t*1.3),-6.48);
-  lunar.rotation.z=.16*sin(t*.66);lunar.scale.setScalar(.77*blessing);
-  haze.material.opacity=.54*blessing;
+  deer.pose(t,p,dipped,dt,fed&&!nibble);
+  leaf.visible=nibble&&dipped<.737;
+  if(leaf.visible){
+   const progress=T.MathUtils.smoothstep(dipped,.013,.464);
+   leaf.position.lerpVectors(start,deer.muzzle(lip),progress);
+   leaf.position.y+=.263*sin(PI*progress);
+   leaf.rotation.set(-.34+.244*cos(9*dipped),.42*sin(dipped*12),.28+.7*sin(6*dipped));
+   leaf.scale.setScalar(1-T.MathUtils.smoothstep(dipped,.582,.737))
+  }
+  if(fed)blessing=Math.max(blessing,T.MathUtils.smoothstep(dipped,.517,.959));
+  lunar.visible=blessing>.01;lunar.position.set(.08,7.85+.109*sin(t*1.3)-.64*(1-blessing),-6.48);
+  lunar.rotation.z=.108*sin(t*.66);lunar.scale.setScalar(.69*blessing);
+  haze.material.opacity=.54*blessing*T.MathUtils.smoothstep(camera.position.z,-9.7,-5.5);
   for(const {orb,bit} of shrines){
    orb.position.y=2.52+.128*cos(t*1.3+bit);orb.rotation.y=t;
    orb.scale.setScalar(herbs&bit?.46:1)
@@ -805,6 +695,6 @@ function forest(api){
   offering.position.set(1.26,.058,-2.96);offering.rotation.y=.31*t
  })
 }
-registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.026,-.144],viewpoints:{stag:[1.4,5.21,-.17,-.103]},
+registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.026,-.144],viewpoints:{stag:[1.4,5.58,-.106,-.129]},
  paths:[[0,0,43,43]],terrain:groundAt,outdoor:false,fog:[0x28606b,.031],light:[0xb5e6ff,2.45,0xc796ac,0xffda83,1.96],build:forest});
 })();
