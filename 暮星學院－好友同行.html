@@ -4488,54 +4488,60 @@ function stainedPane(x,z,w,top,a) {
   }
  })
 }
-// Steepen the barrel vault above its spring line. The gallery, lamps and
-// long windows retain their proportions at eye level.
-const vaultRise=3.4,roundelY=12.08;
-const rafterHeight=x=>8.462+(7.942+vaultRise)*Math.sqrt(Math.max(0,1-(x/12.767)**2));
+// Extend only the straight shafts. All timberwork above the capitals
+// moves as a unit, including the barrel vault and the two end roundels.
+const columnLift=3.6,roundelY=12.08+columnLift,gableTop=20.34+columnLift;
+const springY=8.462+columnLift,arcHeight=11.342;
+const rafterHeight=x=>springY+arcHeight*Math.sqrt(Math.max(0,1-(x/12.767)**2));
+function upright(x,y,z,w,h,d,c){
+ box(x,y+columnLift*.5,z,w,h+columnLift,d,c)
+}
 function vault(z){
  const path=[];
  for(let j=0;j<=24;j++){
   const a=j*PI/24;
-  path.push([12.767*Math.cos(a),8.462+(7.942+vaultRise)*Math.sin(a),z])
+  path.push([12.767*Math.cos(a),springY+arcHeight*Math.sin(a),z])
  }
  oakTrim(path,.328,oak,27,8);
  oakTrim(path.map(([x,y,z])=>[x*.989,y-.242,z]),.102,oakEdge,27);
  for(const s of sides){
   const x=9.591*s;
-  obstacle(x,z,.638,9);shadow(x,.008,z,2.483);
-  box(x,4.431,z,.746,8.862,.742,oak);
+  obstacle(x,z,.638,9+columnLift);shadow(x,.008,z,2.483);
+  upright(x,4.431,z,.746,8.862,.742,oak);
   for(const q of sides){
-   box(x+.31*s,4.753,z+q*.372,.125,7.743,.096,oakEdge);
-   box(x-.33*s,4.753,z+q*.368,.112,7.743,.117,oakEdge)
+   upright(x+.31*s,4.753,z+q*.372,.125,7.743,.096,oakEdge);
+   upright(x-.33*s,4.753,z+q*.368,.112,7.743,.117,oakEdge)
   }
-  for(const [y,w,d,c] of [[.15,1.121,.29,walnut],[.664,.988,.751,darkJade],[1.086,1.016,.114,oakEdge],[1.192,.917,.068,patina],[6.116,.914,.143,oakEdge],[6.26,.939,.086,patina],[7.987,.93,.213,oakEdge],[8.194,1.074,.219,walnut],[8.378,1.217,.157,oakEdge]]){
+  for(const [y,w,d,c] of [[.15,1.121,.29,walnut],[.664,.988,.751,darkJade],[1.086,1.016,.114,oakEdge],[1.192,.917,.068,patina]]){
    box(x,y,z,w,d,w,c)
   }
+  for(const [y,w,d,c] of [[6.116,.914,.143,oakEdge],[6.26,.939,.086,patina],[7.987,.93,.213,oakEdge],[8.194,1.074,.219,walnut],[8.378,1.217,.157,oakEdge]]){
+   box(x,y+columnLift,z,w,d,w,c)
+  }
   const arc=[[9.57,5.731],[9.27,8.49],[8.12,11.83],[6.18,14.65],[3.48,16.82],[0,18.71]];
-  const rib=(dy,dz)=>arc.map(([u,y])=>[u*s,y+dy,z+dz]);
+  const rib=(dy,dz)=>arc.map(([u,y])=>[u*s,y+columnLift+dy,z+dz]);
   oakTrim(rib(0,0),.294,oak,16,7);
   oakTrim(rib(-.259,.014),.091,oakEdge,16);
   oakTrim(rib(-.284,.091),.037,patina,16);
   for(const [u,y] of [[3.48,16.82],[6.18,14.65],[8.12,11.83],[9.593,8.469]]){
-   const Y=rafterHeight(u);
-   box(u*s,(y+Y)*.5,z,.174,Y-y,.249,oak)
+   const Y=rafterHeight(u),low=y+columnLift;
+   box(u*s,(low+Y)*.5,z,.174,Y-low,.249,oak)
   }
-  beam(x,8.5,z,4.236*s,rafterHeight(4.236),z,.139,oak,base,6,.139,true);
-  beam(x,7.978,z,9.907*s,8.902,z,.173,oakEdge,base,6,.18,true)
+  beam(x,8.5+columnLift,z,4.236*s,rafterHeight(4.236),z,.139,oak,base,6,.139,true);
+  beam(x,7.978+columnLift,z,9.907*s,8.902+columnLift,z,.173,oakEdge,base,6,.18,true)
  }
 }
 // The long windows and the high roundels share one outdoor scene. Match
 // the openings to the plane of the frame so an oblique view stays clear.
 function gableWall(s){
  const wall=new T.Shape();
- const top=16.94+vaultRise;
- wall.moveTo(-13.17,-.12);wall.lineTo(-13.17,top);wall.lineTo(13.17,top);
+ wall.moveTo(-13.17,-.12);wall.lineTo(-13.17,gableTop);wall.lineTo(13.17,gableTop);
  wall.lineTo(13.17,-.12);wall.closePath();
  const circle=new T.Path();circle.absarc(0,roundelY,3.16,0,TAU,false);wall.holes.push(circle);
  for(const side of sides){
   const a=6.42*side-2.36,b=a+4.72,window=new T.Path();
-  window.moveTo(a,1.39);window.lineTo(b,1.39);window.lineTo(b,10.6);
-  window.lineTo(a,10.6);window.closePath();wall.holes.push(window)
+  window.moveTo(a,1.39);window.lineTo(b,1.39);window.lineTo(b,10.6+columnLift);
+  window.lineTo(a,10.6+columnLift);window.closePath();wall.holes.push(window)
  }
  const panel=new T.ShapeGeometry(wall,40);
  b.emit(panel,matrix(0,0,s*19.054,1,1,1,0,s>0?PI:0,0),0x775b4d,stone,1/6,1/6);
@@ -4558,10 +4564,10 @@ function conservatory(){
   }
  }),{side:T.DoubleSide});
  const roof=new T.CylinderGeometry(1,1,1,32,1,true,-PI/2,PI);
- b.emit(roof,matrix(0,8.493,0,13.064,40.472,8.318+vaultRise,-PI/2,0,0),0xffffff,sky,1,2);
+ b.emit(roof,matrix(0,8.493+columnLift,0,13.064,40.472,11.718,-PI/2,0,0),0xffffff,sky,1,2);
  for(let i=0;i<=12;i++){
   const a=i*PI/12;
-  const x=12.86*Math.cos(a),y=8.462+(8.083+vaultRise)*Math.sin(a);
+  const x=12.86*Math.cos(a),y=springY+11.483*Math.sin(a);
   beam(x,y,20.1,x,y,-20.1,.143,oak,base,7,.143,true)
  }
  box(0,-.25,0,26,.5,40,0x53302b);
@@ -4569,18 +4575,18 @@ function conservatory(){
  b.emit(unitPlane,matrix(0,.018,5.847,3.911,24.613,1,-PI/2,0,0),0xffffff,rug,1,6);
  for(const s of sides){
   box(12.9*s,.642,0,.284,1.512,38.64,0x6b5141,stone);
-  box(12.9*s,8.364,0,.356,.449,38.64,0x6b5141,stone);
-  for(let j=-3;j<=3;j++)box(12.9*s,4.77,j*6.44,.29,6.83,.589,oak);
+  box(12.9*s,8.364+columnLift,0,.356,.449,38.64,0x6b5141,stone);
+  for(let j=-3;j<=3;j++)upright(12.9*s,4.77,j*6.44,.29,6.83,.589,oak);
   gableWall(s);
-  wall(s*13,0,1.13,40.64,12);wall(0,20*s,26.7,1.067,16.94+vaultRise);
+  wall(s*13,0,1.13,40.64,12+columnLift);wall(0,20*s,26.7,1.067,gableTop);
   box(0,.646,19.012*s,26.22,1.292,.245,oak);
   for(let i=-9;i<=9;i++)box(i*1.38,.66,18.884*s,1.237,.827,.098,darkJade);
   for(const y of [.186,1.198])box(0,y,18.81*s,26,.122,.149,oakEdge);
-  for(const sign of sides)box(8.193*sign,11.78,18.981*s,9.957,.144,.202,oakEdge);
+  for(const sign of sides)box(8.193*sign,11.78+columnLift,18.981*s,9.957,.144,.202,oakEdge);
   for(let j=0;j<6;j++){
    const z=(j-2.5)*6.44;
-   stainedPane(12.794*s,z,5.876,7.197,-s*PI/2);
-   at(s*9.603,0,z,-s*PI/2,()=>{
+   stainedPane(12.794*s,z,5.876,7.197+columnLift,-s*PI/2);
+   at(s*9.603,columnLift,z,-s*PI/2,()=>{
     for(const s of sides)oakTrim([[3.2*s,4.29,0],[3.06*s,5.96,0],[2.09*s,7.59,0],[0,8.27,0]],.202,oak,10,6)
    });
    box(12.491*s,.627,z,.428,1.254,6.441,oak);
@@ -4594,17 +4600,17 @@ function conservatory(){
    wall(12.074*s,z,1.187,4.146,1.735)
   }
   for(const z of [-19.32,-12.88,-6.44,0,6.44,12.88,19.32]){
-   box(12.864*s,4.21,z,.496,8.631,.421,oak);
+   upright(12.864*s,4.21,z,.496,8.631,.421,oak);
    box(9.19*s,2.936,z,.209,1.473,.414,walnut);
    beam(9.238*s,2.714,z,8.818*s,3.107,z,.062,patina);
    lamp(8.864*s,3.055,z,.823,false)
   }
-  box(9.591*s,8.681,0,1.174,.684,40.085,oak);
-  for(const y of [8.361,8.954])box(9.591*s,y,0,1.239,.09,40.18,oakEdge);
+  box(9.591*s,8.681+columnLift,0,1.174,.684,40.085,oak);
+  for(const y of [8.361,8.954])box(9.591*s,y+columnLift,0,1.239,.09,40.18,oakEdge);
   for(const side of sides){
-   stainedPane(6.42*s,18.998*side,4.733,9.64,side>0?PI:0);
+   stainedPane(6.42*s,18.998*side,4.733,9.64+columnLift,side>0?PI:0);
    for(const x of [3.657,9.226]){
-    box(s*x,5.389,side*18.985,.625,10.778,.64,oak);obstacle(s*x,18.985*side,.426,10.868)
+    upright(s*x,5.389,side*18.985,.625,10.778,.64,oak);obstacle(s*x,18.985*side,.426,10.868+columnLift)
    }
    foliage(s*10.841,0,side*17.939,1.868,true);obstacle(s*10.841,side*17.939,.942,3.332)
   }
