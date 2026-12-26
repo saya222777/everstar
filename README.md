@@ -18,6 +18,9 @@
 
 ## 今晚去哪裡
 
+- [青晶裡的菇屋](https://saya222777.github.io/everstar/#visit=jade&view=azure)　站在螢海龍庭的南門，左右移動幾步，透過青晶看對岸的菇屋和燈火。另一側的[粉晶](https://saya222777.github.io/everstar/#visit=jade&view=peach)正對著萬華樹。
+- [棧道旁的紫晶](https://saya222777.github.io/everstar/#visit=cave&view=amethyst)　看看切面裡的礦紋，再試著撥動潮汐琴，或到西側喚起玫瑰潮。
+- [白鹿的林間空地](https://saya222777.github.io/everstar/#visit=forest&view=stag)　到霧鹿森庭看白鹿。這幾個觀景連結會直接進入第一人稱，按 **V** 或點「視角」就能切換。
 - [燭宴餐廳的星空](https://saya222777.github.io/everstar/#visit=feast)　踩上長毯，沿著吊燈的細桿往上看。抬高的木拱讓星空從金色樹冠上方露了出來。
 - [月台上的小乘客](https://saya222777.github.io/everstar/#visit=station)　找找趴在行李上打瞌睡的藍圍巾狐狸。登上[星海列車](https://saya222777.github.io/everstar/#visit=express)，到茶桌旁選「與小乘客分享下午茶」，再看看牠。
 - [風笛閣樓的冬天](https://saya222777.github.io/everstar/#visit=loft)　讀完斑斑帶來的信，到右邊的調色盤選一季風景。讓畫筆完成雙箏橋，再抬頭看看天窗。

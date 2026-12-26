@@ -40,7 +40,7 @@ const jadeCourt=(()=>{
  const sigils=()=>[!!journal.state['jade/dew'],!!journal.state['jade/spore'],!!journal.state['jade/bloom']];
  const complete=()=>sigils().every(Boolean);
  function build(api){
-  const {cluster,pine:tree}=buildJadeValley(api);
+  const {cluster,pine:tree,cyan,rose,mountCrystals}=buildJadeValley(api);
   const slab=mat({map:paint(768,768,(c,w,h)=>{
    c.fillStyle='#162947';c.fillRect(0,0,w,h);
    for(let j=0;j<8;j++)for(let i=-1;i<6;i++){
@@ -251,7 +251,7 @@ const jadeCourt=(()=>{
     lamp(4.046*s,northY,-22.396,1.271,jade,true);
     lamp(3.769*s,northY,-17.395,.981,shine,true);
     for(const [x,z,y,h] of [[4.879,21.912,arrival,3.493],[4.893,23.147,arrival,2.135],[5.871,-20.1,northY,2.643]]){
-     cluster(x*s,y,z,h,s===1?blush:jade);obstacle(x*s,z,h*.208,y+h*.944)
+     cluster(x*s,y,z,h,s===1?rose:cyan);obstacle(x*s,z,h*.208,y+h*.944)
     }
     for(const z of [-2.884,2.884])lamp(s*11.338,centerY,z,.807,jade,true)
    }
@@ -349,7 +349,7 @@ const jadeCourt=(()=>{
     const a=-2.219+j*.524,x=21+sin(a)*9.317,z=-cos(a)*9.317;
     if(x<14.056&&Math.abs(z)<4.118)continue;
     if(j%2){lamp(x,centerY,z,1.087,blush,true);continue}
-    cluster(x,centerY,z,3.486,j%4?blush:jade);obstacle(x,z,.961,7.456)
+    cluster(x,centerY,z,3.486,j%4?rose:cyan);obstacle(x,z,.961,7.456)
    }
    for(const s of sides)for(const u of [-1,1])lamp(poolX+s*2.773,centerY,poolZ+u*2.096,.618,s>0?jade:blush,true);
    gate(16.123,centerY,-5.316,3.621,4.59,.827,'萬華祈願');
@@ -357,6 +357,7 @@ const jadeCourt=(()=>{
     tree(x,centerY,z,rand(3.921,5.613));obstacle(x,z,.288,8.367)
    }
   },scene,false);
+  mountCrystals();
   const bloom=new T.Group();scene.add(bloom);bloom.position.set(poolX,3.323,poolZ);
   const blades=[];
   // Ridged, shaded petals open from the outside in. Every whorl has
@@ -467,6 +468,7 @@ const jadeCourt=(()=>{
   if(typeof courtDragon!=='undefined')courtDragon.install(api,complete,guideStars,sigils)
  }
  return registerZone({id:'jade',name:'螢海龍庭',spawn:[0,23.419,0,-.128],paths,terrain:height,
+  viewpoints:{azure:[-2.093,25.367,-.636,.044],peach:[1.62,24.94,.82,.018]},
   light:[0xc1eaff,2.46,0xb785e3,0x8fdaff,1.48],fog:[0x273065,.0126],build})
 })();
 

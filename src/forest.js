@@ -14,7 +14,7 @@ function star(x,y,z,r,c=cream){
 }
 // Parallel transport a changing elliptical cross-section down the branch.
 // The same sweep is used for sinews, velvet, ears and slender candle flames.
-function sweep(path,c,m=base,n=8,steps=0,axis=V(1,0,0),flute=0){
+function sweep(path,c,m=base,n=8,steps=0,axis=V(1,0,0),flute=0,adjustNormals){
  const line=new T.CatmullRomCurve3(path.map(([x,y,z])=>V(x,y,z)),false,'catmullrom',.43);
  const count=steps||(path.length-1)*2,pts=line.getPoints(count);
  const uv=[],pos=[],tri=[];
@@ -39,6 +39,7 @@ function sweep(path,c,m=base,n=8,steps=0,axis=V(1,0,0),flute=0){
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  geo.setIndex(tri);geo.computeVertexNormals();
+ adjustNormals?.(geo.attributes);
  b.emit(geo,matrix(0,0,0,1,1,1,0,0,0),c,m);geo.dispose()
 }
 // White hart, built in local space facing +Z. The shoulders stay planted while
@@ -46,17 +47,31 @@ function sweep(path,c,m=base,n=8,steps=0,axis=V(1,0,0),flute=0){
 function hart(){
  const stag=new T.Group(),pivot=new T.Group(),crown=new T.Group();
  scene.add(stag);stag.add(pivot);pivot.add(crown);
- const snow=mat({emissive:0x63644f,flatShading:true}),antler=mat({emissive:0xa66426});
+ const snow=mat({emissive:0x63644f}),antler=mat({emissive:0xa66426});
  const glove=0xc7edf2,hide=0xfff6df,hoof=0x382c4a;
  const flare=new T.MeshBasicMaterial({vertexColors:true,color:0xffd075,side:T.DoubleSide});
+ // Blend the body, upper legs and neck into one continuous coat in the
+ // resting pose. The neck keeps its own pivot when the hart bows.
+ function coat(path,n=10,steps=0,origin=V()){
+  sweep(path,hide,snow,n,steps,V(1,0,0),0,({position,normal})=>{
+   const norm=V(),envelope=V();
+   for(let k=0;k<position.count;k++){
+    const x=position.getX(k)+origin.x,y=position.getY(k)+origin.y,z=position.getZ(k)+origin.z;
+    const w=clamp((y-1.38)/.46,0,1)*clamp((3.3-y)/.47,0,1);
+    envelope.set(x*1.77,(y-2.15)*1.06,(z-clamp(z,-1.07,.895))*1.55).normalize();
+    norm.fromBufferAttribute(normal,k).lerp(envelope,w*.97).normalize();
+    normal.setXYZ(k,norm.x,norm.y,norm.z)
+   }
+  })
+ }
  batch('白鹿',()=>{
-  sweep([[0,2.17,-1.72,.01],[0,2.23,-1.55,.42,.48],[0,2.23,-1.15,.61,.68],[0,2.23,-.54,.55,.61],[0,2.17,.13,.62,.74],[0,2.12,.61,.69,.82],[0,2.15,1.12,.61,.79],[0,2.26,1.47,.37,.48],[0,2.42,1.62,.03]],hide,snow,16,26);
+  coat([[0,2.17,-1.72,.01],[0,2.23,-1.55,.42,.48],[0,2.23,-1.15,.61,.68],[0,2.23,-.54,.55,.61],[0,2.17,.13,.62,.74],[0,2.12,.61,.69,.82],[0,2.15,1.12,.61,.79],[0,2.26,1.47,.37,.48],[0,2.42,1.62,.03]],22,30);
   sweep([[0,2.54,-1.41,.12],[0,2.39,-1.8,.181,.16],[0,2.13,-1.86,.154,.21],[0,1.85,-1.86,.005]],hide,snow);
   for(const s of sides){
    const x=s*.35,f=s>0?.27:-.21,h=s>0?-.19:.36;
    // Scapula, carpus, fetlock, cloven hoof.
-   sweep([[x,2.6,.85,.21],[x,2.12,1,.282,.385],[x,1.51,.9,.166,.249],[x,1.31,1,.125],[x,1.04,1+f*.48,.114,.141],[x,.56,1+f*.85,.084,.096],[x,.34,1+f,.106,.122],[x,.115,1.1+f,.068]],hide,snow,10);
-   sweep([[x,2.57,-1.02,.18],[x,2.13,-1.1,.32,.52],[x,1.82,-1.03,.294,.423],[x,1.45,-.91,.18,.27],[x,1.13,-1.24+h*.55,.125,.188],[x,.94,-1.38+h*.66,.093,.147],[x,.41,-1.22+h,.079,.105],[x,.31,-1.21+h,.09,.123],[x,.1,-1.14+h,.077]],hide,snow,10);
+   coat([[x,2.6,.85,.21],[x,2.12,1,.282,.385],[x,1.51,.9,.166,.249],[x,1.31,1,.125],[x,1.04,1+f*.48,.114,.141],[x,.56,1+f*.85,.084,.096],[x,.34,1+f,.106,.122],[x,.115,1.1+f,.068]]);
+   coat([[x,2.57,-1.02,.18],[x,2.13,-1.1,.32,.52],[x,1.82,-1.03,.294,.423],[x,1.45,-.91,.18,.27],[x,1.13,-1.24+h*.55,.125,.188],[x,.94,-1.38+h*.66,.093,.147],[x,.41,-1.22+h,.079,.105],[x,.31,-1.21+h,.09,.123],[x,.1,-1.14+h,.077]]);
    for(const z of [1.1+f,-1.14+h]){
     for(const sign of sides)orb(x+.046*sign,.093,z+.046,.073,.103,.169,hoof,flat,1);
     shadow(x,.018,z+.06,.79,.89);
@@ -75,7 +90,7 @@ function hart(){
  },stag,false);
  pivot.position.set(0,2.35,1);
  batch('白鹿鬃頸',()=>{
-  sweep([[0,-.23,-.16,.52,.69],[0,.12,.06,.55,.63],[0,.74,.37,.35,.47],[0,1.18,.51,.31,.37],[0,1.66,.64,.27,.34],[0,1.94,.7,.19]],hide,snow,14,21);
+  coat([[0,-.23,-.16,.52,.69],[0,.12,.06,.55,.63],[0,.74,.37,.35,.47],[0,1.18,.51,.31,.37],[0,1.66,.64,.27,.34],[0,1.94,.7,.19]],20,24,pivot.position);
   for(let j=0;j<9;j++){
    const h=.41+j*.16,z=.31+j*.058;
    sweep([[0,h,z-.2,.13],[0,h-.13,z-.54,.14],[0,h-.38,z-.74,.01]],j%2?glove:hide,snow,6,5);
@@ -88,8 +103,8 @@ function hart(){
  crown.position.set(0,1.77,.65);
  const eyes=[],ears=[],lights=[],tassels=[];
  batch('霧鹿之冠',()=>{
-  sweep([[0,.03,-.41,.006],[0,.055,-.19,.361,.38],[0,.027,.118,.39,.41],[0,-.098,.443,.292,.292],[0,-.276,.704,.209,.232],[0,-.34,.985,.188,.145],[0,-.34,1.045,.045]],hide,snow,14,19);
-  orb(0,-.321,1.033,.151,.105,.104,hoof,flat,1);
+  sweep([[0,.03,-.41,.006],[0,.055,-.19,.361,.38],[0,.027,.118,.39,.41],[0,-.098,.443,.292,.292],[0,-.276,.704,.209,.232],[0,-.34,.985,.188,.145],[0,-.34,1.045,.045]],hide,snow,20,22);
+  orb(0,-.321,1.033,.151,.105,.104,hoof,base,1);
   sweep([[0,-.407,.49,.115],[0,-.498,.83,.167,.084],[0,-.47,1,.052]],glove,snow,9);
   for(const s of sides){
    // Tiered tines: broad, curled main beams and buds terminating in lights.
@@ -124,7 +139,7 @@ function hart(){
  },crown,false);
  for(const s of sides){
   const eye=batch('林間之瞳',()=>{
-   orb(0,0,0,.057,.092,.122,0x392338,flat,1);
+   orb(0,0,0,.057,.092,.122,0x392338,base,1);
    orb(s*.044,0,.035,.025,.073,.064,0xb67228,unlit,1);
    orb(s*.055,.005,.036,.021,.071,.04,0x272039,unlit,1);
    orb(s*.068,.043,.042,.016,.021,.021,pearl,unlit)
@@ -790,5 +805,6 @@ function forest(api){
   offering.position.set(1.26,.058,-2.96);offering.rotation.y=.31*t
  })
 }
-registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.026,-.144],paths:[[0,0,43,43]],terrain:groundAt,outdoor:false,fog:[0x28606b,.031],light:[0xb5e6ff,2.45,0xc796ac,0xffda83,1.96],build:forest});
+registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.026,-.144],viewpoints:{stag:[1.4,5.21,-.17,-.103]},
+ paths:[[0,0,43,43]],terrain:groundAt,outdoor:false,fog:[0x28606b,.031],light:[0xb5e6ff,2.45,0xc796ac,0xffda83,1.96],build:forest});
 })();

@@ -83,10 +83,13 @@ function zoneAPI(zone) {
   }
  }
 }
+function zoneSeed(id){
+ return id.split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),47181)>>>0
+}
 function assemble(zone){
  if(zone.ready)return;
  const before=new Set(scene.children),priorSeed=seed,priorCompact=compactScenery;
- seed=zone.id.split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),47181)>>>0;
+ seed=zoneSeed(zone.id);
  const w0=walls.length,c0=circles.length;
  try{
   // The potion cat recolours the raw floating-point coat buffer during play.

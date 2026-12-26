@@ -3,7 +3,7 @@
 // Distant pinnacles fade into the same violet-blue vapour as the lake.
 function buildJadeValley(api){
  const {cos,sin}=Math,side=[-1,1],slate=0x252a58,stoneBlue=0x213664,moss=0x23616b,iron=0x183153;
- const azure=0x51faff,mint=0x96ffd8,pink=0xf598e1,violet=0x9e81f7,warm=0xffca71;
+ const azure=0x51faff,mint=0x96ffd8,pink=0xf598e1,warm=0xffca71;
  const moon=V(-4.71,33.6,-135);
  const veil=new T.ShaderMaterial({
   uniforms:{clock:clockUniform,moon:{value:moon}},
@@ -229,30 +229,24 @@ function buildJadeValley(api){
    },.86+.48*sin(i*1.774))
   }
  },scene,false);
- const gem=new T.ShaderMaterial({vertexColors:true,uniforms:{clock:clockUniform},side:T.DoubleSide,
-  vertexShader:`varying vec3 v,n,col;void main(){
-   v=(modelMatrix*vec4(position,1.)).xyz;n=mat3(modelMatrix)*normal;col=color;
-   gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
-  }`,
-  fragmentShader:`varying vec3 v,n,col;uniform float clock;void main(){
-   float edge=1.-abs(dot(normalize(n),normalize(cameraPosition-v)));
-   float u=.54+.46*sin(v.y*.897+v.x*.168-clock*.768);
-   float a=.57+.43*normalize(n).y;
-   vec3 base=col*(.033+.467*a*a+.149*u)*(.817+.187*cos(v.z*1.801+v.y*.98+clock*.54));
-   vec3 rgb=base+pow(edge,5.)*vec3(.287,.435,.543)+pow(a,9.)*vec3(.248,.334,.377);
-   gl_FragColor=vec4(mix(rgb,vec3(.027,.044,.142),smoothstep(38.,127.,distance(cameraPosition,v))),1.);
-   #include <colorspace_fragment>
-  }`
- });
+ // The lake is wider than the cavern. Use the same mineral and facets
+ // with a longer sight line, so the far bank stays visible in flight.
+ const small=document.documentElement.classList.contains('touch');
+ const {shard,uniforms,mount:mountCrystals}=tideQuartz.create(small,{mist:.00018});
+ const [cyan,indigo,lilac,seafoam,rose]=tideQuartz.colors;
+ const shores=[cyan,rose,lilac,seafoam];
  function cluster(x,y,z,r,tone){
+  const accent=tone===rose?lilac:tone===cyan?seafoam:indigo;
   at(x,y,z,0,()=>{
-   for(let i=0;i<6;i++)at(0,0,0,i*2.399,()=>{
-    const l=i===0?1:rand(.31,.843),w=rand(.083,.168)*Math.sqrt(l);
-    at(0,-.097,.028*i,0,()=>{
-     cyl(0,.373*l,0,w,w*.785,.766*l,tone,gem,6);
-     cyl(0,.869*l,0,0,w,.226*l,tone,gem,6)
-    },1,i===0?.046:i*.118)
-   });
+   // Keep the original eleven random draws so the islands, pines and
+   // lanterns beyond this outcrop don't move when the crystals change.
+   const spin=rand(0,TAU);
+   shard(0,-.051,0,.192,.968,spin,.094,tone);
+   for(let i=0;i<5;i++){
+    const a=spin+i*TAU/5,h=rand(.354,.81),w=rand(.076,.154)*Math.sqrt(h);
+    const spread=.121+.014*i;
+    shard(spread*sin(a),-.041,spread*cos(a),w,h,a,.27+.086*i,i%3===1?accent:tone)
+   }
    pool(0,.006,0,.911,tone)
   },r)
  }
@@ -306,14 +300,14 @@ function buildJadeValley(api){
    if(z<0&&Math.abs(x)<21)continue;
    const s=rand(1.361,3.912),y=rand(-.831,2.229);
    orb(x,y-1.412,z,s,2.496,s*1.147,pick([slate,stoneBlue,moss]),flat,0);
-   if(i%4===0)cluster(x,y-.324,z,rand(4.73,12.37),pick([azure,pink,violet,mint]));
+   if(i%4===0)cluster(x,y-.324,z,rand(4.73,12.37),pick(shores));
    else if(i%3===1)pine(x,y-.404,z,rand(3.278,8.385))
   }
   for(const d of side)for(let j=0;j<20;j++){
    const x=rand(11.4,27.5)*d,z=rand(11.6,25.7)*(j%2?1:-1),s=rand(1.671,3.728);
    if(j%2&&Math.abs(x)>11&&Math.abs(x)<18)continue;
    orb(x,-1.221,z,s,s*.616,s*1.22,iron,flat,0);
-   if(j%3)cluster(x,s*.426-1.311,z,rand(1.503,4.506),pick([azure,pink,violet,mint]))
+   if(j%3)cluster(x,s*.426-1.311,z,rand(1.503,4.506),pick(shores))
   }
  },scene,false);
  const lotuses=batch('琉璃湖・流燈與蓮葉',()=>{
@@ -359,7 +353,8 @@ function buildJadeValley(api){
  sparks.setAttribute('position',new T.Float32BufferAttribute(p,3));sparks.setAttribute('color',new T.Float32BufferAttribute(c,3));
  const mu=new T.Points(sparks,new T.PointsMaterial({map:halo,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,size:.354,opacity:.68}));
  scene.add(mu);
- api.tick(t=>{
+ api.tick((t,dt,player)=>{
+  uniforms.feet.value.set(player.x,player.z);
   lotuses.position.y=.015*cos(t*.918);dome.position.copy(camera.position);
   mu.rotation.y=-t*.0094;mu.position.set(.37*cos(t*.727),.273*sin(t*.679),.443*sin(t*.416));
   for(let j=0;j<n;j++){
@@ -371,6 +366,6 @@ function buildJadeValley(api){
   }
   caps.instanceMatrix.needsUpdate=lightbox.instanceMatrix.needsUpdate=true
  });
- return {cluster,pine}
+ return {cluster,pine,cyan,rose,mountCrystals}
 }
 
