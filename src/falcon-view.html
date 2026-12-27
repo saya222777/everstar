@@ -324,7 +324,8 @@ motes.setAttribute('position',new T.Float32BufferAttribute(dust,3));
 const sparks=new T.Points(motes,new T.PointsMaterial({map:halo,size:.118,transparent:true,blending:T.AdditiveBlending,color:0xffd98d,depthWrite:false}));
 scene.add(sparks);
 
-const models={},slider=$('apart'),homePitch=.123,flightTilt=.92;
+const query=new URLSearchParams(location.search),showFlight=query.get('flight')==='1';
+const models={},slider=$('apart'),homePitch=.123,flightTilt=showFlight ? .15 : .92;
 let homeAngle=0,angle=0,pitch=homePitch,zoom=1,flight=0,flying=false,separation=0;
 let time=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,dirty=true;
 let model,classic=false,anchors=[],ready=false;
@@ -445,10 +446,10 @@ function render(now){
   anchors[i]=w.root.position.x;
   w.root.position.x+=(i?1:-1)*split*2.92
  });
- const lift=f*(.391+.072*Math.sin(time*4.451));
+ const lift=f*(.391+(classic ? .072*Math.sin(time*4.451) : 0));
  model.root.position.y=lift;
  plinth.position.y=-smoothstep(f,0,.82)*7;
- plinth.visible=f<.82;orbit.rotation.y=angle-.23*f;
+ plinth.visible=f<.82;orbit.rotation.y=angle-(showFlight ? .52 : .23)*f;
  sparks.rotation.y=time*.045;sparks.position.y=.273*Math.sin(time*.406);
  // Follow the bird up over its shoulder to keep the upper wing surfaces
  // readable as they flatten out. Leave room for separated wings in flight.
@@ -464,7 +465,8 @@ function render(now){
  renderer.render(scene,camera);dirty=false
 }
 size();play(paused);
-choose(new URLSearchParams(location.search).get('sunbird')==='classic');
+choose(query.get('sunbird')==='classic');
+if(showFlight){flight=1;takeOff(true)}
 requestAnimationFrame(render)
 </script>
 </body>

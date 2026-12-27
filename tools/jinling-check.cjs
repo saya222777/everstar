@@ -48,6 +48,10 @@ async function test(browser,phone){
   }
   await click('reset');await click('pause');
   assert(await p.evaluate(()=>angle===homeAngle&&zoom===1&&!paused&&separation===0));
+  await p.goto(url+'?flight=1',{timeout:90000});
+  await p.waitForFunction(()=>ready&&flight===1&&flying&&model.mesh.material.map,null,{timeout:35000});
+  assert.equal(await p.getAttribute('#fly','aria-pressed'),'true');
+  await save('wingbeat');
   assert.deepEqual(errors,[]);console.log(label,rest,'split, reset, flight, version switching passed')
  }finally{await p.close()}
 }

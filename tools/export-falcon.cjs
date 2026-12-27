@@ -274,4 +274,5 @@ async function main() {
   fs.writeFileSync(path.join(folder, 'SolarFalcon.glb'), bytes);
   console.log(joints.length, 'joints', target.doc.animations.map(a => a.name), bytes.length, 'bytes');
 }
-main().catch(error => {console.error(error); process.exitCode = 1;});
+module.exports = {falcon};
+if (require.main === module) main().catch(error => {console.error(error); process.exitCode = 1;});

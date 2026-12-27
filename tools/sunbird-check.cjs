@@ -58,6 +58,7 @@ async function check(b,phone,classic){
     test(riding&&hasSunCrown()&&sunCrown.visible&&!first,'Flight did not start');
     const low=[Infinity,Infinity],high=[-Infinity,-Infinity];
     let edge=0;
+    const chest=[],coast=[],breast=get('Breast');
     for(let j=0;j<236;j++){
      riding.age=.2*j;updateRide(0);camera.updateMatrixWorld(true);
      const full=j>=10&&j<=225,verify=full&&j%40===0;
@@ -65,6 +66,10 @@ async function check(b,phone,classic){
      if(full){
       test(tips.visible&&tips.children.length===2,'Missing wingtip flares');
       inverse.copy(bird.matrixWorld).invert();
+      if(!classic){
+       if(j>=20&&j<35)chest.push(breast.getWorldPosition(pt).applyMatrix4(inverse).y);
+       if(j>=153&&j<=174)coast.push(pt.copy(tips.children[0].position).applyMatrix4(inverse).y)
+      }
       for(let k=0;k<2;k++){
        pt.copy(tips.children[k].position).applyMatrix4(inverse);
        test((k?pt.x:-pt.x)>3.2,'Wings crossed at '+riding.age);
@@ -82,6 +87,13 @@ async function check(b,phone,classic){
      if(verify)test(Math.max(...gap)<.16,'Detached wingtip flares at '+riding.age+'s: '+gap)
     }
     const stroke=high.map((y,k)=>y-low[k]);
+    if(!classic){
+     test(Math.max(...chest)-Math.min(...chest)>.37,'No body motion during powered flight');
+     test(Math.max(...coast)-Math.min(...coast)<.5,'No glide during descent');
+     // At a known path station the root should not cancel the breast heave.
+     riding.age=4.78;updateRide(0);
+     test(Math.abs(bird.position.y-11.851)<.001,'Unexpected vertical offset on flight path')
+    }
     test(Math.min(...stroke)>3.6,'Wing stroke too small: '+stroke);
     test(edge<1.003,'Cropped wing at '+edge);
     return {edge,stroke}
@@ -111,6 +123,7 @@ async function check(b,phone,classic){
   await shot('gate');await go();
   const sweep=await page.evaluate(()=>solarTest.sweep());
   await shot('takeoff',1.73);await shot('glide',2.7);await shot('train',13.14);
+  if(!classic)await shot('coast',31.59);
   await view();assert(await page.evaluate(()=>first));await shot('first',16.72);
   if(phone)await page.tap('#touchReturn');else await page.keyboard.press('Escape');
   await page.evaluate(()=>solarTest.homeAgain());

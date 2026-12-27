@@ -34,7 +34,7 @@ function toggleCrown(){
  tell(sunCrown.visible?'曙金冠亮起了。':'曙金冠收進了行囊。')
 }
 function buildSundancer(api,perch,open){
- const {cos,sin}=Math,bird=buildSunbird(scene),obj=bird.root;
+ const {cos,sin}=Math,{smoothstep}=T.MathUtils,bird=buildSunbird(scene),obj=bird.root;
  const star=batch('日羽・棲所',()=>{
   shadow(0,.023,0,4.43,4.417);
   for(let i=0;i<8;i++)at(0,0,0,i*PI/4,()=>{
@@ -85,7 +85,7 @@ function buildSundancer(api,perch,open){
  const easing=f=>{const t=clamp(f,0,1);return t*t*(3-2*t)};
  let flight=false,trailIdx=0,head=0,restYaw=0,focus=0,turn=0,returnView=false;
  const rest=(t)=>{
-  const {smoothstep}=T.MathUtils,x=player.x,z=player.z-perch.z;
+  const x=player.x,z=player.z-perch.z;
   // Stand still by the plinth and the falcon inclines its head to meet
   // your gaze. The wings stay clear of the sun gate throughout the turn.
   focus=(1-smoothstep(Math.hypot(x,z),4.2,9.28))*smoothstep(z,-.5,1.417);
@@ -105,8 +105,13 @@ function buildSundancer(api,perch,open){
   const y=skyPoint(age+.76).sub(pos).dot(right),roll=-clamp(y*.38,-.462,.462);
   const heading=age<=42.58?a:(a>0?a-TAU:a)*(1-easing((age-42.58)/2.59));
   obj.rotation.set(-Math.atan2(ahead.y,Math.max(1.937,Math.hypot(ahead.x,ahead.z)))*.443*k,heading+restYaw*(1-k),roll*k,'YXZ');
-  obj.position.copy(pos);obj.position.y+=.096*sin(age*4.451)*k;
-  bird.animate(age,k,turn,focus*(1-k));obj.updateMatrixWorld();
+  obj.position.copy(pos);
+  if(obj.userData.sunbird==='classic')obj.position.y+=.096*sin(age*4.451)*k;
+  // Coast over the far bank and on the long descent after the high turn.
+  // Use flight time so seeking and the two cameras see the same wing pose.
+  const glide=smoothstep(age,17.46,18.82)-smoothstep(age,20.59,21.78)
+             +smoothstep(age,28.73,30.42)-smoothstep(age,34.81,36.12);
+  bird.animate(age,k,turn,focus*(1-k),glide);obj.updateMatrixWorld();
   const view=u[4]-(yaw-ride.yaw);
   if(first){
    dir.set(sin(heading),0,cos(heading));
