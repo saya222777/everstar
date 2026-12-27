@@ -1,4 +1,4 @@
-// Generate just the hosted multiplayer entry and its link preview. Work in a
+// Generate the hosted multiplayer entry, its link preview and Jinling exhibit. Work in a
 // scratch directory so rebuilding the site never rewrites offline downloads.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -6,7 +6,7 @@ const assert=require('node:assert/strict'),{execFileSync}=require('node:child_pr
 const root=path.resolve(__dirname,'..'),dir=path.join(root,'checks','pages');
 const out=path.join(dir,'index.html');
 fs.mkdirSync(dir,{recursive:true});
-assert.ok(fs.readdirSync(dir).every(f=>['index.html','cover.jpg'].includes(f)),'Unexpected files in checks/pages');
+assert.ok(fs.readdirSync(dir).every(f=>['index.html','cover.jpg','jinling.html'].includes(f)),'Unexpected files in checks/pages');
 const temp=fs.mkdtempSync(path.join(root,'checks','web-build-'));
 let html;
 try{
@@ -52,3 +52,4 @@ assert.ok(!/<(?:script|audio|img)\b[^>]*\ssrc="(?!data:)|url\(\.\.\/art\/|file:\
 fs.writeFileSync(out,html);
 fs.copyFileSync(path.join(root,'art/好友同行.jpg'),path.join(dir,'cover.jpg'));
 console.log('GitHub Pages:',fs.statSync(out).size,'bytes and cover.jpg');
+require('./build-falcon.cjs')(dir);

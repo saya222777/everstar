@@ -1,10 +1,25 @@
 'use strict';
+// Both rigs use the same talon origin, +Z heading and world-space wing tips.
+// Only build one when entering the temple. ?sunbird=classic displays the
+// original sculpture without touching any saved journey.
+function buildSunbird(parent){
+ const classic=typeof location!=='undefined'&&
+  new URLSearchParams(location.search).get('sunbird')==='classic';
+ if(!classic&&typeof makeSolarFalcon==='function'){
+  const {root,pose,tip}=makeSolarFalcon();
+  root.name='太陽神鳥';root.userData.sunbird='tripo';
+  parent.add(root);
+  return {root,animate:pose,tip}
+ }
+ return buildClassicSunbird(parent)
+}
+
 // 金翎 · one indexed, continuously skinned sculpture. Coordinates are in
 // the bird's resting pose, Y up, beak towards +Z, pivot between the talons.
-function buildSunbird(parent){
+function buildClassicSunbird(parent){
  const {sin,cos,abs,pow}=Math,{lerp,smoothstep}=T.MathUtils;
  const sides=[-1,1],root=new T.Group();
- root.name='太陽神鳥';parent.add(root);
+ root.name='太陽神鳥';root.userData.sunbird='classic';parent.add(root);
  const positions=[],colors=[],finish=[],vanes=[],indices=[],bones=[],skin=[],weights=[];
  const ink=0x12203d,night=0x132d51,lapis=0x165081,jade=0x188486,pool=0x49c3b9;
  const ruby=0xb1272b,flame=0xf06a24,amber=0xffab30,butter=0xffdc79,ivory=0xfff1cd;

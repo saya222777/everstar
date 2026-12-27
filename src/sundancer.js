@@ -46,7 +46,7 @@ function buildSundancer(api,perch,open){
  const stream=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),294);
  scene.add(stream);stream.frustumCulled=false;stream.visible=false;
  const tailPoints=Array.from({length:100},()=>V());
- const crowns=new T.Group();scene.add(crowns);crowns.visible=false;
+ const crowns=new T.Group();crowns.name='金翎・翼尖光芒';scene.add(crowns);crowns.visible=false;
  const wisps=[];
  for(const s of [-1,1]){
   const flare=new T.Sprite(new T.SpriteMaterial({color:0xffc252,map:halo,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.73}));

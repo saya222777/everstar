@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142345">
+<meta name="referrer" content="no-referrer">
+<title>金翎 · 太陽神鳥｜暮星學院</title>
+<meta name="description" content="旋轉金翎，近看日輪和琉璃翼扣。拆開兩翼觀察構造，或切換棲息與飛行時的羽翼姿態。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23142241'/%3E%3Ccircle cx='20' cy='20' r='12' stroke='%23f9c46d' stroke-width='2' fill='none'/%3E%3Cpath fill='%23ffdc8d' d='M20 2L24 16 38 20 24 24 20 38 16 24 2 20 16 16Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f5d38f;--ivory:#fff0cf;--ink:#16223a;--serif:"Noto Serif TC","Songti TC","PMingLiU",serif;--gutter:clamp(24px,4.5vw,90px)}
+body{margin:0;overflow:hidden;background:linear-gradient(#172849,#f7a285 62%,#141c3b);color:var(--ivory);font:16px "Microsoft JhengHei","PingFang TC",sans-serif;user-select:none;-webkit-user-select:none}
+button,a,input{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a{border:0;background:none;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button{padding:0}button:focus-visible,a:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
+[hidden]{display:none!important}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px!important}
+canvas:active{cursor:grabbing}
+header,.title,.foot{position:fixed;pointer-events:none}
+header{top:max(env(safe-area-inset-top),clamp(18px,3.6vh,48px));left:max(env(safe-area-inset-left),var(--gutter));right:max(env(safe-area-inset-right),var(--gutter));display:flex;align-items:center;justify-content:space-between;font-family:var(--serif);letter-spacing:.18em}
+.brand{display:flex;align-items:center;gap:13px;color:#ffdfa0;font-size:clamp(16px,1.25vw,24px);font-weight:bold}
+.brand svg{width:60px;height:38px}
+a{height:44px;letter-spacing:.1em;pointer-events:auto}
+a svg{width:18px;transition:transform .2s}a:hover svg{transform:translate(3px,-3px)}
+.title{left:max(env(safe-area-inset-left),var(--gutter));top:18%;font-family:var(--serif);text-shadow:0 2px 17px #3619323b}
+.kicker{display:flex;align-items:center;gap:11px;font-size:clamp(14px,1.21vw,22px);letter-spacing:.37em;font-weight:bold;color:#ffdf9d}
+.kicker::before{content:'';display:block;width:32px;height:1px;background:currentColor}
+h1{font-weight:400;font-size:clamp(62px,5.9vw,120px);letter-spacing:.09em;line-height:1.2;margin:.16em 0}
+.foot{bottom:max(env(safe-area-inset-bottom),4.6vh);inset-inline:0;display:grid;justify-items:center;gap:15px}
+.hint{display:flex;align-items:center;gap:9px;color:#ffecd2;letter-spacing:.09em;text-shadow:0 1px 6px #181027;font-size:14px}
+.hint svg{width:18px}
+#touch{display:none}
+@media(pointer:coarse){#touch{display:inline}#mouse{display:none}}
+.controls{display:flex;align-items:center;justify-content:center;gap:15px;pointer-events:auto;padding:11px 15px;border:1px solid #edcb896e;border-radius:13px;background:linear-gradient(112deg,#162539ed,#1a2036f5);box-shadow:0 12px 36px #070a1b66,0 2px 12px #02061737;color:#f7e5c1}
+.tabs{display:flex;gap:2px;align-items:center}
+.tabs button{font-size:15px;height:43px;min-width:72px;padding:0 14px;letter-spacing:.08em;border-radius:6px;transition:background .2s,color .2s}
+.tabs button[aria-pressed=true]{background:linear-gradient(120deg,#ffe3aa,#eebd72);color:#212039;font-weight:700}
+.tabs svg{width:20px}
+.rule{width:1px;height:26px;background:#f7d89846}
+.parts{display:flex;align-items:center;gap:13px;font-size:14px;letter-spacing:.1em}
+.parts label{white-space:nowrap}
+input[type=range]{width:clamp(90px,9vw,160px);height:42px;margin:0;appearance:none;background:transparent;cursor:pointer;--value:0%}
+input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--gold) var(--value),#9d98a47a var(--value));border-radius:2px}
+input::-moz-range-track{height:3px;background:#9d98a47a}input::-moz-range-progress{height:3px;background:var(--gold)}
+input::-webkit-slider-thumb{width:14px;height:14px;border-radius:50%;appearance:none;background:var(--gold);box-shadow:0 0 0 3px #f6d38e23;margin-top:-5.5px}
+input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:0;background:var(--gold)}
+.parts:has(:disabled){opacity:.45}input:disabled{cursor:default}
+.actions{display:flex;gap:1px}.actions button{width:43px;height:43px;border-radius:50%}
+@media(hover:hover){button:hover{background:#fff5df19;color:#fff9eb}}
+#status{position:fixed;inset:48% 2% auto;margin:0;text-align:center;font:19px var(--serif);text-shadow:0 1px 12px #431636;pointer-events:none}
+@media(max-width:840px){
+ :root{--gutter:5vw}
+ .controls{gap:9px;padding:8px}.tabs button{padding:0 9px;min-width:59px;font-size:14px}.parts{gap:9px}
+}
+@media(max-aspect-ratio:9/10){
+ .title{top:9%;left:0;right:0;text-align:center}
+ h1{font-size:clamp(42px,5.8vh,63px);letter-spacing:.18em;margin:.1em 0 0 .18em}
+ .kicker{justify-content:center;font-size:13px;letter-spacing:.25em}.kicker::after{content:'';display:block;width:32px;height:1px;background:currentColor}
+}
+@media(max-width:665px){
+ header{top:max(env(safe-area-inset-top),16px)}.brand{font-size:15px;letter-spacing:.1em;gap:8px}.brand svg{width:44px}
+ a{font-size:14px;gap:6px}
+}
+@media(max-width:665px) and (min-height:541px), (max-width:665px) and (orientation:portrait){
+ .foot{bottom:max(env(safe-area-inset-bottom),2.6vh);gap:10px}.hint{font-size:13px}
+ .controls{width:min(94vw,418px);display:grid;grid-template-columns:1fr 1.17fr;gap:6px;padding:9px}
+ .rule{display:none}.tabs{justify-content:space-between}.tabs button{min-width:0;flex:auto;padding:0 4px;gap:6px}
+ .parts{grid-column:1/3;grid-row:2;gap:14px;padding:0 115px 0 8px;font-size:13px}
+ input[type=range]{flex:1;width:65px}
+ .actions{grid-column:2;grid-row:2;justify-self:end;padding-right:5px;gap:4px}
+}
+@media(max-width:365px){
+ .tabs svg{display:none}.parts{padding-right:105px}
+}
+@media(max-height:680px) and (orientation:portrait){
+ .title{top:10%}h1{font-size:36px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ :root{--gutter:4vw}header{top:6px}.brand{font-size:14px;gap:8px}.brand svg{width:40px}
+ .title{top:22%}.kicker{font-size:12px}.kicker::before{width:18px}h1{font-size:42px}a{font-size:14px}
+ .hint,.rule,.tabs svg{display:none}.foot{bottom:max(8px,env(safe-area-inset-bottom))}
+ .controls{padding:5px;gap:7px}.tabs button{height:36px;min-width:43px;padding:0 7px;font-size:13px}
+ .parts{font-size:12px;gap:7px;margin-left:3px}input[type=range]{width:13vw;height:36px}
+ .actions button{width:36px;height:36px}.actions svg{width:18px}
+}
+</style>
+</head>
+<body>
+<canvas tabindex="0" aria-label="金翎立體展示，拖曳或使用方向鍵旋轉，按加減鍵縮放"></canvas>
+<header>
+ <div class="brand"><svg viewBox="0 0 72 44" aria-hidden="true">
+  <circle cx="36" cy="16" r="10"/><circle cx="36" cy="16" r="6.4" fill="currentColor" stroke="none"/>
+  <path id="feather" d="M28 13 3 7q5 10 26 13M8 13q4 11 23 11M15 20q5 8 19 8M24 26l7 6 4-5"/>
+  <use href="#feather" transform="translate(72 0) scale(-1 1)"/>
+  <path d="m36 27-3 7 3 6 3-6Z"/>
+ </svg>暮星學院</div>
+ <a href="https://saya222777.github.io/everstar/#visit=solarium&amp;view=bird">進入學院<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+</header>
+<div class="title"><div class="kicker">太陽神鳥</div><h1>金翎</h1></div>
+<div class="foot">
+ <div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H1l3-3m-3 3 3 3m16-3h3l-3-3m3 3-3 3M8 13V6a4 4 0 0 1 8 0v7m-8-4v9a4 4 0 0 0 8 0V9m-4-4v3"/></svg><span id="mouse">拖曳旋轉　·　滾輪縮放</span><span id="touch">單指旋轉　·　雙指縮放</span></div>
+ <div class="controls">
+  <div class="tabs" role="group" aria-label="模型版本">
+   <button id="modern" aria-pressed="true">TRIPO</button><button id="classic" aria-pressed="false">原版</button>
+  </div>
+  <div class="rule"></div>
+  <div class="tabs" role="group" aria-label="姿態">
+   <button id="rest" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 8c-1-5 5-8 8-4l8 11 1 5C11 19 4 16 5 9L2 10l2-2ZM8 6h.5m.5 4 7 6m-6 1v4m-6 0h13"/></svg>棲息</button>
+   <button id="fly" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 12 1-4 2 1-1 1q4 0 9-5-1 8-9 10l1 4-3-1-3 1 1-4Q2 13 1 5q5 6 11 7Z"/></svg>飛行</button>
+  </div>
+  <div class="rule"></div>
+  <div class="parts"><label for="apart">雙翼拆解</label><input id="apart" type="range" min="0" max="100" value="0" aria-valuetext="0%"></div>
+  <div class="rule"></div>
+  <div class="actions">
+   <button id="pause" title="暫停" aria-label="暫停"><svg id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></svg><svg id="playIcon" viewBox="0 0 24 24" hidden><path fill="currentColor" d="m6 4 13 8-13 8Z"/></svg></button>
+   <button id="reset" title="重設視角與拆解" aria-label="重設視角與拆解"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.3 7M3 4v7h7"/></svg></button>
+  </div>
+ </div>
+</div>
+<p id="status" role="status">正在喚醒金翎…</p>
+<script>/* THREE */</script>
+<script id="exhibit">
+'use strict';
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
+const T=THREE,V=(...p)=>new T.Vector3(...p),PI=Math.PI,TAU=PI*2;
+const {clamp,lerp,smoothstep}=T.MathUtils,tint=c=>c.isColor?c:new T.Color(c);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.08,150);
+const touchTravel={enabled:matchMedia('(pointer:coarse)').matches};
+let renderer;
+try{
+ renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+}catch(e){
+ $('status').textContent='無法顯示 3D 模型，請確認瀏覽器已啟用 WebGL。';
+ throw e
+}
+function packedChannel(a,signed){
+ const k=signed?32767:65535,Type=signed?Int16Array:Uint16Array;
+ return new T.BufferAttribute(Type.from(a,v=>Math.round(clamp(v,signed?-1:0,1)*k)),3,true)
+}
+function paint(w,h,fn){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ fn(c.getContext('2d'),w,h);
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+ tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ return tex
+}
+function radial(stops){
+ return paint(128,128,c=>{
+  const g=c.createRadialGradient(64,64,0,64,64,64);
+  for(const [stop,color] of stops)g.addColorStop(stop,color);
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+ })
+}
+const halo=radial([[0,'#fff'],[.08,'#ffffffe6'],[.25,'#ffffff65'],[.6,'#ffffff1a'],[1,'#ffffff00']]);
+/* BIRD */
+
+// A still backdrop painted only on resize. Its sun and ornaments stay
+// circular on portrait screens. The horizon sits just behind the plinth.
+function horizon(c,w,h){
+ let seed=71073;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const small=w<=.90*h,x=w*(small?.5:.533),y=h*(small?.45:.424);
+ const r=Math.min(h*(small?(innerHeight<680?.193:.209):.302),w*.377);
+ function gradient(y0,y1,stops){
+  const g=c.createLinearGradient(0,y0,0,y1);
+  for(const [f,color] of stops)g.addColorStop(f,color);
+  return g
+ }
+ function brush(color,points){
+  c.fillStyle=color;c.beginPath();c.moveTo(points[0],points[1]);
+  for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+  c.closePath();c.fill()
+ }
+ function glow(x,y,rad,color){
+  const g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');
+  c.fillStyle=g;c.fillRect(x-rad,y-rad,2*rad,2*rad)
+ }
+ function circle(rad,fill,stroke,line=1){
+  c.beginPath();c.arc(0,0,rad,0,TAU);
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=line;c.stroke()}
+ }
+ c.fillStyle=gradient(0,h,[[0,'#102340'],[.22,'#45446b'],[.43,'#bd6972'],[.55,'#fd9f76'],[.68,'#ffd498'],[1,'#423149']]);
+ c.fillRect(0,0,w,h);
+ glow(x,y+.4*r,r*2.42,'#ff9b5bb3');
+ for(let i=0;i<190;i++){
+  const a=rand()*w,b=(rand()**1.5)*h*.45,k=(rand()**6*1.27+.72)*h/1250;
+  c.fillStyle='#ffe4bc';c.globalAlpha=rand()*.62+.18;c.beginPath();c.arc(a,b,k,0,TAU);c.fill();
+  if(k>h*.00138)glow(a,b,k*5,'#ffd78b81')
+ }
+ c.globalAlpha=1;
+ for(let i=0;i<34;i++){
+  const a=(rand()-.17)*w,b=(.32+rand()*.33)*h,u=(.108+rand()*.33)*w,v=(rand()**2*.017+.002)*h;
+  brush(gradient(b-v,b,[[0,'#ed9d8700'],[1,'#ffdda13c']]),[a,b,a+u*.71,b-v*.4,a+u,b-v,a+u*.62,b+v*.037,a+u*.14,b+v*.15])
+ }
+ c.save();c.translate(x,y);
+ glow(0,0,r*1.44,'#ffc16dde');
+ circle(r,gradient(-r,r,[[0,'#fff2be'],[.56,'#ffcf80'],[1,'#ff9758']]),'#fff1bc',h*.0023);
+ // The outer band is divided into the hours of a solar day and night.
+ circle(r*1.057,null,'#ffe7aca3',h*.0012);
+ circle(r*1.19,null,'#ffe7ac57',h*.001);
+ c.lineWidth=h*.0015;
+ for(let i=0;i<120;i++){
+  c.rotate(TAU/120);
+  c.strokeStyle=i%5?'#ffe6af72':'#ffdf9d';
+  c.beginPath();c.moveTo(0,r*1.074);c.lineTo(0,r*(i%5?1.088:1.121));c.stroke();
+  if(i%15===0)brush('#ffdfa1',[0,r*1.14,r*.021,r*1.19,0,r*1.24,-r*.021,r*1.19])
+ }
+ c.restore();
+ const land=h*.68;
+ for(let i=0;i<3;i++){
+  const color=['#ce786f8a','#aa5f6b94','#834f69ad'][i];
+  let a=-w*.1,b=land;
+  const path=[a,land];
+  while(a<w){
+   const d=(.026+rand()*.07)*w;
+   const k=clamp(Math.abs(a-x)/w*1.91,0,1);
+   b=land-h*(.014+(.067-.023*i+k*.091)*rand()**1.3);
+   path.push(a+d*.15,b+h*.007,a+d*.22,b,a+d*.72,b+.005*h);
+   a+=d
+  }
+  path.push(w,land);brush(color,path)
+ }
+ function pyramid(x,y,u){
+  brush('#83405a',[x-u*1.33,y,x,y-u,x+u*1.73,y]);
+  brush('#a8525c',[x-u*1.33,y,x,y-u,x+.35*u,y]);
+  brush('#ef995f',[x-u*1.33,y,x,y-u,x-u*.46,y]);
+  brush('#ffd490',[x-u*.102,y-u*.923,x,y-u,x+u*.13,y-u*.923])
+ }
+ pyramid(w*.915,land,w*.055);pyramid(w*.815,land,w*.079);
+ c.fillStyle=gradient(land,land+h*.26,[[0,'#f4a77d'],[.25,'#bc6671'],[.64,'#684260'],[1,'#23314e']]);
+ c.fillRect(0,land,w,h-land);
+ for(let i=0;i<430;i++){
+  const q=rand(),a=rand()*w,b=land+q*h*.165;
+  const k=clamp(Math.abs(a-x)/r,0,1);
+  c.fillStyle=rand()>.44+k*.45?'#ffe6a7a6':rand()>.41?'#fec69463':'#a4556f66';
+  c.fillRect(a,b,(.003+rand()*rand()*.069)*w,(.0008+q*.002)*h)
+ }
+ function ship(x,y,k){
+  brush('#77435b',[x-k*.89,y-.12*k,x+.94*k,y-.24*k,x+.39*k,y+.075*k,x-.64*k,y]);
+  brush('#ffe0a1',[x-.68*k,y-.24*k,x+.29*k,y-1.53*k,x+.19*k,y-.33*k]);
+  brush('#c86961',[x+.24*k,y-.34*k,x+.31*k,y-1.53*k,x+.65*k,y-.39*k])
+ }
+ ship(w*.723,h*.716,w*.021);ship(w*.272,h*.738,w*.016);
+ function palm(x,y,k,sign){
+  c.save();c.translate(x,y);c.scale(k*sign,k);
+  brush('#382b4a',[-.031,0,-.016,-.63,.053,-.933,.067,-.933,.023,-.65,.04,0]);
+  c.translate(.056,-.912);
+  for(let j=0;j<9;j++){
+   c.save();c.rotate(j*.63+.48);
+   const u=.293+rand()*.212;
+   const p=[0,0,u*.32,-.086,u*.78,-.052,u,.017];
+   for(let i=0;i<5;i++)p.push(u*(.91-i*.164),.019,u*(.79-i*.164),-.024,u*(.799-i*.164),.016);
+   brush(j%2?'#362643':'#49304c',p);c.restore()
+  }
+  c.restore()
+ }
+ function tower(x,y,size){
+  c.save();c.translate(x,y);c.scale(size,size);
+  brush('#4e304c',[-.075,0,.075,0,.032,-.935,0,-1,-.032,-.935]);
+  brush('#7c3c54',[-.075,0,0,0,0,-1,-.032,-.935]);
+  brush('#ffc474',[-.033,-.934,0,-1,.033,-.934]);
+  brush('#ffe5a0',[-.033,-.934,0,-1,0,-.934]);
+  c.fillStyle='#e78d608a';
+  for(let i=0;i<5;i++)c.fillRect(-.014,-.86+.048*i,.013,.019);
+  c.restore()
+ }
+ for(const sign of [1,-1]){
+  c.save();
+  if(sign<0){c.translate(w,0);c.scale(-1,1)}
+  const base=h*(sign>0?.74:.77);
+  tower(w*(sign>0?.135:.067),base,Math.min(h*.341,w*.179));
+  palm(w*.037,base,Math.min(h*(sign>0?.264:.32),w*.18),1);
+  palm(w*(sign>0?.188:.126),base,Math.min(h*.131,w*.089),-1);
+  brush('#48314d',[0,base-h*.049,.102*w,base-h*.033,.189*w,base-h*.01,.222*w,base,.251*w,base+h*.019,0,base+.04*h]);
+  brush('#292741',[0,base,.12*w,base+.014*h,.173*w,base+.033*h,.315*w,base+.055*h,.488*w,h,0,h]);
+  c.restore()
+ }
+ c.fillStyle=gradient(.678*h,h,[[0,'#141b3400'],[.41,'#171b3996'],[.84,'#11182f'],[1,'#0b142a']]);
+ c.fillRect(0,.678*h,w,h)
+}
+
+const orbit=new T.Group(),plinth=new T.Group();
+scene.add(orbit,new T.HemisphereLight(0xfff3e4,0xcb95a4,1.81));
+for(const [color,power,x,y,z] of [[0xffe4ba,2.18,-5,7,3],[0xffbf77,1.87,4,3,-4],[0x96bdfc,.68,4,2,3]]){
+ const light=new T.DirectionalLight(color,power);
+ light.position.set(x,y,z);scene.add(light)
+}
+orbit.add(plinth);
+function tier(top,base,height,y,color){
+ const part=new T.Mesh(new T.CylinderGeometry(top,base,height,96),new T.MeshLambertMaterial({color}));
+ part.position.y=y;plinth.add(part);return part
+}
+tier(1.88,2.12,.32,-.47,0x163354);
+tier(2.12,2.02,.068,-.601,0xc98b44);
+tier(2.08,1.91,.09,-.285,0x8e592f);
+tier(2.09,2.09,.186,-.152,0x204669);
+tier(2.12,2.11,.055,-.224,0xd39648);
+tier(2.12,2.12,.044,-.072,0xebb65f);
+tier(2.05,2.12,.047,-.024,0xad7040);
+const inlay=paint(512,512,c=>{
+ c.translate(256,256);c.fillStyle='#edbf76';c.fillRect(-256,-256,512,512);
+ for(const [r,color] of [[243,'#224568'],[237,'#e7be75'],[223,'#925635'],[221,'#efc78c'],[188,'#c0855a']]){
+  c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,TAU);c.fill()
+ }
+ for(let i=0;i<32;i++){
+  c.rotate(TAU/32);c.fillStyle=i%2?'#854e31':'#163354';
+  c.fillRect(-1.7,202,3.4,i%2?12:18);
+  c.beginPath();c.moveTo(0,160);c.lineTo(9,182);c.lineTo(0,202);c.lineTo(-9,182);c.closePath();c.fill()
+ }
+});
+const disk=new T.Mesh(new T.CircleGeometry(2.05,96),new T.MeshLambertMaterial({map:inlay}));
+disk.rotation.x=-PI/2;plinth.add(disk);
+const shadowMap=radial([[0,'#1d0e29f1'],[.36,'#2f142fbc'],[.82,'#371b3925'],[1,'#3b152000']]);
+const shadow=new T.Mesh(new T.PlaneGeometry(3.97,3.12),new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false}));
+shadow.rotation.x=-PI/2;shadow.position.y=.012;plinth.add(shadow);
+
+const motes=new T.BufferGeometry(),dust=[];
+for(let i=0;i<135;i++)dust.push((Math.random()-.5)*20,Math.random()*10-1.3,Math.random()*9-7);
+motes.setAttribute('position',new T.Float32BufferAttribute(dust,3));
+const sparks=new T.Points(motes,new T.PointsMaterial({map:halo,size:.118,transparent:true,blending:T.AdditiveBlending,color:0xffd98d,depthWrite:false}));
+scene.add(sparks);
+
+const models={},slider=$('apart'),homePitch=.123,flightTilt=.92;
+let homeAngle=0,angle=0,pitch=homePitch,zoom=1,flight=0,flying=false,separation=0;
+let time=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,dirty=true;
+let model,classic=false,anchors=[],ready=false;
+function choose(original){
+ classic=original;
+ const key=original?'classic':'tripo';
+ if(!models[key]){
+  if(classic){
+   const {root,animate}=buildClassicSunbird(orbit);
+   models[key]={root,pose:animate}
+  }else{
+   const falcon=makeSolarFalcon();
+   orbit.add(falcon.root);models[key]=falcon;
+   anchors=falcon.wings.map(w=>w.root.position.x)
+  }
+ }
+ if(model)model.root.visible=false;
+ model=models[key];model.root.visible=true;ready=false;
+ $('classic').setAttribute('aria-pressed',classic);
+ $('modern').setAttribute('aria-pressed',!classic);
+ slider.disabled=classic;
+ slider.value=classic?0:separation*100;
+ slider.dispatchEvent(new Event('input'));dirty=true
+}
+function takeOff(go){
+ flying=go;
+ $('rest').setAttribute('aria-pressed',!go);
+ $('fly').setAttribute('aria-pressed',go);
+ dirty=true
+}
+function play(stop){
+ paused=stop;
+ $('pause').title=stop?'繼續播放':'暫停';
+ $('pause').setAttribute('aria-label',$('pause').title);
+ $('pauseIcon').toggleAttribute('hidden',stop);
+ $('playIcon').toggleAttribute('hidden',!stop);
+ dirty=true
+}
+$('rest').onclick=()=>takeOff(false);$('fly').onclick=()=>takeOff(true);
+$('modern').onclick=()=>choose(false);$('classic').onclick=()=>choose(true);
+$('pause').onclick=()=>play(!paused);
+slider.oninput=()=>{
+ if(!classic)separation=slider.valueAsNumber/100;
+ slider.style.setProperty('--value',slider.value+'%');
+ slider.setAttribute('aria-valuetext',slider.value+'%');dirty=true
+};
+$('reset').onclick=()=>{
+ angle=homeAngle;pitch=homePitch;zoom=1;separation=0;
+ slider.value=0;slider.dispatchEvent(new Event('input'))
+};
+const pointers=new Map();
+function spacing(){
+ const [a,b]=pointers.values();
+ return Math.hypot(a.x-b.x,a.y-b.y)
+}
+function scale(f){zoom=clamp(zoom*f,.56,3.6);dirty=true}
+function turn(dx,dy){
+ const lift=flightTilt*smoothstep(flight,0,1);
+ angle+=dx;pitch=clamp(pitch+dy,-1.32-lift,1.31-lift);dirty=true
+}
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+};
+canvas.onpointermove=e=>{
+ const point=pointers.get(e.pointerId);
+ if(!point)return;
+ const dx=e.clientX-point.x,dy=e.clientY-point.y,s=pointers.size===2?spacing():0;
+ point.x=e.clientX;point.y=e.clientY;
+ if(pointers.size===1)turn(dx*4.42/Math.min(innerWidth,innerHeight),dy*3/innerHeight);
+ else if(s>2&&spacing()>2)scale(spacing()/s)
+};
+canvas.onpointerup=canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();scale(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-180,180)*.0015))
+},{passive:false});
+canvas.onkeydown=e=>{
+ switch(e.key){
+  case 'ArrowRight':turn(.14,0);break;
+  case 'ArrowLeft':turn(-.14,0);break;
+  case 'ArrowUp':turn(0,.105);break;
+  case 'ArrowDown':turn(0,-.105);break;
+  case '+':case '=':scale(1.13);break;
+  case '-':scale(1/1.13);break;
+  case 'Home':$('reset').click();break;
+  case ' ':play(!paused);break;
+  default:return
+ }
+ e.preventDefault()
+};
+function size(){
+ const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h)));
+ const home=angle===homeAngle;
+ homeAngle=lerp(-.076,-.259,smoothstep(w/h,.82,1.65));
+ if(home)angle=homeAngle;
+ renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
+ const [sw,sh]=[canvas.width,canvas.height];
+ scene.background?.dispose();scene.background=paint(sw,sh,horizon);
+ scene.background.generateMipmaps=false;scene.background.minFilter=T.LinearFilter;
+ camera.setViewOffset(w,h,w*(w<=.90*h?0:-.033),h*(w<=.90*h?.05:.068),w,h);
+ dirty=true
+}
+window.addEventListener('resize',size);
+let previous=performance.now();
+function render(now){
+ const dt=clamp((now-previous)/1000,0,.055);previous=now;
+ requestAnimationFrame(render);
+ if(document.hidden)return;
+ const wanted=flying?1:0;
+ if(paused&&ready&&!dirty&&wanted===flight)return;
+ if(!paused)time+=dt;
+ flight+=clamp(wanted-flight,-dt*1.36,dt*1.36);
+ const f=smoothstep(flight,0,1),split=classic?0:separation;
+ if(!classic)model.wings.forEach((w,i)=>w.root.position.x=anchors[i]);
+ model.pose(time,flight);
+ if(!classic)model.wings.forEach((w,i)=>{
+  // Reset before each frame, even if a future pose leaves X unchanged.
+  anchors[i]=w.root.position.x;
+  w.root.position.x+=(i?1:-1)*split*2.92
+ });
+ const lift=f*(.391+.072*Math.sin(time*4.451));
+ model.root.position.y=lift;
+ plinth.position.y=-smoothstep(f,0,.82)*7;
+ plinth.visible=f<.82;orbit.rotation.y=angle-.23*f;
+ sparks.rotation.y=time*.045;sparks.position.y=.273*Math.sin(time*.406);
+ // Follow the bird up over its shoulder to keep the upper wing surfaces
+ // readable as they flatten out. Leave room for separated wings in flight.
+ const extent=Math.max(lerp(10.22,13.72+4.1*split,f),(lerp(11.06,18.1,f)+lerp(7.1,8.1,f)*split)/camera.aspect);
+ const distance=extent/(2*Math.tan(camera.fov*PI/360)*zoom);
+ const center=2.86+lift-.39*f,tilt=clamp(pitch+flightTilt*f,-1.32,1.31);
+ camera.position.set(0,center+Math.sin(tilt)*distance,Math.cos(tilt)*distance);
+ camera.lookAt(0,center,0);
+ if(!ready){
+  ready=model===models.classic||[model,...model.wings].every(m=>m.mesh.material.map?.image?.width);
+  $('status').hidden=ready
+ }
+ renderer.render(scene,camera);dirty=false
+}
+size();play(paused);
+choose(new URLSearchParams(location.search).get('sunbird')==='classic');
+requestAnimationFrame(render)
+</script>
+</body>
+</html>

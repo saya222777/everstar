@@ -8,7 +8,7 @@ function creatureSkin(data,name,kind){
   for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i);
   return out
  }
- const root=new T.Group(),geo=new T.BufferGeometry(),n=data.count,buf=bytes(data.vertices).buffer;
+ const geo=new T.BufferGeometry(),n=data.count,buf=bytes(data.vertices).buffer;
  const raw=new Int16Array(buf,0,n*3);
  const pos=Float32Array.from(raw,v=>v/32767);
  for(const [attr,a,size,normalize] of [
@@ -24,7 +24,7 @@ function creatureSkin(data,name,kind){
  const tex=compact?new T.CanvasTexture(document.createElement('canvas')):new T.Texture();
  tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;
  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- const warm=kind==='hart'||kind==='fox';
+ const warm=kind==='hart'||kind==='fox'||kind==='solar';
  const material=new T.MeshLambertMaterial({color:kind==='fox'?0xd57848:warm?0xfff2dd:0x597dd0,side:T.DoubleSide});
  const image=new Image();
  image.onload=()=>{
@@ -48,7 +48,12 @@ function creatureSkin(data,name,kind){
    outgoingLight+=sheen*(edge+.36*gold*band)+gold*albedo*.11;
    #include <opaque_fragment>`)
  };
- const mesh=new T.SkinnedMesh(geo,material),joints=[],rig=Object.create(null);
+ return bindCreatureSkin(data,name,geo,material,warm)
+}
+
+// Mirrored wings can use the same buffers and material, with independent poses.
+function bindCreatureSkin(data,name,geo,material,warm){
+ const root=new T.Group(),mesh=new T.SkinnedMesh(geo,material),joints=[],rig=Object.create(null);
  mesh.name=name;
  for(const [key,parent,x,y,z] of data.bones){
   const bone=rig[key]=new T.Bone();

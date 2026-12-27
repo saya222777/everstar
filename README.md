@@ -23,7 +23,7 @@
 - [晶潮鰩與潮汐琴](https://saya222777.github.io/everstar/#visit=cave&view=manta)　撥一下琴弦，等牠從瀑布前游過來向你點頭。看金色星光從雙翼內側一路亮到鰭尖。再按一次就能放飛。
 - [藍圍巾小狐狸](https://saya222777.github.io/everstar/#visit=express&view=tea)　趁熱和小乘客分享下午茶。也能去[暮星驛站的行李堆](https://saya222777.github.io/everstar/#visit=station&view=luggage)看看牠睡覺時把鼻尖藏在哪裡。
 - [玉龍澄霄](https://saya222777.github.io/everstar/#visit=jade&view=dragon)　靠近喚龍臺，輕輕摸一摸龍鬚。想和牠一起飛，記得先找齊桂露、星孢和龍心蓮。
-- [太陽神鳥金翎](https://saya222777.github.io/everstar/#visit=solarium&view=bird)　先解開沉鐘地牢的機關，再啟動時砂遺庭的雙生天秤。橋通了以後，這個連結就能帶你到金翎身旁。
+- [太陽神鳥金翎](https://saya222777.github.io/everstar/#visit=solarium&view=bird)　先解開沉鐘地牢的機關，再啟動時砂遺庭的雙生天秤。橋通了以後，這個連結就能帶你到金翎身旁。也可以直接打開[金翎 3D 展示](https://saya222777.github.io/everstar/jinling.html)，旋轉看尾羽、拆開翅膀，或切換 TRIPO 和原版比較飛行動作。展示頁不需要遊戲進度。
 
 **[騎上星鯨汐白，飛越暮星學院](https://saya222777.github.io/everstar/#visit=campus&ride=whale)**　從長橋起飛，跟著鰭尖的星光繞過西翼鐘樓，再貼近湖面看城堡的倒影。全程約 45 秒。拖曳環顧，按 **V** 或點「視角」看鯨背上的風景。按 **Esc** 或點「返回」可提早落地。想再飛一圈，在學院按 **F**，或從手機選單點「星鯨巡遊」。
 
