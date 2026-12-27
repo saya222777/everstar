@@ -230,6 +230,7 @@ if(travelCopy&&zones.has(travelCopy.zone)){
    transfer(id,view||dock?.slice(1));
    const goal=active.events.find(a=>Math.hypot(a.x-x,a.z-z)<.115);
    if(goal)guideStar(!goal.enabled||goal.enabled()?goal:undefined)
+   if(id==='campus'&&args.get('ride')==='whale')startRide(Object.keys(journal.stamps).length===7)
   }
  }
 }

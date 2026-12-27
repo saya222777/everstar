@@ -99,11 +99,24 @@ function walk(t,phase,intensity){
   arm.rotation.z=s*air*.94;leg.rotation.z=s*air*.067;
  }
  benchPose(body,limbs,t,bridgeRest.seated);
+ const afloat=riding?.tide,wind=afloat?.56+.085*Math.sin(t*2.3):0;
+ if(afloat){
+  // Sit with boots braced forward on the broad saddle. Rock with the
+  // whale's stroke, keeping the seat fixed while the cape lifts in the wind.
+  body.rotation.x=-.084+.035*Math.sin(t*1.47-.58);
+  body.position.y=.006*Math.sin(t*1.47);
+  for(const {s,arm,leg,knee} of limbs){
+   leg.rotation.x=1.97;leg.rotation.z=s*.53;
+   knee.rotation.x=-.85+.041*Math.sin(t*1.47+s);
+   arm.rotation.x=.68+.05*Math.sin(t*1.47+s);arm.rotation.z=s*.14
+  }
+ }
  const attr=capeGeo.attributes.position;
  for(let j=0;j<=14;j++)for(let i=0;i<=18;i++){
   const v=j/14,u=i/9-1;
   const z=.244+.052*Math.cos(u*12+v*.8+t*1.1)+v*v*(.19+intensity*.275+air*.196+.047*Math.sin(t*3.7+u*4))-.183*u*u;
-  attr.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*intensity-.139*air),z);
+  const wave=afloat?wind+.081*Math.cos(t*4.3-5*v+u*2):0;
+  attr.setXYZ(j*19+i,u*(.272+.133*v)+Math.sin(t*3.1+v)*v*.044,1.409-v*(1.126-.093*u*u-.076*intensity-.139*air-wave*v),z+wind*v);
  }
  attr.needsUpdate=true;capeGeo.computeVertexNormals()
 }

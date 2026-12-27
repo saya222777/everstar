@@ -505,6 +505,7 @@ for s in sides:
 def pack(data):
     return base64.b64encode(data).decode('ascii')
 out=dict(bones=bones,vertices=pack(vertices),triangles=pack(triangles),tips=tips,feet=feet)
-target_file=ROOT/'src'/'hart-data.js'
+target_file=ROOT/'checks'/'hart-studio'/'legacy-data.js'
+target_file.parent.mkdir(exist_ok=True,parents=True)
 target_file.write_text('// Sculpted with Blender via tools/sculpt-hart.py. Coordinates in game units.\nconst hartData='+json.dumps(out,separators=(',',':'))+';\n',encoding='utf8',newline='\n')
 print(len(vertices)//16,'vertices,',len(triangles)//6,'triangles,',target_file.stat().st_size,'bytes')

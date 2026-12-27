@@ -1,4 +1,4 @@
-"""Build the editable white hart and its portable animated GLB from the live game mesh.
+"""Build the legacy white hart and animated GLB after running sculpt-hart.py.
 
 blender -b --factory-startup --python-exit-code 1 -P tools/hart-studio.py
 The display stage and lighting stay in the .blend. The GLB contains just the hart.
@@ -26,7 +26,7 @@ def xyz(x, y, z):
 
 
 def read_model():
-    text = (ROOT / "src" / "hart-data.js").read_text("utf-8")
+    text = (OUT / "legacy-data.js").read_text("utf-8")
     src = json.loads(text.split("const hartData=", 1)[1].rstrip(";\r\n "))
     rows = struct.iter_unpack("<hhhbbbBBBBBBB", base64.b64decode(src["vertices"]))
     faces = list(struct.iter_unpack("<HHH", base64.b64decode(src["triangles"])))

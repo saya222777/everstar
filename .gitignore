@@ -1,5 +1,8 @@
 # Local playtest output and generated exports
 /checks/
+/tools/__pycache__/
+# Local modelling inputs. Web-ready geometry, skin and texture are in src/.
+/art/creatures/*.glb
 /versions/
 /music/*.dat
 /music/*.wav

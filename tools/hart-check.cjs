@@ -22,6 +22,7 @@ async function check(browser,phone){
  try{
   const response=await p.goto(site+'#visit=forest&view=stag',{timeout:90000});
   assert.equal(response.status(),200);assert.deepEqual(errors,[]);
+  await p.waitForFunction(()=>active.root.getObjectByName('霧庭守月')?.material.map?.image?.width>0);
   const metrics=await p.evaluate(phone=>{
    function verify(ok,reason){if(!ok)throw Error(reason)}
    frame(last+25);
@@ -34,7 +35,13 @@ async function check(browser,phone){
    verify(leaf&&!leaf.visible,'Unexpected leaf at arrival');
    // Reject stale deployments which still display the old separate meshes.
    const stag=root.getObjectByName('白鹿'),skin=stag?.getObjectByName('霧庭守月');
-   verify(skin?.isSkinnedMesh&&skin.skeleton.bones.includes(eye),'Missing new hart rig');
+   verify(skin?.isSkinnedMesh&&skin.skeleton.bones.includes(eye)&&skin.skeleton.bones.length===19,'Missing textured hart rig');
+   verify(skin.material.map.image.width===(phone?1024:2048)&&!skin.material.map.flipY,'Incorrect hart texture');
+   verify(skin.geometry.index.count===43216*3,'Incorrect hart mesh');
+   const weights=skin.geometry.attributes.skinWeight;
+   for(let i=0;i<weights.count;i++){
+    verify(Math.abs(weights.getX(i)+weights.getY(i)+weights.getZ(i)+weights.getW(i)-1)<1e-6,'Unbalanced skin weights')
+   }
    function meshCheck(framed){
     const pt=V(),feet=new Set();
     stag.updateMatrixWorld(true);
@@ -42,7 +49,10 @@ async function check(browser,phone){
      skin.getVertexPosition(i,pt);
      verify(Number.isFinite(pt.lengthSq()),'Invalid rig deformation');
      // Four separate dark hooves should touch the island even at full bow.
-     if(pt.y<.05)feet.add(Math.sign(pt.x)+','+Math.sign(pt.z));
+     if(pt.y<.01){
+      const rear=pt.x<-.1;
+      feet.add((rear?'hind':'fore')+(pt.z>(rear?-.1:.015)?'L':'R'))
+     }
      if(framed){
       pt.applyMatrix4(skin.matrixWorld).project(camera);
       verify(Math.max(Math.abs(pt.x),Math.abs(pt.y),Math.abs(pt.z))<1,'Model clips viewpoint')
@@ -83,8 +93,13 @@ async function check(browser,phone){
     verify(start-low>.6,'Neck did not lower');
     verify(!fern.visible,'Offering remained visible');
     verify(leaf.visible===feeding&&moon.visible!==feeding,'Wrong leaf or moon at mid-bow');
+    verify((stag.getObjectByName('Jaw').rotation.x>0)===feeding,'Jaw movement during the wrong interaction');
+    for(const side of ['L','R']){
+     const drop=stag.getObjectByName('Drop.'+side);
+     verify(V(0,-1,0).transformDirection(drop.matrixWorld).y<-.97,'Antler jewel is not hanging down')
+    }
     if(feeding)verify(leaf.getWorldPosition(V()).distanceTo(glance())<1.2,'Leaf too far from head');
-    else verify(eye.scale.y<.2,'Expected closed eyes during petting');
+    else verify(eye.scale.y<.2&&stag.getObjectByName('Eye.R').scale.y<.2,'Expected closed eyes during petting');
     return {start,low}
    }
    window.hartQA={root,moon,fern,leaf,eye,advance,draw,approach,bow,meshCheck};
@@ -119,14 +134,15 @@ async function check(browser,phone){
    if(advance(.88)<low+.6||!moon.visible||moon.scale.x<.65)throw Error('Neck or moon did not rise')
   },dip.low);
   await interact('輕撫守護白鹿');
-  await p.evaluate(()=>{
-   const {low}=hartQA.bow(false);
+  const pet=await p.evaluate(()=>hartQA.bow(false));
+  await save('petting');
+  await p.evaluate(low=>{
    if(hartQA.advance(1.83)<low+.6)throw Error('Neck did not recover after petting');
    go(['',...active.viewpoints.stag],true);frame(last+25);hartQA.advance(1.9);
    hartQA.meshCheck(true);
    const center=hartQA.moon.getWorldPosition(V()).project(camera);
    if(!hartQA.moon.visible||Math.max(Math.abs(center.x),Math.abs(center.y),Math.abs(center.z))>=1)throw Error('Moon not in view')
-  });
+  },pet.low);
   await save('blessing');
   await interact('返回學院');
   await p.evaluate(()=>{
