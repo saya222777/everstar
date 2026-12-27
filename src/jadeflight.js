@@ -41,12 +41,18 @@ const courtDragon=(()=>{
   const whiskers=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),216);
   whiskers.frustumCulled=false;root.add(whiskers);
   for(let i=0;i<216;i++)whiskers.setColorAt(i,tint([0x93fff6,0xffdc8c,0xff906f,0x57ffe6][i%4]));
-  function pose(t,joy,tail=true){
+  function pose(t,joy,tail=true,attention=0){
    const h=head.root;
    h.position.copy(points[0]);
    tangent.subVectors(points[0],points[1]).normalize();
    h.quaternion.setFromRotationMatrix(heading.lookAt(tangent,zero,up));
-   h.rotateZ(.037*sin(t*1.486)+joy*.142);
+   // At the shrine the dragon lowers its snout and acknowledges the visitor.
+   // Never borrow the player's heading for the flight path or small companion.
+   if(attention){
+    h.rotateX(attention*(.161-.058*joy));
+    h.rotateY(attention*clamp((player.x-h.position.x)*.041,-.145,.145))
+   }
+   h.rotateZ(.037*sin(t*1.486)+joy*.115);
    head.animate(t,joy);body.animate(t,points,joy);
    whiskers.visible=tail;
    if(!tail)return;
@@ -79,7 +85,7 @@ const courtDragon=(()=>{
    const age=now-joyStart,joy=ease(age/.524)*ease((5.209-age)/1.115);
    trace(0,now,1);
    for(let i=0;i<12;i++)points[i].y-=joy*.447*(1-i/12);
-   o.pose(now,joy);return
+   o.pose(now,joy,true,ease((-player.z-9.5)/6.8));return
   }
   const sy=sin(yaw),cy=cos(yaw);
   const side=first?-1.467:-1.636;
@@ -141,7 +147,7 @@ const courtDragon=(()=>{
    const travel=length*f;
    const joy=ease(age/.573)*ease((3.584-age)/1.14);
    trace(travel,now,1);
-   r.pose(now,joy);
+   r.pose(now,joy,true,1-ease(age/3.2)+ease((age-duration+2.46)/2.46));
    const head=points[0];
    face.subVectors(points[0],points[1]).normalize();
    right.set(face.z,0,-face.x).normalize();
@@ -201,4 +207,3 @@ const courtDragon=(()=>{
  }
  return {install,follow,toggle,activeFriend,friends}
 })();
-

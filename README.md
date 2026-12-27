@@ -18,6 +18,13 @@
 
 ## 今晚去哪裡
 
+**四場魔法生物相遇**　用電腦按 **E**，或點手機右下角的「互動」。
+
+- [晶潮鰩與潮汐琴](https://saya222777.github.io/everstar/#visit=cave&view=manta)　撥一下琴弦，等牠從瀑布前游過來向你點頭。看金色星光從雙翼內側一路亮到鰭尖。再按一次就能放飛。
+- [藍圍巾小狐狸](https://saya222777.github.io/everstar/#visit=express&view=tea)　趁熱和小乘客分享下午茶。也能去[暮星驛站的行李堆](https://saya222777.github.io/everstar/#visit=station&view=luggage)看看牠睡覺時把鼻尖藏在哪裡。
+- [玉龍澄霄](https://saya222777.github.io/everstar/#visit=jade&view=dragon)　靠近喚龍臺，輕輕摸一摸龍鬚。想和牠一起飛，記得先找齊桂露、星孢和龍心蓮。
+- [太陽神鳥金翎](https://saya222777.github.io/everstar/#visit=solarium&view=bird)　先解開沉鐘地牢的機關，再啟動時砂遺庭的雙生天秤。橋通了以後，這個連結就能帶你到金翎身旁。
+
 **[騎上星鯨汐白，飛越暮星學院](https://saya222777.github.io/everstar/#visit=campus&ride=whale)**　從長橋起飛，跟著鰭尖的星光繞過西翼鐘樓，再貼近湖面看城堡的倒影。全程約 45 秒。拖曳環顧，按 **V** 或點「視角」看鯨背上的風景。按 **Esc** 或點「返回」可提早落地。想再飛一圈，在學院按 **F**，或從手機選單點「星鯨巡遊」。
 
 **從映月長橋回家**　走到[橋上看星窗](https://saya222777.github.io/everstar/#visit=campus&view=rose)。西邊的鐘樓跟著你的當地時間走，在本校開著配樂，整點會聽到一聲鐘響。往東看，偶爾會有學生提燈穿過高處的迴廊。
@@ -32,7 +39,6 @@
 - [棧道旁的紫晶](https://saya222777.github.io/everstar/#visit=cave&view=amethyst)　看看切面裡的礦紋，再試著撥動潮汐琴，或到西側喚起玫瑰潮。
 - [白鹿的林間空地](https://saya222777.github.io/everstar/#visit=forest&view=stag)　去兩座神龕收集月露和日光孢子，再把鹿角蕨獻給白鹿。等牠叼走新葉、慢慢抬頭，就能看見金月在雙角之間升起。再去摸摸牠的眉心，看看牠會怎麼回應。觀景連結會直接進入第一人稱，按 **V** 或點「視角」就能切換。
 - [燭宴餐廳的星空](https://saya222777.github.io/everstar/#visit=feast)　踩上長毯，沿著吊燈的細桿往上看。抬高的木拱讓星空從金色樹冠上方露了出來。
-- [月台上的小乘客](https://saya222777.github.io/everstar/#visit=station)　找找趴在行李上打瞌睡的藍圍巾狐狸。登上[星海列車](https://saya222777.github.io/everstar/#visit=express)，到茶桌旁選「與小乘客分享下午茶」，再看看牠。
 - [風笛閣樓的冬天](https://saya222777.github.io/everstar/#visit=loft)　讀完斑斑帶來的信，到右邊的調色盤選一季風景。讓畫筆完成雙箏橋，再抬頭看看天窗。
 - [沉星海庭的鯨群](https://saya222777.github.io/everstar/#visit=lagoon)　走上琉璃廊橋，順著水母的傘蓋往右上方看。等一大一小的鯨魚從頭頂游過。
 - [西窗的晚班車](https://saya222777.github.io/everstar/#visit=feast&view=viaduct)　看列車駛過夕陽下的石拱橋。錯過一班，等大約半分鐘就會有下一班。

@@ -1,51 +1,67 @@
 'use strict';
-// 澄霄. Bind pose runs down +Z from the throat. All ornaments live in
-// the same bind space as the skin, including on the miniature travelling form.
+// 澄霄 • The rest spine extends down +Z. Four articulated limbs share the
+// moving skin, so elbows, toes and gilded cuffs all follow the same wave.
 function buildJadeBody(parent){
- const {sin,cos,pow,abs,max,min}=Math,half=PI/2,sides=[-1,1];
- const night=0x15345b,cobalt=0x126494,lagoon=0x149f99,jade=0x42d6b2;
- const mint=0x95f1dd,aqua=0x48dedc,pearl=0xfaf1d1,lemon=0xffdf8c,gold=0xeca745;
- const goldShade=0xb46130,coral=0xfd8876,rose=0xc95070,shell=0xffb797,ivory=0xfff8de;
+ const {sin,cos,pow,abs,max,min}=Math,sides=[-1,1];
+ const night=0x214271,cobalt=0x206da4,lagoon=0x2fa6bc,jade=0x62c6c4;
+ const mint=0xb4ece7,aqua=0x95e6ef,pearl=0xffefda,lemon=0xffe199,gold=0xe9ab53;
+ const goldShade=0xb77149,rose=0xe699a4,shell=0xffc4b4,ivory=0xfff6dd;
  const root=new T.Group();root.name='澄霄・潮生';
  const mix=(a,b,k)=>tint(a).clone().lerp(tint(b),clamp(k,0,1));
  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
  const tau={value:0},mood={value:0};
  const position=[],color=[],effect=[],indices=[],skinIndex=[],skinWeight=[];
- // The CPU updates only 45 frames. Uniform cubic weights give continuous
- // normals when the long body folds into a tight loop.
- function point(p,c,shine=0,flutter=0){
-  const id=position.length/3,h=tint(c),z=clamp(p.z,0,44),k=Math.floor(z),a=z-k,b=1-a;
+ const bones=[],limbs=[];
+ function addBone(name,origin,parent){
+  const bone=new T.Bone();
+  bone.name=name;bone.position.copy(origin);
+  if(parent)parent.add(bone);
+  bones.push(bone);return bone
+ }
+ for(let i=0;i<=44;i++)addBone('脊椎'+i,V(0,0,i));
+
+ // Cubic spline skinning on the trunk. Skin weights at the shoulder,
+ // elbow, wrist and base of the claws interpolate the adjoining bones.
+ function point(p,c,shine=0,flutter=0,binding){
+  const id=position.length/3,h=tint(c);
   position.push(p.x,p.y,p.z);color.push(h.r,h.g,h.b);effect.push(shine,flutter);
-  skinIndex.push(max(0,k-1),k,min(44,k+1),min(44,k+2));
-  skinWeight.push(b*b*b/6,(4-6*a*a+3*a*a*a)/6,(4-6*b*b+3*b*b*b)/6,a*a*a/6);
+  if(binding){
+   const [a,b,w]=binding;
+   skinIndex.push(a,b,0,0);
+   skinWeight.push(1-w,w,0,0)
+  }else{
+   const z=clamp(p.z,0,44),k=Math.floor(z),a=z-k,b=1-a;
+   skinIndex.push(max(0,k-1),k,min(44,k+1),min(44,k+2));
+   skinWeight.push(b*b*b/6,(4-6*a*a+3*a*a*a)/6,(4-6*b*b+3*b*b*b)/6,a*a*a/6)
+  }
   return id
  }
- function quad(a,b,c,d){indices.push(a,b,c,c,d,a)}
- // Rows can be open ribbons or tubular sections with a shared seam.
  function connect(prev,row,closed=false){
   if(!prev)return;
   for(let i=closed?0:1;i<row.length;i++){
    const k=i?i-1:row.length-1;
-   quad(prev[k],prev[i],row[i],row[k])
+   indices.push(prev[k],prev[i],row[i],row[i],row[k],prev[k])
   }
  }
  function radius(z){
-  return (1.15+.128*smooth(z/3.7)-.077*smooth((z-8)/6)+.044*sin(.323*z)*smooth(z/3))*
-   (1-.921*pow(smooth((z-22)/21.2),1.161))
+  return (1.19+.168*smooth(z/3.8)-.101*smooth((z-9)/6)+.054*sin(.323*z)*smooth(z/3))*
+   (1-.932*pow(smooth((z-22)/19.9),1.11))
  }
  function arc(z,a,lift=0){
   const r=radius(z),u=cos(a);
-  return V(sin(a)*(r+lift),u*(r*(u>0?1:.942)+lift),z)
+  return V(sin(a)*(r+lift),u*(r*(u>0?1:.961)+lift),z)
  }
- function throat(z){return 2.365+.064*sin(z*.437)-.3*smooth((z-34)/9)}
+ function throat(z){return 2.256+.051*sin(z*.437)-.21*smooth((z-33)/9)}
+ function flank(a){
+  return mix(mix(0x204883,0x1d73a6,smooth(a/1.23)),0x37acae,smooth((a-1.48)/.96))
+ }
  function vessel(){
-  let prev=null;
-  for(let j=0;j<=100;j++){
-   const z=-.203+43.509*j/100,row=[];
-   for(let i=0;i<32;i++){
-    const a=i*TAU/32,f=abs(i<16?a:a-TAU);
-    const c=f>throat(z)?0xd6b080:mix(0x103765,0x196579,smooth((f-.481)/1.68));
-    row.push(point(arc(z,a),c))
+  let prev;
+  for(let j=0;j<=110;j++){
+   const z=-.309+43.691*j/110,row=[];
+   for(let i=0;i<36;i++){
+    const a=i*TAU/36,f=abs(i<18?a:a-TAU);
+    row.push(point(arc(z,a),f>throat(z)?0xe2bac0:flank(f)))
    }
    connect(prev,row,true);prev=row
   }
@@ -53,32 +69,26 @@ function buildJadeBody(parent){
   for(let i=0;i<prev.length;i++)indices.push(prev[i],end,prev[(i+1)%prev.length])
  }
  function scales(){
-  // Individually convex, overlapping lacquer scales. Each row has a dark
-  // incised trailing edge and a narrower reflective band just inside it.
-  const baseCols=[cobalt,0x186da1,0x167e9c,0x12969e,lagoon,0x21b8a6,jade];
-  const accents=[0x3383b5,0x239eb4,0x3fcdc7,aqua,mint,0xa3ffe0,0xadffe3];
-  let z=-.032;
-  for(let j=0;z<42;j++){
-   const dz=.193+.331*min(1,radius(z)/1.08);
-   for(const s of sides)for(let i=0;i<7;i++){
-    const a0=(i+.485)*throat(z)/7,zc=z+(i%2)*dz*.5;
-    const glint=sin(z*.856-1.461*i+sin(j*.643)*.337);
-    const brightness=.071+.12*glint+.052*sin(i*1.348+j*2.72);
-    const rootColor=mix(baseCols[i],brightness<0?night:accents[i],abs(brightness));
-    const tip=mix(rootColor,accents[i],.262+.116*glint);
-    const star=i>1&&i<6&&(j+3*i)%14===1;
-    let prev=null;
-    for(let k=0;k<5;k++){
-     const v=[0,.52,.856,.955,1][k],row=[];
-     for(let u=0;u<=5;u++){
-      const q=u*.4-1,f=abs(q),a=a0+q*.297;
-      const from=-.688+.491*f,to=.776-.831*pow(f,1.493);
-      const zz=max(-.194,zc+dz*(from+(to-from)*v));
-      const raised=(.092*(1-f*f)*sin(v*2.093)+[.001,.036,.043,.035,.009][k])*radius(zz)/1.29;
-      const p=arc(zz,a*s,raised);
-      const c=k===4?mix(night,rootColor,.334):k===3?(star?lemon:tip):
-       mix(night,rootColor,(1-f*.303)*(.54+.762*v));
-      row.push(point(p,c,star&&k===3?.527:k===3?.065:0))
+  // Broad ripples of colour. Keep the overlapping facets shallow and
+  // vary the sheen along the spine like a brushstroke of turquoise.
+  let z=-.041;
+  for(let j=0;z<41;j++){
+   const dz=.352+.494*min(1,radius(z)/1.13);
+   for(const s of sides)for(let i=0;i<5;i++){
+    const a0=(i+.505)*throat(z)/5,zc=z+(i%2)*dz*.5;
+    const glow=.48+.33*sin(z*.939-1.812*i)+.19*sin(i*1.348+j*3.133);
+    const base=mix(flank(a0),night,.15);
+    const tip=mix(base,i<3?0x4bafd5:0x62cbc1,.12+.44*glow);
+    let prev;
+    for(const v of [0,.58,.91,1]){
+     const row=[];
+     for(let u=0;u<=6;u++){
+      const q=u/3-1,f=abs(q),a=a0+q*.377;
+      const from=-.792+.451*f,to=.775-.737*pow(f,1.71);
+      const zz=max(-.267,zc+dz*(from+(to-from)*v));
+      const raised=(.012+.044*(1-f*f)*sin(v*2.63))*radius(zz);
+      const col=mix(base,tip,(1-f*.477)*v*(v===1?.52:1));
+      row.push(point(arc(zz,a*s,raised),col,.018))
      }
      connect(prev,row);prev=row
     }
@@ -87,19 +97,18 @@ function buildJadeBody(parent){
   }
  }
  function breast(){
-  // Scutes are broad at the shoulders and taper down the whip of the tail.
-  let z=-.219;
-  for(let j=0;z<42.9;j++){
-   const step=.165+.429*min(1,radius(z)/1.199);
-   let prev=null;
-   for(let k=0;k<5;k++){
-    const v=[0,.398,.806,.935,1][k],row=[];
-    for(let i=0;i<=10;i++){
-     const u=(i-5)*.2,d=abs(u),zz=max(-.216,z+(v-.271*d*d)*step);
-     const r=radius(zz),a=PI+(PI-throat(zz)+.037)*u;
-     const lift=r*(.016+.035*sin(v*PI)+.013*(1-d));
-     const c=[0xc79971,pearl,ivory,pearl,0xc98f67][k];
-     row.push(point(arc(zz,a,lift),mix(c,shell,d*d*.291),.069))
+  let z=-.294;
+  for(let j=0;z<43.17;j++){
+   const step=.21+.551*min(1,radius(z)/1.141);
+   let prev;
+   for(const v of [0,.39,.822,1]){
+    const row=[];
+    for(let i=0;i<=12;i++){
+     const u=(i-6)/6,d=abs(u),zz=max(-.28,z+(v-.271*d*d)*step);
+     const r=radius(zz),a=PI+(PI-throat(zz)+.027)*u;
+     const lift=r*(.038+.035*sin(v*PI)+.013*(1-d));
+     const c=mix(0xe5c8bf,ivory,.28+.67*sin(v*PI));
+     row.push(point(arc(zz,a,lift),mix(c,0xe4bfd2,d*d*.21),.069))
     }
     connect(prev,row);prev=row
    }
@@ -124,41 +133,16 @@ function buildJadeBody(parent){
    connect(prev,row);prev=row
   }
  }
- function jewels(z,a,w,h,c,glint){
-  const center=point(arc(z,a,.182*radius(z)),c,glint);
-  let prev=null;
-  for(let j=0;j<3;j++){
-   const row=[],size=[1,.874,.631][j];
-   for(let i=0;i<4;i++){
-    const ang=i*half;
-    row.push(point(arc(z+cos(ang)*h*size,a+sin(ang)*w*size,[.079,.123,.134][j]*radius(z)),
-     j===0?goldShade:j===1?lemon:gold,j===1?.489:.114))
-   }
-   connect(prev,row,true);prev=row
-  }
-  for(let i=0;i<4;i++)indices.push(center,prev[i],prev[(i+1)%4])
- }
  function patterns(){
   for(const s of sides){
-   filigree(144,s,u=>[42.95*u,throat(42.95*u)],u=>.048*radius(42.95*u),.074);
-   filigree(144,s,u=>[42.635*u,throat(42.635*u)+.094],u=>.017*radius(42.635*u),.049,[gold,pearl,lemon],.338);
-   for(let j=0;j<8;j++){
-    const z=.315+4.756*j,r=radius(z),len=4.34*min(1,r/.87),finish=z+.817*len;
-    const a=1.877-.043*sin(j);
-    // The line rises from the gills, then curls back into a cloud.
-    filigree(27,s,u=>[z+.819*len*u,a+.382*cos(PI*u)+.076*sin(TAU*u)],
-     u=>.009+.035*r*pow(u,.585),.116);
-    filigree(27,s,u=>{
-     const f=u*2.247*PI,R=.413-.347*u;
-     return [finish+R*r*sin(f),a+.03-R*cos(f)]
-    },u=>.045*r*(1-.489*u),.116);
-    filigree(20,s,u=>[z+.224*len+.438*len*u,a+.353*cos(PI*(u*.863+.079))+.199],
-     u=>.031*r*sin(u*PI)+.002,.114,[0x28b29d,ivory,mint],.595);
-    filigree(20,s,u=>[z+.061*len+.523*len*u,a+.244*cos(PI*u)-.422],
-     u=>.026*r*sin(u*PI)+.002,.109,[gold,lemon,gold],.342);
-    jewels(z+.441*len,1.181*s,.101,.224*r,j%3?mint:coral,.749);
-    jewels(z+.289*len,1.297*s,.039,.104*r,pearl,.757);
-    jewels(z+.551*len,1.046*s,.049,.118*r,lemon,.65)
+   for(const [z,length] of [[3.7,4.68],[16.8,5.12],[26.49,4.214]]){
+    const finish=z+.886*length;
+    filigree(34,s,u=>[z+.886*length*u,1.812+.431*cos(PI*u)+.078*sin(TAU*u)],
+     u=>.011+.057*pow(u,.622),.057);
+    filigree(36,s,u=>{
+     const a=TAU*.885*u,r=.404-.329*u;
+     return [finish+1.34*r*sin(a),1.785-r*cos(a)]
+    },u=>.068*(1-.791*u),.057);
    }
   }
  }
@@ -173,13 +157,13 @@ function buildJadeBody(parent){
    const tangent=samples[min(n,j+1)].clone().sub(samples[max(j-1,0)]).normalize();
    const normal=V().crossVectors(tangent,axis).normalize();
    const span=V().crossVectors(normal,tangent).normalize();
-   const width=.01+.985*pow(max(0,sin(PI*pow(.107+.893*v,.748))),.774);
+   const width=.01+.985*pow(max(0,sin(PI*pow(.067+.933*v,.748))),.774);
    const main=v<.519?mix(base,mid,v/.519):mix(mid,tip,(v-.519)/.481);
    const row=[];
    for(let i=0;i<profile.length;i++){
     const [a,b]=profile[i],hi=i===2||i===3;
     const loc=p.clone().addScaledVector(span,w*width*a).addScaledVector(normal,t*width*b);
-    const c=hi&&vein?mix(main,vein,.718):i===5?mix(main,tip,.379):
+    const c=hi&&vein?mix(main,vein,.245):i===5?mix(main,tip,.379):
      i===0?mix(main,night,.379):i>=6?mix(main,base,.174):main;
     row.push(point(loc,c,glow*(.18+h*.82)+(hi&&vein?.218:0),wind*h))
    }
@@ -187,200 +171,119 @@ function buildJadeBody(parent){
   }
  }
  function mane(){
-  let z=.623;
-  for(let j=0;z<39.95;j++){
-   const r=radius(z),k=r*.786+.196;
-   const h=k*(.887+.263*sin(j*.769)+.126*cos(j*.473));
-   const length=k*(1.718+.326*sin(.773*j));
-   const sweep=sin(.621*j)*.151;
-   // Recurved crests suggest the tips of breaking waves.
-   plume(8,u=>{
-    const d=z+length*(.551*u+.448*u*u);
-    return V(k*(sweep*u+.067*sin(u*5+j)),radius(d)+h*(-.091+.816*u+.405*sin(u*3.523)+.395*u**4),d)
-   },V(.022,1,.031),.284*k,.164*k,night,cobalt,j%4?mint:lemon,.147*k,.295,j%3===0?mint:0);
+  let z=.481;
+  for(let j=0;z<39.35;j++){
+   const r=radius(z),k=r*.736+.229;
+   const h=k*(.827+.237*sin(j*.683)+.119*cos(j*.48));
+   const length=k*(2.58+.19*sin(.72*j));
+   const sweep=sin(.632*j)*.119;
+   plume(12,u=>{
+    const d=z+length*u;
+    return V(k*(sweep*u+.085*sin(u*5+j)),radius(d)+h*(-.136+.951*u+.448*sin(4.37*u)+.438*u**5),d)
+   },V(0,1,0),.341*k,.245*k,cobalt,lagoon,j%3?mint:ivory,.132*k,.175,aqua);
    for(const s of sides){
-    const offset=.022+.071*sin(j*.673);
-    plume(7,u=>{
-     const d=z+.136+length*u*.919;
-     return V(s*k*(.134+u*.312+offset+.134*sin(PI*u)),radius(d)+h*(-.164+u*.45+.337*sin(PI*u)+.149*u**4),d)
-    },V(.244*s,1,0),.224*k,.125*k,night,lagoon,j%3?aqua:mint,.113*k,.331,0);
-    // Narrow curls comb outwards along each side of the main crest.
-    plume(7,u=>{
-     const d=z+.174+length*u;
-     const y=-.099+u*.701+.224*sin(PI*u)+.109*sin(TAU*u+.191*j);
-     return V(s*k*(.149+.297*u+.093*sin(PI*u)),radius(d)+h*y,d)
-    },V(.224*s,1,.171),.099*k,.068*k,cobalt,j%4?jade:mint,j%4?ivory:lemon,.14*k,.223,0);
-    if(j%2===0)plume(6,u=>{
-     const d=z+.484+length*u*.628;
-     return V(s*k*(.312+.422*u),radius(d)+h*(-.237+.562*u+.057*sin(6*u)),d)
-    },V(.321*s,1,0),.114*k,.056*k,rose,coral,shell,.082*k,.288,0);
-    if(j%3===0)plume(7,u=>{
-     const d=z+.553+length*u;
-     return V(s*k*(.497+.166*u+.086*sin(u*6.18)),radius(d)+h*(-.242+.919*u+.119*sin(u*7.69)),d)
-    },V(-.113*s,1,0),.036*k,.034*k,goldShade,gold,ivory,.138*k,.542,0)
+    plume(10,u=>{
+     const d=z-.092+length*u;
+     return V(s*k*(.148+u*.278+.133*sin(PI*u)),radius(d)+h*(-.208+u*.664+.305*sin(PI*u)+.149*u**4),d)
+    },V(.348*s,1,0),.247*k,.153*k,night,0x3c94c1,j%3?aqua:pearl,.128*k,.146);
+    if(j%2===0)plume(11,u=>{
+     const d=z+.495+length*u*.879;
+     return V(s*k*(.381+.244*u+.071*sin(PI*u)),radius(d)+h*(-.201+.622*u+.145*sin(6.427*u)),d)
+    },V(.16*s,1,0),.14*k,.076*k,cobalt,j%4?jade:0xd5b4cd,ivory,.117*k,.157)
    }
-   z+=.784*k+.172
+   z+=1.149*k+.091
   }
  }
  function tail(){
-  // Two lobes spread either side of a long, folded flame at the end.
+  // Long curling silk lobes, brighter where the fan opens to the sky.
   for(const s of sides){
-   for(let i=0;i<5;i++){
-    const start=36.78+i*.688,span=4.085+.309*sin(i*1.115);
-    const angle=-.796+.449*i,width=1.832+.815*sin(i*.957);
+   for(let i=0;i<3;i++){
+    const span=4.63-.31*i,angle=-.445+.624*i;
     const path=u=>{
-     const z=start+span*u;
-     const spread=width*pow(u,.967)*(.855+.175*sin(6.621*u))+radius(z)*.774;
-     const a=angle+.167*sin(5.37*u+.24*i);
-     return V(s*spread*cos(a),(spread+.316)*sin(a)+u*.413*sin(u*5.25+i*.699),z)
+     const r=(1.47+.401*i)*u*(1.326-.461*u)+.174;
+     const a=angle+.327*sin(5.27*u+.414*i);
+     return V(s*r*cos(a),r*sin(a)+.475*sin(u*6.02+.624*i)+u*.719,37.87+span*u+.417*i+u*.5)
     };
-    plume(15,path,V(-s*sin(angle),cos(angle),0),.39+.127*sin(i),.119,
-     i===0?rose:cobalt,i===0?coral:i===2?lagoon:jade,i===0?shell:i===4?lemon:mint,.497,.463,i%2?lemon:0);
-    if(i%2===0)plume(13,u=>{
-     const pt=path(u);return pt.add(V(s*.109+.132*u,.195+.174*sin(PI*u),.049))
-    },V(1,1,0),.046,.043,goldShade,gold,ivory,.497,.641,0);
-   }
-   for(let i=0;i<2;i++){
-    const a=i?1:-1;
-    plume(17,u=>V(s*(.118+1.741*u+.649*sin(5*u)*u),a*u*(.93+.427*cos(PI*u))+.24,39.419+4.617*u),
-     V(0,1,0),.254,.098,cobalt,i?cobalt:lagoon,i?aqua:pearl,.564,.444,i?0:lemon)
+    plume(21,path,V(-s*sin(angle),cos(angle),0),.523+.098*sin(i),.162,
+     cobalt,i===0?0xd6b4cb:i===1?jade:aqua,i===0?shell:i===2?ivory:mint,.409,.277,i?pearl:0)
    }
   }
-  for(let i=-1;i<=1;i++){
-   plume(15,u=>V(i*u*.518,.136+.314*sin(u*5.94)+u*(1.263-.536*abs(i)),39.31+u*(4.99-.184*abs(i))),
-    V(0,1,0),.366,.211,night,i?jade:lagoon,i?mint:coral,.551,.449,i?0:lemon)
-  }
- }
- // Limbs are articulated independently from the deformation of the torso.
- // A positive local Z is aft, so forelimbs and hind legs bend oppositely.
- const limbs=[];
- const luminous=new T.MeshBasicMaterial({vertexColors:true});
- const silk=new T.MeshPhongMaterial({vertexColors:true,specular:0x69afa4,shininess:23});
- const gilt=new T.MeshPhongMaterial({vertexColors:true,specular:0xffe7a1,shininess:29});
- function lock(s,knots,r,tones){
-  const curve=new T.CatmullRomCurve3(knots.map(([x,y,z])=>V(x*s,y,z)));
-  const n=10,k=7,g=new T.BufferGeometry(),positions=[],tri=[],tonesRgb=[];
-  for(let j=0;j<=n;j++){
-   const u=j/n,p=curve.getPoint(u),tangent=curve.getTangent(u);
-   const span=V().crossVectors(tangent,V(s,0,0)).normalize();
-   const normal=V().crossVectors(span,tangent).normalize();
-   const w=r*(.008+pow(max(0,sin(PI*(.194+.806*u))),.918));
-   const hue=u<.488?mix(tones[0],tones[1],u/.488):mix(tones[1],tones[2],(u-.488)/.512);
-   for(let i=0;i<k;i++){
-    const a=TAU*i/k+u*.458;
-    const pt=p.clone().addScaledVector(span,w*sin(a)).addScaledVector(normal,w*cos(a)*.533);
-    const c=i===0?mix(hue,pearl,.331):i===k-2?mix(hue,night,.143):hue;
-    positions.push(pt.x,pt.y,pt.z);tonesRgb.push(c.r,c.g,c.b);
-    if(j>0){
-     const a=j*k+i,b=j*k+(i+1)%k;
-     tri.push(a-k,b-k,b,b,a,a-k)
-    }
-   }
-  }
-  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(tri);g.computeVertexNormals();
-  b.emit(g,matrix(0,0,0,1,1,1,0,0,0),0xffffff,silk);
-  const out=b.parts.get(silk).color,start=out.length-tonesRgb.length;
-  for(let i=0;i<tonesRgb.length;i++)out[start+i]=tonesRgb[i];g.dispose()
- }
- function collar(x,y,z,x2,y2,z2,r,c,h=.041){
-  const u=V(x2-x,y2-y,z2-z).normalize().multiplyScalar(.5*h);
-  beam(x-u.x,y-u.y,z-u.z,x+u.x,y+u.y,z+u.z,r,c,gilt,14)
- }
- function joint(name,parent,at){
-  const g=new T.Group();g.name=name;g.position.copy(at);parent.add(g);return g
+  for(let i=-1;i<=1;i++)plume(22,u=>
+   V(i*(.17+u*.841),.389*sin(u*5.58)+u**3*(2.318-1.598*abs(i)),38.42+u*(6.31-.353*abs(i))-.813*u**6),
+   V(.14,1,0),.428,.247,cobalt,i?mint:aqua,i?pearl:0xf9dce0,.381,.282,ivory)
  }
  function limb(s,rear){
-  const f=rear?-1:1,id=rear?26:5,r=radius(id);
-  const frame=joint(rear?'後爪':'前爪',root,V(0,0,0));
-  const shoulder=joint('肩',frame,V(s*.738*r,-.268*r,0));
-  const upper=V(s*(rear?.987:.942),rear?-1.062:-.994,.829*f);
-  const lower=V(.062*s,-.852,-1.151*f);
-  const elbow=joint('肘',shoulder,upper);
-  const wrist=joint('腕',elbow,lower);
-  batch('翠鱗肩甲',()=>{
-   const [dx,dy,dz]=upper.toArray();
-   orb(0,0,0,.603,.641,.642,cobalt,silk,1);
-   beam(0,0,0,dx,dy,dz,.588,lagoon,silk,14,.387);
-   orb(dx,dy,dz,.421,.428,.441,lagoon,silk,1);
-   for(let j=0;j<3;j++){
-    const k=.343+.188*j;
-    collar(dx*k,dy*k,dz*k,dx,dy,dz,.604-.179*k,j===1?gold:cobalt,j===1?.066:.094)
-   }
-   for(let j=0;j<4;j++){
-    const a=.25+j*.188;
-    orb(dx*a+s*.336,dy*a+.165,dz*a,.254,.246,.349,j%2?lagoon:jade,silk,1,.259*s);
-    orb(dx*a+s*.571,dy*a+.196,dz*a,.042,.071,.061,j%2?mint:lemon,luminous)
-   }
-   // A filigree disc around a coral cabochon.
-   at(dx*.446+s*.608,dy*.446+.119,dz*.446,half*s,()=>{
-    cyl(0,0,0,.312,.342,.107,night,gilt,14,half);
-    ring(0,0,.069,.32,.035,gold,gilt,0,0,0,16);
-    for(let j=0;j<7;j++){
-     const a=j*TAU/7;
-     orb(.235*sin(a),.235*cos(a),.087,.053,.049,.058,lemon,luminous)
+  const id=rear?26:5,r=radius(id),f=rear?-1:1,start=bones.length;
+  const origin=V(0,0,id),side=(x,y,z)=>V(x*s,y,z+id);
+  const shoulder=side(.749*r,-.318*r,0);
+  const elbow=side(.753*r+.91,-1.38,.772*f);
+  const wrist=side(.753*r+.893,-2.189,-.286*f);
+  const tip=side(.753*r+.804,-2.411,-.286*f-.524);
+  const upper=addBone(rear?'後肢':'前肢',shoulder.clone().sub(origin),bones[id]);
+  const lower=addBone('肘',elbow.clone().sub(shoulder),upper);
+  const hand=addBone('腕',wrist.clone().sub(elbow),lower);
+  const digits=addBone('龍爪',tip.clone().sub(wrist),hand);
+  limbs.push({upper,lower,hand,digits,s,f});
+  function weight(u){
+   if(u<.19)return [id,start,smooth(u/.19)];
+   if(u<.588)return [start,start+1,smooth((u-.277)/.285)];
+   if(u<.904)return [start+1,start+2,smooth((u-.643)/.222)];
+   return [start+2,start+3,smooth((u-.904)/.096)]
+  }
+  // A single curved loft from the shoulder to the palm. Sweep a shared
+  // frame across the elbow to avoid the seam of a pair of rigid tubes.
+  function sweep(controls,radii,colors,bindings,n,k,flat=()=>1,shine=0){
+   const path=new T.CatmullRomCurve3(controls);
+   const across=V(s,0,0),normal=V();
+   let prev;
+   for(let j=0;j<=n;j++){
+    const u=j/n,p=path.getPoint(u),dir=path.getTangent(u);
+    normal.crossVectors(dir,across).normalize();
+    across.crossVectors(normal,dir).normalize();
+    const key=u*(radii.length-1),i=min(radii.length-2,Math.floor(key)),q=smooth(key-i);
+    const w=T.MathUtils.lerp(radii[i],radii[i+1],q);
+    const col=mix(colors[i],colors[i+1],q),row=[];
+    for(let a=0;a<k;a++){
+     const theta=TAU*a/k,x=cos(theta),y=sin(theta);
+     const pos=p.clone().addScaledVector(across,w*x).addScaledVector(normal,w*y*flat(u));
+     row.push(point(pos,mix(col,x<0?night:mint,x<0?-.21*x:.084*x),shine,0,bindings(u)))
     }
-    orb(0,0,.128,.164,.168,.112,coral,silk,1);orb(.042,.048,.216,.039,.044,.041,ivory,luminous)
-    for(const t of sides){
-     beam(t*.308,.08,.051,t*.483,.008,.067,.028,gold,gilt,6,.033);
-     beam(t*.483,.008,.067,t*.556,.074,.038,.033,lemon,gilt,6,.009);
-     orb(t*.427,-.048,.082,.025,.026,.022,pearl,luminous)
-    }
-   })
-  },shoulder,false);
-  batch('踏浪臂環',()=>{
-   const [dx,dy,dz]=lower.toArray();
-   beam(0,0,0,dx,dy,dz,.379,jade,silk,12,.219);
-   for(const [k,r,c,h] of [[.278,.357,lagoon,.138],[.495,.327,cobalt,.211],[.533,.35,gold,.071],[.646,.32,night,.239],[.661,.329,coral,.05],[.747,.321,lemon,.056],[.799,.311,gold,.079]]){
-    collar(dx*k,dy*k,dz*k,dx,dy,dz,r,c,h)
+    connect(prev,row,true);prev=row
    }
-   // Swept tufts at the elbow.
-   for(let i=0;i<4;i++){
-    const y=.136*i-.22;
-    const tones=[[night,cobalt,mint],[cobalt,jade,ivory],[night,lagoon,mint],[lagoon,jade,lemon]][i];
-    lock(s,[[.151,y,-.13],[.303,y+.081,.244],[.354,y-.042+.093*i,.517],
-     [.419,y+.011+.074*i,.913],[.483,y+.312+.089*i,1.229+.117*i]],.147,tones)
-   }
-   lock(s,[[.299,-.176,.022],[.36,-.152,.369],[.491,-.108,.627],[.602,.247,1.186]],.077,[rose,coral,lemon]);
-   lock(s,[[.252,.166,.023],[.415,.114,.393],[.449,.266,.602],[.506,.177,.836],[.558,.441,1.315]],.032,[goldShade,gold,lemon]);
-   for(let i=0;i<4;i++){
-    const u=.367-.105*i;
-    orb(.338*s,dy*u,dz*u,.053,.051,.055,i===0?lemon:mint,luminous)
-   }
-  },elbow,false);
-  batch('月白龍爪',()=>{
-   orb(0,0,0,.313,.301,.316,jade,silk,1);
-   orb(-.074*s,-.126,-.241,.459,.212,.419,mint,silk,1);
-   collar(0,-.042,-.144,0,-.237,-.576,.321,lemon,.057);
-   orb(.002,-.302,-.211,.203,.047,.191,0x36b6af,silk,1);
-   for(let i=-1;i<=1;i++){
-    orb(s*(.15*i-.061),.108,-.302,.082,.063,.169,gold,gilt,1);
-    orb(s*(.15*i-.061),.151,-.289,.055,.04,.099,i?mint:coral,silk)
-   }
-   for(let j=-1;j<=1;j++){
-    const x=s*(.297*j-.088),u=.148*j*s,z=-.614+.099*abs(j);
-    orb(x,-.146,z+.16,.163,.166,.258,jade,silk,1,.202*s);
-    beam(x,-.142,z+.13,x+u*.74,-.259,z-.162,.157,jade,silk,10,.13);
-    orb(x+u*.74,-.259,z-.162,.139,.141,.148,mint,silk,1);
-    beam(x+u*.74,-.256,z-.156,x+u,-.372,z-.355,.117,pearl,gilt,9,.079);
-    beam(x+u,-.372,z-.355,x+u,-.563,z-.437,.079,lemon,gilt,9,.004);
-    orb(x+u*.225,-.022,z+.074,.068,.034,.081,gold,gilt,1)
-   }
-   beam(-.171*s,-.055,0,-.533*s,-.123,-.012,.151,lagoon,silk,9,.116);
-   beam(-.533*s,-.123,-.012,-.748*s,-.265,-.171,.115,pearl,gilt,9,.061);
-   beam(-.748*s,-.265,-.171,-.763*s,-.423,-.283,.061,lemon,gilt,9,.004)
-  },wrist,false);
-  limbs.push({frame,shoulder,elbow,wrist,id,s,f})
+  }
+  const controls=[shoulder,shoulder.clone().add(V(s*.536,-.261,.373*f)),
+    elbow.clone().add(V(-s*.13,.275,-.064*f)),elbow,
+    elbow.clone().add(V(.004,-.253,-.411*f)),wrist.clone().add(V(.016,.209,.254*f)),
+    wrist,wrist.clone().add(V(-.047*s,-.131,-.223)),tip];
+  sweep(controls,[.569,.557,.419,.362,.327,.238,.216,.354,.129],
+   [cobalt,lagoon,0x1986a3,cobalt,0x268dae,jade,jade,0x88dcd0,mint],
+   weight,40,16,u=>1-.427*smooth((u-.753)/.138));
+  const sleeve=new T.CatmullRomCurve3(controls);
+  sweep([.612,.632,.674,.696].map(u=>sleeve.getPoint(u)),
+   [.277,.296,.289,.256],[goldShade,gold,lemon,gold],u=>weight(.612+.084*u),8,20,()=>1,.214);
+  for(let j=-1;j<=1;j++){
+   const base=tip.clone().add(V(.209*s*j,.043,.311));
+   const pad=tip.clone().add(V(.247*s*j,-.049,.038*abs(j)));
+   const nail=pad.clone().add(V(.038*s*j,-.018,-.172));
+   const digit=u=>[start+2,start+3,smooth(.14+u*1.126)];
+   sweep([base,pad,nail,nail.clone().add(V(.007*s,-.038,-.067))],
+    [.137,.157,.13,.052],[0x78c6bf,0x7ed9c9,mint,ivory],digit,12,10);
+   sweep([nail,nail.clone().add(V(.025*s*j,-.133,-.132)),
+     nail.clone().add(V(.058*s*j,-.296,-.199)),nail.clone().add(V(.061*s*j,-.419,-.168))],
+    [.123,.108,.058,.002],[0xe2b78c,0xffddab,ivory,pearl],()=>[start+3,start+3,0],12,10,()=>1,.078)
+  }
  }
  vessel();breast();scales();patterns();mane();tail();
+ for(const s of sides){limb(s,false);limb(s,true)}
  const bodyGeometry=new T.BufferGeometry();
  bodyGeometry.setAttribute('position',new T.Float32BufferAttribute(position,3));
  bodyGeometry.setAttribute('color',new T.Float32BufferAttribute(color,3));
  bodyGeometry.setAttribute('tide',new T.Float32BufferAttribute(effect,2));
- bodyGeometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinIndex,4));
+ bodyGeometry.setAttribute('skinIndex',new T.Uint8BufferAttribute(skinIndex,4));
  bodyGeometry.setAttribute('skinWeight',new T.Float32BufferAttribute(skinWeight,4));
  bodyGeometry.setIndex(indices);bodyGeometry.computeVertexNormals();
  for(const buffer of [position,color,effect,indices,skinIndex,skinWeight])buffer.length=0;
- const skin=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x4d887a,shininess:32});
+ const skin=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x334459,shininess:27});
  // The luminous stripe travels from throat to tail; plume tips are displaced
  // in bind space, not screen space, so the breeze follows every bend.
  skin.onBeforeCompile=shader=>{
@@ -406,22 +309,19 @@ function buildJadeBody(parent){
    varying float tideLight;
   `+shader.fragmentShader.replace('#include <opaque_fragment>',`
    float glancing=pow(max(0.,1.-abs(dot(normalize(vViewPosition),normal))),3.);
-   outgoingLight+=diffuseColor.rgb*(pearlLight+vec3(.104,.183,.185));
-   outgoingLight+=vec3(.106,.599,.652)*(tideLight+.288*glancing);
+   outgoingLight=.724*outgoingLight+diffuseColor.rgb*(pearlLight+vec3(.342,.361,.383));
+   outgoingLight+=vec3(.268,.621,.679)*(tideLight+.319*glancing);
    #include <opaque_fragment>
   `)
  };
- const bones=[],dragon=new T.SkinnedMesh(bodyGeometry,skin);
+ const dragon=new T.SkinnedMesh(bodyGeometry,skin);
  dragon.name='澄霄・流光鱗';dragon.frustumCulled=false;
  root.add(dragon);
- for(let i=0;i<=44;i++){
-  const bone=new T.Bone();bone.position.z=i;bones.push(bone);dragon.add(bone)
- }
+ for(let i=0;i<=44;i++)dragon.add(bones[i]);
  // Bind before attaching to parent. Three's attached bind mode then applies
  // any parent scaling exactly once, including after the model is shrunk.
  dragon.updateMatrixWorld(true);
  dragon.bind(new T.Skeleton(bones));
- for(const s of sides){limb(s,false);limb(s,true)}
  parent.add(root);
  const fwd=V(),side=V(),vertical=V(),m=new T.Matrix4();
  function animate(t,points,joy=0){
@@ -435,12 +335,12 @@ function buildJadeBody(parent){
    m.makeBasis(side,vertical,fwd);
    bone.quaternion.setFromRotationMatrix(m)
   }
-  for(const {frame,shoulder,elbow,wrist,id,s,f} of limbs){
-   frame.position.copy(points[id]);frame.quaternion.copy(bones[id].quaternion);
-   const a=t*1.852+.829*s+(f<0?PI:0),k=1+.558*joy;
-   shoulder.rotation.set(-.131*k*cos(a),.206*s*sin(a)*k,s*(.044+.103*k*cos(a+.749)));
-   elbow.rotation.set(f*(.179+.217*sin(a+.733)*k),.127*s*sin(a*.73),-.119*s);
-   wrist.rotation.set(-.243+.214*sin(a+1.44)*k,-.178*s*cos(a),.146*s*sin(a-.317))
+  for(const {upper,lower,hand,digits,s,f} of limbs){
+   const a=t*1.624+.629*s+(f<0?PI:0),k=1+.348*joy;
+   upper.rotation.set(-.134*k*cos(a),.168*s*sin(a)*k,s*(.031+.124*k*cos(a+.826)));
+   lower.rotation.set(f*(.031+.219*sin(a+.664)*k),.107*s*sin(a*.731),-.078*s);
+   hand.rotation.set(-.084+.219*sin(a+1.358)*k,-.134*s*cos(a),.119*s*sin(a-.422));
+   digits.rotation.x=-.092+.133*sin(a+1.919)
   }
  }
  return {root,animate}

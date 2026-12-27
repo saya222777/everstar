@@ -1,5 +1,6 @@
-// node tools/export-creatures.cjs <output-directory> [path-to-gltf-validator]
-// Run after rig-hart.py and rig-whale.py. Preserve the artist's original
+// node tools/export-creatures.cjs <output-directory> [path-to-gltf-validator] [Hart Whale Fox Manta]
+// Omit names for the original Hart + Whale pair. Run the corresponding
+// tools/rig-*.py scripts first. Preserve the artist's original
 // floating-point mesh and JPEG. Only weights and motion come from the game.
 'use strict';
 const assert = require('node:assert/strict');
@@ -10,6 +11,7 @@ const T = require('../vendor/three.min.js');
 const project = path.resolve(__dirname, '..');
 const V = (...args) => new T.Vector3(...args);
 const FPS = 48, TAU = 2 * Math.PI;
+const names = ['Hart', 'Whale', 'Fox', 'Manta'];
 
 // Execute the production pose functions without DOM, light sprites or terrain.
 function creature(kind) {
@@ -18,6 +20,7 @@ function creature(kind) {
     T, V, scene, TAU, PI: Math.PI, clamp: T.MathUtils.clamp,
     Uint8Array, Int8Array, Uint16Array, Int16Array, Float32Array,
     Image: class {}, atob, renderer: {capabilities: {getMaxAnisotropy: () => 1}},
+    halo: new T.Texture(), tint: c => c.isColor ? c : new T.Color(c),
     batch() {}, shadow() {}, glow: () => new T.Sprite(), paint: () => new T.Texture()
   });
   for (const file of [kind + '-data', 'creature-skin', kind]) {
@@ -25,9 +28,13 @@ function creature(kind) {
     vm.runInContext(fs.readFileSync(filename, 'utf8'), ctx, {filename});
   }
   const data = vm.runInContext(kind + 'Data', ctx);
-  const {pose} = kind === 'hart' ? ctx.makeMoonHart() : ctx.makeTideWhale(scene);
-  const mesh = scene.getObjectByProperty('isSkinnedMesh', true);
-  return {pose, data, mesh, bones: mesh.skeleton.bones};
+  const build = {
+    hart: () => ctx.makeMoonHart(), whale: () => ctx.makeTideWhale(scene),
+    fox: () => ctx.makeTrainFox(scene), manta: () => ctx.makeCrystalRay()
+  };
+  const actor = build[kind]();
+  const mesh = actor.mesh || scene.getObjectByProperty('isSkinnedMesh', true);
+  return {pose: actor.pose, data, mesh, bones: mesh.skeleton.bones};
 }
 
 function clips(kind, {pose, bones}) {
@@ -42,6 +49,33 @@ function clips(kind, {pose, bones}) {
       }};
     }
     return [action('Idle', 'idle'), action('Fern Offering', 'feed'), action('Gentle Pat', 'pet')];
+  }
+  if (kind === 'fox') {
+    return [
+      {name: 'Platform Nap', duration: 8.5, overlap: 1, play: t => pose(t, 0, 10, 0, true)},
+      {name: 'Afternoon Tea', duration: 7.5, overlap: .75, play(t) {
+        // Use the carriage wake-up curve and let the passenger settle back
+        // into a nap once the sniff and second glance are over.
+        const tea = t - 1;
+        const awake = -Math.expm1(-2.06 * Math.max(tea, 0)) * (1 - T.MathUtils.smootherstep(t, 5, 7));
+        pose(t, awake, tea, -.18 * Math.sin(TAU * t / 7.5));
+      }},
+      {name: 'Window Watch', duration: 6.5, overlap: 1, play(t) {
+        pose(t, 1, 10, .29 * Math.sin(TAU * t / 6.5));
+      }}
+    ];
+  }
+  if (kind === 'manta') {
+    const duration = 7.5;
+    return [
+      {name: 'Idle', duration, overlap: 1, play: t => pose(t)},
+      {name: 'Lyre Greeting', duration, overlap: 1, play(t) {
+        const ease = T.MathUtils.smootherstep;
+        const near = ease(t, 1.05, 3.15) * (1 - ease(t, 5.18, 7.15));
+        const response = ease(t, 1.19, 1.57) * (1 - ease(t, 1.57, 3.21));
+        pose(t, near, response, .24 * Math.sin(TAU * t / duration));
+      }}
+    ];
   }
   const saddle = bones[0], rest = saddle.position.clone();
   function glide(name, turn) {
@@ -172,11 +206,18 @@ function bake(name) {
 }
 
 async function main() {
-  const [folder, validatorPath] = process.argv.slice(2);
+  const [folder, ...args] = process.argv.slice(2);
   assert(folder, 'Specify output directory');
+  const canonical = name => names.find(n => n.toLowerCase() === name.toLowerCase());
+  const validatorPath = args.length && !canonical(args[0]) ? args.shift() : null;
+  const selected = args.length ? args.map(name => {
+    const value = canonical(name);
+    assert(value, 'Unknown creature ' + name + '. Expected ' + names.join(', '));
+    return value;
+  }) : ['Hart', 'Whale'];
   const validator = validatorPath && require(path.resolve(validatorPath));
   const files = [];
-  for (const name of ['Hart', 'Whale']) {
+  for (const name of new Set(selected)) {
     const bytes = bake(name);
     if (validator) {
       const {issues} = await validator.validateBytes(bytes, {format: 'glb'});

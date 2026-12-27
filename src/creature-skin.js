@@ -1,5 +1,5 @@
 'use strict';
-// The two visitors share an atlas reader. Each is unpacked only on the first
+// The visitors share an atlas reader. Each is unpacked only on the first
 // visit to its own district. Four influences are evaluated on the GPU.
 function creatureSkin(data,name,kind){
  function bytes(s){
@@ -24,7 +24,8 @@ function creatureSkin(data,name,kind){
  const tex=compact?new T.CanvasTexture(document.createElement('canvas')):new T.Texture();
  tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;
  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- const material=new T.MeshLambertMaterial({color:kind==='hart'?0xfff2dd:0x597dd0,side:T.DoubleSide});
+ const warm=kind==='hart'||kind==='fox';
+ const material=new T.MeshLambertMaterial({color:kind==='fox'?0xd57848:warm?0xfff2dd:0x597dd0,side:T.DoubleSide});
  const image=new Image();
  image.onload=()=>{
   if(compact){
@@ -35,7 +36,6 @@ function creatureSkin(data,name,kind){
   material.color.set(0xffffff);material.map=tex;material.needsUpdate=true
  };
  image.src='data:image/jpeg;base64,'+data.texture;
- const isHart=kind==='hart';
  material.customProgramCacheKey=()=>kind;
  material.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -43,8 +43,8 @@ function creatureSkin(data,name,kind){
    vec3 albedo=diffuseColor.rgb;
    float gold=smoothstep(.105,.36,albedo.r-albedo.b);
    float band=pow(max(0.,dot(normal,normalize(vec3(-.37,.81,.47)))),8.);
-   vec3 sheen=mix(vec3(.035,.098,.136),vec3(.33,.20,.06),gold);
-   outgoingLight=outgoingLight*.72 + albedo*${isHart?'vec3(.33,.321,.31)':'vec3(.30,.35,.42)'};
+   vec3 sheen=${kind==='fox'?'vec3(.14,.073,.028)':'mix(vec3(.035,.098,.136),vec3(.33,.20,.06),gold)'};
+   outgoingLight=outgoingLight*.72 + albedo*${warm?'vec3(.33,.321,.31)':'vec3(.30,.35,.42)'};
    outgoingLight+=sheen*(edge+.36*gold*band)+gold*albedo*.11;
    #include <opaque_fragment>`)
  };
@@ -62,6 +62,6 @@ function creatureSkin(data,name,kind){
  }
  root.add(mesh);root.updateMatrixWorld(true);mesh.bind(new T.Skeleton(joints));
  // Include all strokes and bows without rescanning the skin each frame.
- mesh.boundingSphere=new T.Sphere(V(0,isHart?.48:.22,0),isHart?1.06:1.1);
+ mesh.boundingSphere=new T.Sphere(V(0,warm?.48:.22,0),warm?1.06:1.1);
  return {root,mesh,rig}
 }

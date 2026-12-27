@@ -530,6 +530,46 @@ function buildExpressCar(api){
    }
    orb(0,.237,0,.044,.066,.045,berry,silk,1)
  }
+ // A little Victoria sponge and the star china beside the blue scarf.
+ // Only this window table gets the close-up geometry.
+ function teaForTwo(){
+   at(-.322,.003,-.388,.366,()=>{
+     shadow(0,-.014,0,.428,.373);
+     turning([[0,.007],[.101,.007],[.171,.027],[.17,.034],[.133,.029],[.068,.029],
+              [.065,.038],[.068,.049],[.092,.069],[.119,.146],[.121,.178],
+              [.114,.179],[.111,.145],[.082,.076],[0,.059]],ivory,silk,28);
+     for(const [r,y] of [[.169,.033],[.067,.045],[.119,.179]])ring(0,y,0,r,.0038,gold,metal,half,0,0,28);
+     cyl(0,.158,0,.114,.112,.005,0x9e4621,silk,28);
+     curve(15,t=>[.107+.069*s(PI*t),.112+.044*c(PI*t)+.017*s(PI*t),0],.009,gold,metal);
+     at(0,.111,.11,0,()=>star(0,0,.001,.037,brass,metal),1,-.33);
+     for(const d of both)curve(8,t=>[d*(.041+.033*t),.111,.098-.02*t],.0024,brass,metal,4)
+   });
+   at(-.276,.002,.272,-.377,()=>{
+     shadow(0,-.012,0,.517,.467);
+     turning([[0,.003],[.096,.003],[.193,.018],[.196,.024],[.19,.028],[.142,.018],[0,.015]],ivory,silk,28);
+     for(const [r,y] of [[.192,.027],[.17,.023]])ring(0,y,0,r,.003,gold,metal,half,0,0,24);
+     for(const y of [.016,.101]){
+       at(0,y,0,0,()=>turning([[0,0],[.118,0],[.125,.008],[.125,.046],[.117,.057],[0,.058]],0xdf893c,plush,26));
+       cyl(0,y+.029,0,.126,.127,.029,0xf9b75d,plush,26)
+     }
+     cyl(0,.083,0,.121,.123,.029,ivory,silk,24);
+     cyl(0,.097,0,.121,.123,.012,berry,silk,24);
+     cyl(0,.159,0,.113,.12,.018,ivory,plush,22);
+     for(let i=0;i<14;i++){
+       const a=i*TAU/14;
+       oval(.098*s(a),.17+.002*s(i*4),.098*c(a),.032,.021,.032,light,plush,9,6)
+     }
+     for(const [x,z,r] of [[-.051,.037,.043],[.043,.043,.046],[.016,-.047,.05]]){
+       oval(x,.192,z,r*.83,r,r*.83,berry,plush,9,6);
+       for(let row=0;row<3;row++)for(let i=0;i<6-row;i++){
+         const a=TAU*i/(6-row)+row*1.48,f=r*(.676-.15*row);
+         orb(x+f*s(a),.184+r*row*.463,z+f*c(a),.016,.016,.016,i%2?0xe43a44:0xc51f40,silk,1)
+       }
+     }
+     for(const [x,z] of [[.08,-.014],[-.052,-.043],[-.009,.072]])
+       oval(x,.19,z,.022,.023,.022,0x3d3d75,silk,10,7)
+   })
+ }
  function lamp(col){
    turning([[.138,.009],[.144,.036],[.082,.051],[.042,.109],[.021,.184],[.015,.377],[.051,.433]],brass,metal,14);
    cyl(0,.527,0,.105,.225,.232,vanilla,bright,12);
@@ -578,12 +618,12 @@ function buildExpressCar(api){
  }
  function service(d,z,id){
    at(1.799*d,.94,z,-d*half,()=>{
-     const china=id%3===0?0xcaf0d4:cream;
+     const china=id%3===0?0xcaf0d4:cream,stowaway=d>0&&z===bays[1];
      at(.313,.001,.378,-.318,()=>cup(china));
-     at(-.289,.001,-.395,.141,()=>cup(china));
+     if(stowaway)teaForTwo();else at(-.289,.001,-.395,.141,()=>cup(china));
      if(id%2){
        at(.181,.001,-.016,.463,()=>{volume(claret,.277,0);volume(teal,-.037,.118)});
-       at(-.232,.002,.314,-.377,()=>cake())
+       if(!stowaway)at(-.232,.002,.314,-.377,()=>cake())
      }else{
        at(.181,.001,-.016,.613,()=>pot(china),.937);
        at(-.233,.002,.341,-.157,()=>cake())
@@ -715,6 +755,9 @@ function buildExpressCar(api){
    for(let j=0;j<3;j++){
      const mist=new T.MeshBasicMaterial({map:halo,transparent:true,depthWrite:false,opacity:.118,blending:T.AdditiveBlending,side:T.DoubleSide});
      const g=batch('茶香',()=>{
+       at(2.187,1.119,-5.442,0,()=>{
+         for(let i=0;i<4;i++)plane(.027*s(i*1.78),.037*i,0,.094,.164,cream,mist,i*.84)
+       });
        for(const d of both)for(const z of bays){
          if(!z)continue;
          at(1.421*d,1.117,z+d*.313,0,()=>{

@@ -556,6 +556,8 @@ const sunGarden=(()=>{
   })
  }
  return registerZone({id:'solarium',name:'時砂遺庭',spawn:[0,31.698,0,-.073],paths,
+  // A shared photo should never strand a new traveller beyond the locked river.
+  viewpoints:{get bird(){return journal.state['solarium/bridge']?(camera.aspect<.8?[0,-20.25,0,-.458]:[4.2,-22.26,-.749,-.397]):null}},
   fog:[0xf6bc9b,.0063],terrain:level,light:[0xd0deff,1.933,0xd098a0,0xffde9b,2.2],build})
 })();
 

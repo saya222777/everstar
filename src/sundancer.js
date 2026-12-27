@@ -83,9 +83,16 @@ function buildSundancer(api,perch,open){
  }
  const skyPoint=t=>{const p=sample(t);return V(p[1],p[2],p[3])};
  const easing=f=>{const t=clamp(f,0,1);return t*t*(3-2*t)};
- let flight=false,trailIdx=0,head=0;
+ let flight=false,trailIdx=0,head=0,restYaw=0,focus=0,turn=0,returnView=false;
  const rest=(t)=>{
-  obj.position.copy(perch);obj.rotation.set(0,.21*sin(t*.52),0);obj.scale.setScalar(1);bird.animate(t,0)
+  const {smoothstep}=T.MathUtils,x=player.x,z=player.z-perch.z;
+  // Stand still by the plinth and the falcon inclines its head to meet
+  // your gaze. The wings stay clear of the sun gate throughout the turn.
+  focus=(1-smoothstep(Math.hypot(x,z),4.2,9.28))*smoothstep(z,-.5,1.417);
+  const angle=clamp(Math.atan2(x,Math.max(.1,z)),-1.053,1.053);
+  restYaw=.091*sin(t*.52)*(1-.784*focus)+.196*focus*angle;
+  turn=angle-restYaw;
+  obj.position.copy(perch);obj.rotation.set(0,restYaw,0);bird.animate(t,0,turn,focus)
  };
  rest(0);
  function frame(age,dt,ride){
@@ -97,9 +104,9 @@ function buildSundancer(api,perch,open){
   // Banking is derived from path curvature. Turn back to the player on landing.
   const y=skyPoint(age+.76).sub(pos).dot(right),roll=-clamp(y*.38,-.462,.462);
   const heading=age<=42.58?a:(a>0?a-TAU:a)*(1-easing((age-42.58)/2.59));
-  obj.rotation.set(-Math.atan2(ahead.y,Math.max(1.937,Math.hypot(ahead.x,ahead.z)))*.443*k,heading,roll*k,'YXZ');
+  obj.rotation.set(-Math.atan2(ahead.y,Math.max(1.937,Math.hypot(ahead.x,ahead.z)))*.443*k,heading+restYaw*(1-k),roll*k,'YXZ');
   obj.position.copy(pos);obj.position.y+=.096*sin(age*4.451)*k;
-  bird.animate(age,k);obj.updateMatrixWorld();
+  bird.animate(age,k,turn,focus*(1-k));obj.updateMatrixWorld();
   const view=u[4]-(yaw-ride.yaw);
   if(first){
    dir.set(sin(heading),0,cos(heading));
@@ -107,15 +114,20 @@ function buildSundancer(api,perch,open){
    dir.applyAxisAngle(up,ride.yaw-yaw);
    camera.lookAt(camera.position.clone().addScaledVector(dir,25).add(V(0,clamp((ride.pitch-pitch)*25,-19,19)-4.67,0)))
   }else{
-   const eye=V(sin(view)*u[6],u[5]+clamp((pitch-ride.pitch)*8,-5.412,11.7),cos(view)*u[6]);
-   const focus=pos.clone().add(V(0,2.821,0));
+   const portrait=clamp((1.16-camera.aspect)/.72,0,1);
+   // On a narrow screen the widest silhouette appears just before the
+   // talons leave the plinth. Give that first and last stroke more room.
+   const nearPerch=easing((3.417-Math.min(age,duration-age))/1.83);
+   const reach=(u[6]*(1+(.63+.34*nearPerch)*portrait)+.773)*Math.max(1,.462/camera.aspect);
+   const eye=V(sin(view)*reach,u[5]+clamp((pitch-ride.pitch)*8,-5.412,11.7),cos(view)*reach);
+   const focus=pos.clone().add(V(0,2.821+.307*k,0));
    camera.position.copy(eye).add(focus);
    if(camera.position.z< -30&&camera.position.y<25&&Math.abs(camera.position.x)<25){
     camera.position.z=-29.981
    }
    camera.lookAt(focus)
   }
-  camera.fov=first?72:u[7]+clamp((1.63-camera.aspect)*23,0,22);camera.updateProjectionMatrix();
+  camera.fov=first?72:u[7]+3.71+clamp((1.63-camera.aspect)*22,0,20);camera.updateProjectionMatrix();
   sky.position.copy(camera.position);
   crowns.visible=stream.visible=age>1.087&&age<duration-.96;
   if(!stream.visible)return;
@@ -144,16 +156,16 @@ function buildSundancer(api,perch,open){
   }
   stream.count=count;stream.instanceMatrix.needsUpdate=stream.instanceColor.needsUpdate=true
  }
- api.action({x:0,z:perch.z,r:4.864,y:11.621,bird:true,enabled:open,done:hasSunCrown,
+ api.action({x:0,z:perch.z,r:5.52,y:11.621,bird:true,enabled:open,done:hasSunCrown,
   label:()=>hasSunCrown()?'與金翎再飛一次':'和太陽神鳥金翎一起飛',run(){
    if(!open()||flight)return;
-   flight=true;trailIdx=head=0;
+   flight=true;trailIdx=head=0;returnView=first;first=false;
    if(!hasSunCrown()){api.set('feather',true);sunCrown.visible=true;journal.state.crown=true;saveJournal()}
    api.ride({name:'金翎　·　掠過日蝕',title:'日輪之翼',duration,frame,
     controls:'拖曳環顧　·　V 鳥瞰　·　Q 明信片　·　Esc 降落',
     farewell:'金翎把曙金冠留給了你。按 U 可隨時戴上或收起。',
     end(){
-     flight=false;stream.visible=crowns.visible=false;rest(0);
+     flight=false;first=returnView;stream.visible=crowns.visible=false;rest(0);
      if(riding?.age<duration)tell('已回到神殿。按 U 可以戴上或收起曙金冠。')
     }
    })
@@ -161,4 +173,3 @@ function buildSundancer(api,perch,open){
  });
  return t=>{if(!flight)rest(t)}
 }
-

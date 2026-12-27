@@ -445,136 +445,83 @@ registerZone({id:'dungeon',name:'沉鐘地牢',spawn:[0,13.1,0,-.085],viewpoints
  paths:[[0,1,27.52,38]],outdoor:false,fog:[0x16213d,.022],light:[0xabbcff,2.18,0x8197b9,0xffcb87,1.09],build:dungeon});
 
 
-/* The manta's leading and trailing edges are cut separately so the tips trail
-   the shoulders as the fins flex. Texture and fin curves share the same UVs. */
+// The lyre calls the ray into the light. Only the ornament, the two comet
+// threads and the constellation belong to the cave. The skin swims on its own.
 function mantaRay(small){
  const animal=new T.Group();scene.add(animal);
- const darkBlue=0x193368,skyBlue=0x58cffa;
- const satin=new T.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x92b8e6,emissive:0x06102a});
- function detail(points,r,c,m=satin){
-  const path=new T.CatmullRomCurve3(points.map(p=>V(...p)));
-  path.arcLengthDivisions=36;
-  const geo=new T.TubeGeometry(path,small?7:12,r,small?4:6,false);
-  b.emit(geo,matrix(0,0,0,1,1,1,0,0,0),c,m);geo.dispose()
- }
- batch('晶潮鰩',()=>{
-  orb(0,.04,-.09,1.52,.66,2.42,darkBlue,satin,1);
-  orb(0,-.18,.19,1.46,.55,2.24,skyBlue,satin,1);
-  orb(0,-.38,.33,1.33,.41,1.86,0xa9f7f8,satin,1);
-  orb(0,.013,1.58,1.28,.621,.87,0x245095,satin,1);
-  orb(0,-.21,2.11,1.1,.328,.396,0xacfefa,satin,1);
-  detail([[-.41,-.145,2.456],[-.24,-.204,2.49],[0,-.223,2.506],[.24,-.204,2.49],[.41,-.145,2.456]],.03,0x20224d,unlit);
-  for(const s of sides){
-   orb(s*.804,.046,2.203,.259,.26,.211,0x242259,satin,1);
-   orb(s*.804,.037,2.341,.197,.197,.113,0xffaf48,unlit,1);
-   orb(s*.794,.033,2.407,.162,.161,.087,0x071533,unlit,1);
-   orb(s*.74,.101,2.477,.047,.051,.022,0xfffaff,unlit,1);
-   orb(s*.847,-.027,2.486,.025,.026,.012,0x99ffff,unlit,1);
-   for(let j=0;j<3;j++){
-    orb(s*(.483+.062*j),-.132,2.448-j*.017,.024,.026,.017,ivory,unlit);
-    const z=1.01-j*.397;
-    detail([[s*.474,-.781,z-.065],[s*.7,-.727,z],[s*.878,-.662,z+.188]],.031,0x3282b4);
-    detail([[s*.474,-.784,z-.099],[s*.7,-.728,z-.036],[s*.878,-.662,z+.15]],.012,ivory,unlit)
-   }
-   detail([[s*.107,.377,2.255],[s*.337,.311,2.29],[s*.631,.358,2.17],[s*.986,.313,1.98]],.022,gold,unlit);
-   for(let j=0;j<6;j++){
-    const a=j*PI/8;
-    orb(s*(.89-.079*j),-.665,-.11-.19*j,.089,.081,.078,0x2773ba,unlit);
-    orb(s*(1.04+.27*sin(a)),.11+.28*sin(a),1.78-j*.32,.059,.061,.066,gold,unlit);
-   }
-   const horn=new T.CatmullRomCurve3([V(s*1.06,.02,1.52),V(s*1.36,-.15,2.12),V(s*1.33,-.22,2.79),V(s*1.23,.11,3.27),V(s*1.47,.34,3.54)]).getPoints(12);
-   for(let j=0;j<12;j++)beam(...horn[j].toArray(),...horn[j+1].toArray(),.286-.021*j,
-     [3,7].includes(j)?0xfbd27a:j<4?0x3664af:0x6ee2ee,[3,7].includes(j)?unlit:satin,9,.269-.021*j,true);
-   for(let j=1;j<=12;j++){
-    const r=.295-.021*j;
-    orb(...horn[j].toArray(),r,r,r,j<4?0x3664af:0x6ee2ee,satin)
-   }
-   for(let j=0;j<3;j++){
-    const v=horn[4+j];
-    orb(v.x-s*.14,v.y-.083,v.z,.041,.044,.057,ivory,unlit)
-   }
-   for(let j=0;j<3;j++){
-    const base=s*(.26+j*.24);
-    beam(base,.48,1.12,base*1.36,1.42-j*.2,.44,.186,j===0?0xf1d89b:crystalBlue,unlit,5,.001)
-   }
-  }
-  charm(0,.315,2.412,.214,0xffedb1);
-  at(0,-.809,.59,0,()=>{
-   ring(0,0,0,.267,.017,0x426cb9,unlit,0,0,0,22);
-   charm(0,0,.02,.318,0x2e5aba);charm(0,0,.025,.196,ivory)
-  },1,PI/2);
-  ring(0,1.64,0,1.45,.031,0xffdb88,unlit,PI/2);
-  ring(0,1.64,0,1.29,.016,0xffdb88,unlit,PI/2);
-  at(0,1.64,0,0,()=>spokes(12,()=>orb(0,0,1.48,.041,.095,.046,0xfffdad,unlit)));
+ const {root,mesh,pose,tail}=makeCrystalRay(),scale=12.3;
+ animal.add(root);root.scale.setScalar(scale);root.position.set(0,-.103*scale,-.228*scale);
+ const circlet=batch('潮月暈',()=>{
+  ring(0,0,0,1.25,.018,0xffd382,unlit,PI/2);
+  ring(0,0,0,1.163,.009,ivory,unlit,PI/2);
+  spokes(12,i=>charm(0,0,1.25,i%3?.063:.126,i%3?ivory:gold))
  },animal,false);
- const pattern=paint(small?512:1024,small?256:512,ctx=>{
-  const w=1024,h=512;if(small)ctx.scale(.5,.5);
-  const g=ctx.createLinearGradient(0,0,w,h);['#38c4e4','#144385','#303188','#8956c2','#69fded'].forEach((v,i)=>g.addColorStop(i/4,v));
-  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-  for(let j=0;j<14;j++){
-   const x=50+j*71,y=rand(68,188);
-   ctx.beginPath();ctx.moveTo(x-67,510);ctx.quadraticCurveTo(x,477,x+89,512-y);
-   ctx.quadraticCurveTo(x+13,489,x+29,510);
-   ctx.fillStyle=j%2?'#7cf9ff73':'#d79bfa77';ctx.fill();
-   ctx.strokeStyle='#80fcfc';ctx.lineWidth=2;ctx.stroke();
-   compassStar(ctx,x+58,514-y*.56,13,4,'#dfffff')
-  }
-  for(const [x,y] of [[308,155],[534,384],[866,132]]){
-   const glow=ctx.createRadialGradient(x,y,0,x,y,126);
-   glow.addColorStop(0,'#2198fe');glow.addColorStop(1,'#bf58ff00');
-   ctx.fillStyle=glow;ctx.fillRect(x-128,y-128,256,256)
-  }
-  for(let i=0;i<200;i++)compassStar(ctx,rand(0,w),rand(0,h),rand(1,6),4,'#affaff');
-  for(let j=0;j<5;j++){
-   ctx.beginPath();
-   for(let x=0;x<=w;x+=3){
-    const y=h*(.49+.23*sin(x*.008+j*.11)+j*.019+.014*sin(x*.037));
-    ctx.lineTo(x,y)
-   }
-   ctx.strokeStyle=j%4?'#85fff47a':'#c0ffffe9';ctx.lineWidth=j%4?2:4;ctx.stroke();
-  }
-  for(let j=0;j<8;j++){
-   const x=80+125*j,y=h*(.49+.23*sin(x*.008)+.025*sin(x*.037));
-   compassStar(ctx,x,y,50,4,'#ffe69c',.21);strokeCircle(ctx,x,y,26,'#d5fffc',3)
-  }
-  ctx.save();ctx.translate(304,144);
-  strokeCircle(ctx,0,0,87,'#ffe9ae',3);strokeCircle(ctx,0,0,74,'#8ef4ff',2);
-  ctx.beginPath();ctx.arc(0,0,60,PI*.31,PI*1.69);ctx.arc(30,-12,53,-1.41,1.42,true);ctx.fillStyle='#ffeb99';ctx.fill();
-  compassStar(ctx,29,0,33,4,'#d5ffff');ctx.restore();
-  ctx.fillStyle='#96ffff';ctx.fillRect(0,0,w,14);ctx.fillRect(0,h-12,w,12);
-  ctx.fillStyle='#f9c66d';ctx.fillRect(0,20,w,5);ctx.fillRect(0,h-23,w,5)
+ // Local-space attachment points follow the bones, including the curled tail.
+ const worldToBody=new T.Matrix4(),q=V();
+ const strands=sides.map(s=>{
+  const g=new T.PlaneGeometry(1,1,1,tail.length-1);
+  const ribbon=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffd07a,side:T.DoubleSide}));
+  ribbon.frustumCulled=false;animal.add(ribbon);
+  const gem=batch('引潮珠',()=>orb(0,0,0,.075,.085,.121,ivory,unlit),animal,false);
+  return {s,gem,p:g.attributes.position}
  });
- const wings=[];
- for(const s of sides){
-  const wing=new T.Mesh(new T.PlaneGeometry(1,1,32,18),new T.MeshBasicMaterial({map:pattern,side:T.DoubleSide}));
-  wing.frustumCulled=false;animal.add(wing);wings.push([s,wing.geometry.attributes.position])
- }
- const tails=[];
- for(const i of [-1,0,1]){
-  const geo=new T.PlaneGeometry(1,1,1,38),obj=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:i===0?0x81f8fe:0xffcf90}));
-  obj.frustumCulled=false;animal.add(obj);
-  const gem=batch('引潮珠',()=>orb(0,0,0,.11,.13,.17,ivory,unlit),animal,false);
-  tails.push([i,geo.attributes.position,gem])
- }
- function swim(t){
-  for(const [s,attr] of wings){
-   for(let i=0;i<attr.count;i++){
-    const u=(i%33)/32,v=Math.floor(i/33)/18;
-    const x=.64+u*5.57,z=1.95-2.57*u*u-4.05*v*Math.pow(1-u,.77);
-    const y=.38*sin(PI*v)*(1-u)+1.86*Math.pow(u,1.38)*sin(t*1.74-u*2.17-v*.8)+.09*cos(z*2.8+t*3)*u;
-    attr.setXYZ(i,x*s,y,z)
+ function trace(t){
+  worldToBody.copy(animal.matrixWorld).invert();
+  for(const {s,gem,p} of strands){
+   for(let i=0;i<tail.length;i++){
+    const u=i/(tail.length-1);
+    q.setFromMatrixPosition(tail[i].matrixWorld).applyMatrix4(worldToBody);
+    q.x+=s*(.59+.53*u+.18*sin(1.87*t-u*4));
+    q.y+=u*.29*cos(1.7*t-u*6+s*.8);
+    const r=.042-.031*u;
+    p.setXYZ(i*2,q.x-r,q.y-r,q.z);p.setXYZ(i*2+1,q.x+r,q.y+r,q.z);
+    if(i===tail.length-1)gem.position.copy(q)
    }
-   attr.needsUpdate=true
+   p.needsUpdate=true
   }
-  for(const [s,attr,gem] of tails){
-   for(let j=0;j<=38;j++){
-    const u=j/38,x=s*(.42+.67*u)+.82*u*sin(t*1.66-6*u+s*.19),y=.55*u*cos(t*1.55-9*u+s*.6),z=-1.16-u*(6.22-s*s*1.22);
-    const r=(1-u*.87)*(s?.085:.216);
-    attr.setXYZ(j*2,x-r,y,z);attr.setXYZ(j*2+1,x+r,y+.046,z);
-    if(j===38)gem.position.set(x,y,z)
-   }
-   attr.needsUpdate=true
+ }
+ const pins=[],{position,normal}=mesh.geometry.attributes;
+ // Find the leading edge by silhouette, so simplification may reorder vertices.
+ for(const s of sides)for(let j=0;j<8;j++){
+  const u=j/7,x=s*(.18+.304*u);
+  let index=0,min=Infinity;
+  for(let i=0;i<position.count;i++){
+   const score=260*(position.getX(i)-x)**2-position.getZ(i)+.012*normal.getY(i);
+   if(score<min){min=score;index=i}
   }
+  const anchor=V().fromBufferAttribute(position,index).addScaledVector(V().fromBufferAttribute(normal,index),.003);
+  pins.push({index,anchor,u})
+ }
+ const sparkle=paint(64,64,c=>{
+  const g=c.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.26,'#ffffff49');g.addColorStop(1,'#ffffff00');
+  c.fillStyle=g;c.fillRect(0,0,64,64);
+  c.fillStyle='#fff';c.moveTo(32,1);
+  for(const [x,y] of [[54,32],[32,63],[10,32],[32,1]])c.quadraticCurveTo(32,32,x,y);
+  c.fill()
+ });
+ const points=new T.BufferGeometry(),stars=new T.Points(points,new T.PointsMaterial({
+  size:small?.58:.68,vertexColors:true,transparent:true,map:sparkle,depthWrite:false,blending:T.AdditiveBlending
+ }));
+ stars.name='晶潮鰩・琴弦星圖';stars.frustumCulled=false;root.add(stars);
+ const xyz=new T.Float32BufferAttribute(new Float32Array(pins.length*3),3),colors=xyz.clone();
+ points.setAttribute('position',xyz);points.setAttribute('color',colors);
+ function swim(t,near,chord,called,viewer){
+  const answer=called?Math.exp(-(((chord-17)/4.3)**2)):0;
+  const turn=near*Math.atan2(viewer.x-animal.position.x,viewer.z-animal.position.z);
+  pose(t,near,answer,turn);
+  animal.rotation.y+=.7*turn;
+  circlet.position.set(0,1.77+.1*sin(t*1.39)+.16*answer,.1);
+  circlet.rotation.set(-.075+.08*cos(t*.73),t*.26,.09*sin(t*.62));
+  animal.updateMatrixWorld(true);trace(t);
+  for(let j=0;j<pins.length;j++){
+   const {index,anchor,u}=pins[j];
+   mesh.applyBoneTransform(index,q.copy(anchor));xyz.setXYZ(j,q.x,q.y,q.z);
+   const wave=Math.exp(-(((chord-12-13*u)/3.2)**2));
+   const m=.05+(.38+.39*near)*Math.pow(.5+.5*cos(2.12*t-u*5.3),8)+1.8*wave;
+   colors.setXYZ(j,m,m*.76,m*.39)
+  }
+  xyz.needsUpdate=colors.needsUpdate=true
  }
  return {animal,swim}
 }
@@ -1493,16 +1440,16 @@ function cave(api){
   distance+=((called?1:0)-distance)*(1-Math.exp(-dt*.91));
   const orbit=t*.195,cruise=1-distance;
   animal.position.set(7.1*sin(orbit)*cruise,6.35+.73*sin(t*.86)-1.26*distance,-14.82+3.3*cos(orbit)*cruise+4.16*distance);
-  animal.rotation.set(.157+.068*cos(t*.77),.58*cos(orbit)*cruise,-.29*sin(t*.89)*cruise);
+  animal.rotation.set(.245+.058*cos(t*.77)+.247*distance,.58*cos(orbit)*cruise,-.29*sin(t*.89)*cruise);
   animalLight.position.copy(animal.position);animalLight.position.y-=2.1;
-  aura.position.copy(animal.position);swim(t);
+  aura.position.copy(animal.position);swim(t,distance,uniforms.chord.value,called,p);
   wake.set(animal.position.x,animal.position.z);
   lift+=((twinkle?1:0)-lift)*(1-Math.exp(-dt*1.02));
   jellies(t,lift)
  })
 }
 registerZone({id:'cave',name:'晶潮洞窟',spawn:[0,15.32,0,-.094],
- viewpoints:{amethyst:[.37,16.9,-.963,-.124]},
+ viewpoints:{amethyst:[.37,16.9,-.963,-.124],manta:[2.35,-3.03,-.303,-.391]},
  paths:[[0,12,5.34,12.24],[0,.47,14,10.94],[0,21,10,6],[-10.5,.5,7.13,3.57],[10.5,.5,7.13,3.57],[-18.5,0,9.1,10],[18.5,0,9.1,10]],
  outdoor:false,fog:[0x242554,.025],light:[0xafcfff,2.7,0xa687ea,0x759dfa,1.12],build:cave});
 

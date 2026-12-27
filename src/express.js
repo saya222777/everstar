@@ -137,7 +137,7 @@ const academyExpress=(()=>{
   },scene,false);
   return g
  }
- function caseBox(x,y,z,angle,width,color,h=.743,d=.747){
+ function caseBox(x,y,z,angle,width,color,h=.743,d=.747,blanket=false){
   at(x,y,z,angle,()=>{
    const w=width;
    shadow(0,.009,0,w*1.706,d*2.234);
@@ -150,7 +150,7 @@ const academyExpress=(()=>{
     for(const k of [-1,1])for(const dir of [-1,1])box(s*(w*.5-.061),h*.5+k*(h*.5-.068),dir*(d*.5-.034),.142,.157,.104,gold,metal)
    }
    box(0,h*.693,d*.521,.231,.207,.057,gold);jewelLock();
-   curved([[-.171,h,0],[-.147,h+.132,0],[.14,h+.132,0],[.179,h,0]],.048,0x332439,normal,8);
+   if(!blanket)curved([[-.171,h,0],[-.147,h+.132,0],[.14,h+.132,0],[.179,h,0]],.048,0x332439,normal,8);
    if(width>1.28){
     at(-.179,h*.394,d*.5+.017,0,()=>{
      box(0,0,0,.207,.236,.02,cream);
@@ -161,60 +161,74 @@ const academyExpress=(()=>{
    
   })
  }
- // The stowaway naps on the platform and wakes for tea on the train.
- function stowaway(api,onBoard){
-  const cinnamon=0xc65427,fawn=0xee883f,sock=0xffdda4,scarf=0x29797a;
-  const fur=(x,y,z,w,h,d,col,a=0)=>b.emit(roundIco,matrix(x,y,z,w,h,d,0,0,a),col,base);
-  const nest=new T.Group();scene.add(nest);
-  if(onBoard){
-   nest.position.set(1.749,.684,-6.398);nest.rotation.y=-.874;
-   nest.scale.setScalar(.79)
-  }else{
-   nest.position.set(-8.217,2.804,16.136);
-   nest.rotation.y=.86
-  }
-  batch('候車室 • 藍圍巾',()=>{
-   fur(0,.025,0,.731,.105,.484,scarf);
-   for(const s of [-1,1])fur(.471*s,.047,.148,.047,.063,.264,0xe4ab5c);
-   fur(.104,.302,-.09,.54,.269,.32,cinnamon);
-   fur(.358,.181,.156,.302,.158,.179,fawn,-.16);
-   fur(.161,.135,.342,.193,.109,.135,sock,-.048);
-   for(const s of [-1,1])fur(-.23+s*.155,.122,.371,.111,.084,.136,sock);
-   fur(-.154,.295,.12,.357,.204,.317,scarf);
-   fur(-.421,.193,.349,.109,.221,.042,scarf,-.555);
-   orb(-.494,.053,.379,.07,.063,.06,0xffbf56,base,1)
-  },nest,false);
-  const head=batch('候車室 • 橘尾巴',()=>{
-   fur(0,0,0,.388,.343,.326,fawn);
-   for(const s of [-1,1]){
-    at(s*.239,.248,.004,0,()=>{
-     cyl(0,.054,0,.023,.154,.39,cinnamon,base,8);
-     face([[-.091,-.073],[0,.159],[.091,-.073]],.111,0x653344)
-    },1,-.115,-s*.333);
-    fur(s*.144,-.104,.187,.211,.122,.138,sock,s*.287);
-    curved([[s*.218,.046,.243],[s*.157,.01,.298],[s*.105,.035,.313]],.014,ink,base,5,5);
-    fur(s*.221,-.052,.271,.048,.028,.015,0xf28e77)
+ // The stowaway travels with a folded wool blanket. Its corner hangs over
+ // the top suitcase and the handle is folded flat underneath it.
+ function foxBlanket(nest){
+  const cloth=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  batch('月台上的小毛毯',()=>{
+   const edge=(x,z)=>z+.007*Math.cos(16*x)+.003*Math.sin(28*x);
+   const fold=(x,v)=>{
+    const a=clamp((v-.77)/.105,0,1)*PI*.5;
+    const y=.046+.016*(1-x*x)+.055*(Math.cos(a)-1)-.196*clamp((v-.875)/.125,0,1);
+    return [x*.618,y,edge(x,-.409+.781*Math.min(1,v/.77)+.057*Math.sin(a))]
+   };
+   const pos=[],idx=[],n=32,m=34;
+   for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+    pos.push(...fold(2*i/n-1,j/m));
+    if(i<n&&j<m){
+     const k=i*(m+1)+j;
+     idx.push(k,k+1,k+m+1,k+1,k+m+2,k+m+1)
+    }
    }
-   fur(0,-.093,.317,.133,.104,.095,sock);
-   fur(0,-.049,.402,.063,.04,.036,ink)
-  },nest,false);
-  const eyes=batch('橘尾巴 • 醒來',()=>{
-   for(const s of [-1,1]){
-    fur(s*.155,.041,.293,.047,.06,.026,ink);
-    fur(s*.142,.057,.32,.014,.016,.011,cream)
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);
+   g.computeVertexNormals();b.emit(g,matrix(0,0,0,1,1,1,0,0,0),0x1c5163,cloth);g.dispose();
+   for(const v of [.976,.989,1])curved(Array.from({length:19},(_,i)=>fold(i/9-1,v)),v===1?.01:.004,v===.976?0xe3b673:0x72b6a5,cloth,26,4);
+   for(let j=0;j<26;j++){
+    const [x,y,z]=fold(j/12.5-1,1);
+    beam(x,y,z,x+.009*Math.sin(j*2.1),y-.039-.012*Math.sin(j*1.14),z+.004,.006,0x4c8a89,cloth,4,.004)
    }
-  },head,false);
-  let awake=onBoard&&api.get('tea',false)?1:0;
-  function pose(t,dt){
-   awake+=((onBoard&&api.get('tea',false)?1:0)-awake)*(1-Math.exp(-dt*3.6));
-   head.position.set(-.186,.476+awake*.206+.012*Math.sin(2.054*t),.171);
-   head.rotation.set(onBoard?-.19+.117*awake:.387,.172*Math.sin(t)*awake,-.214+.163*awake);
-   eyes.visible=awake>.33;
-   eyes.scale.y=awake*(1-.96*Math.max(0,Math.sin(2.24*t))**149)
-  }
-  pose(0,0);api.tick(pose)
+   for(const s of [-1,1])for(const a of [.875,.92,1]){
+    curved(Array.from({length:41},(_,j)=>fold(a*s,j/40)),a===1?.013:.005,a===.875?0xe3b673:0x72b6a5,cloth,36,4)
+   }
+  },nest,false)
  }
- function trunkCart(x,z,a){
+ // The platform and carriage are mutually exclusive. Move the same
+ // texture, geometry and skeleton between their two local transforms.
+ let trainFox;
+ function stowaway(api,onBoard){
+  const nest=new T.Group();scene.add(nest);
+  const {root,pose}=trainFox??=makeTrainFox();
+  nest.name=onBoard?'小乘客的窗邊座位':'小乘客的行李車';
+  const rest=new T.Group();nest.add(rest);
+  if(onBoard){
+   nest.position.set(1.755,.653,-6.386);nest.rotation.y=-.894;
+   rest.scale.setScalar(1.021)
+  }else{
+   nest.position.set(-8.326,2.804,16.002);nest.rotation.y=.577;
+   foxBlanket(nest);rest.position.y=.057;rest.rotation.y=.156;rest.scale.setScalar(1.129)
+  }
+  batch('小乘客的影子',()=>{
+   shadow(0,-.006,0,1.18,.93);
+   shadow(-.178,-.004,.193,.68,.472);
+   shadow(.187,-.004,.245,.722,.502)
+  },rest,false);
+  let awake=onBoard&&api.get('tea',false)?1:0,gaze=0,tea=10;
+  function tick(t,dt,p){
+   if(root.parent!==rest)rest.add(root);
+   tea+=dt;
+   if(onBoard){
+    awake+=((api.get('tea',false)?1:0)-awake)*(1-Math.exp(-2.06*dt));
+    const dx=p.x-nest.position.x,dz=p.z-nest.position.z;
+    const look=Math.hypot(dx,dz)<3.5?clamp(Math.atan2(dx,dz)-nest.rotation.y-.161,-.321,.321):0;
+    gaze+=(look-gaze)*(1-Math.exp(-dt*3.8))
+   }
+   pose(t,awake,tea,gaze,!onBoard)
+  }
+  tick(0,0,nest.position);api.tick(tick);
+  return ()=>{tea=0}
+ }
+ function trunkCart(x,z,a,blanket=false){
   at(x,0,z,a,()=>{
    for(const s of [-1,1]){
     beam(s*.756,.365,-.897,s*.756,2.331,-.897,.068,gold,metal);
@@ -226,7 +240,7 @@ const academyExpress=(()=>{
    caseBox(-.124,1.347,.273,-.116,1.485,teal,.585);
    caseBox(0,.589,-.546,.041,1.683,wood,1.086);
    caseBox(.083,1.685,-.516,-.126,1.408,red,.424,.612);
-   caseBox(-.045,2.094,-.167,.158,1.327,green,.71,.736);
+   caseBox(-.045,2.094,-.167,.158,1.327,green,.71,.736,blanket);
    
   })
  }
@@ -352,8 +366,8 @@ const academyExpress=(()=>{
   batch('驛站 • 等候發車',()=>{
    box(5,-1.866,0,5.338,.354,155,0x3b2e3a,flat);
    rollingStock(2,true);
-   for(const [x,z,a] of [[-8.217,16.136,.419],[-7.126,-10.223,2.228],[-1.287,-19.298,-.747]]){
-    trunkCart(x,z,a);obstacle(x,z,1.351,2.971)
+   for(const [x,z,a,blanket] of [[-8.217,16.136,.419,true],[-7.126,-10.223,2.228],[-1.287,-19.298,-.747]]){
+    trunkCart(x,z,a,blanket);obstacle(x,z,1.351,2.971)
    }
    for(const z of [-18.626,-2.778,4.648,11.826]){
     const x=-9.269;
@@ -656,7 +670,8 @@ const academyExpress=(()=>{
   return group
  }
  function cabin(api){
-  const inside=grouped('觀景車廂',()=>{buildExpressCar(api);stowaway(api,true)});
+  let offerTea;
+  const inside=grouped('觀景車廂',()=>{buildExpressCar(api);offerTea=stowaway(api,true)});
   const outside=grouped('暮星鐵道 • 星海一號',()=>{
    buildExpressEngine(api);
    batch('星海號 • 四節車廂',()=>rollingStock(4),scene,false)
@@ -688,10 +703,10 @@ const academyExpress=(()=>{
    dusk=!dusk;api.set('moon',dusk);api.burst(-1.67,1.14,5.073,0xffdf6c);api.say(dusk?'窗上的晚霞慢慢褪去。左邊是晚星，右邊有一輪滿月。':'桃色的晚霞又漫進了車廂。')
   }});
   api.action({x:0,z:-5.125,y:2.416,r:1.893,label:'與小乘客分享下午茶',run(){
-   api.burst(1.713,1.224,-5.127,0xffc662);
+   api.burst(2.178,1.158,-5.443,0xffc662);
    const firstTea=!api.get('tea',false);
-   api.set('tea',true);
-   api.say(firstTea?'「這杯是你的。」聞見茶香，月台上那隻繫藍圍巾的小狐狸也醒了。牠居然跟著上了車！':'「這杯是你的。」窗外的浮島緩緩倒退，桌上的茶還是熱的。走到車廂盡頭，可以選下一站。',5900)
+   api.set('tea',true);offerTea();
+   api.say(firstTea?'「這杯是你的。」聞見茶香，月台上那隻繫藍圍巾的小狐狸也醒了。牠居然跟著上了車！':'小狐狸又嗅了嗅茶香，歪著頭望向你。想繼續旅行的話，走到車廂盡頭就能選下一站。',5200)
   }});
   for(const s of [-1,1]){
    api.action({x:2.037*s,z:0,y:1.948,r:2.574,excursion:s,label:s<0?'從左窗飛出去　·　追晚霞':'從右窗飛出去　·　追月亮',
@@ -731,9 +746,9 @@ const academyExpress=(()=>{
    if(!riding)camera.rotateZ(.0034*Math.sin(t*2.045))
   })
  }
- registerZone({id:'station',name:'暮星驛站',spawn:[-4.185,18.691,.395,-.116],paths:[[-4.682,0,14.81,49.539]],
+ registerZone({id:'station',name:'暮星驛站',spawn:[-4.185,18.691,.395,-.116],viewpoints:{luggage:[-6.662,17.16,-1.013,-.695]},paths:[[-4.682,0,14.81,49.539]],
   light:[0xffecd3,2.17,0xa293cd,0xffd195,1.987],fog:[0x9c7391,.009],build:depot});
- registerZone({id:'express',name:'星海列車',spawn:[0,9.042,0,-.024],paths:[[0,0,5.51,26.186]],
+ registerZone({id:'express',name:'星海列車',spawn:[0,9.042,0,-.024],viewpoints:{tea:[.446,-5.114,.788,.296]},paths:[[0,0,5.51,26.186]],
   light:[0xfff0df,2.353,0xbe99b1,0xffd08f,1.931],fog:[0x9c7391,.009],build:cabin});
  return {campusGate}
 })();
