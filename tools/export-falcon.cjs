@@ -1,5 +1,5 @@
 // node tools/export-falcon.cjs <output-directory> [path-to-gltf-validator]
-// Keep body and wings independently editable in Blender, with a single armature
+// Keep body, wings and dial editable in Blender, with a single armature
 // and one copy of each original texture. No camera, sun halo or flight path.
 'use strict';
 const assert = require('node:assert/strict');
@@ -15,7 +15,7 @@ function falcon() {
     halo: new T.Texture(), tint: c => c.isColor ? c : new T.Color(c),
     batch() {}, shadow() {}, glow: () => new T.Sprite(), paint: () => new T.Texture()
   });
-  for (const script of ['solarbody-data', 'solarwing-data', 'creature-skin', 'solar-falcon']) {
+  for (const script of ['solarbody-data', 'solarwing-data', 'creature-skin', 'solar-falcon', 'sunbird']) {
     const filename = path.join(project, 'src', script + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), ctx, {filename});
   }
@@ -98,9 +98,16 @@ function armature(actor, parts, {doc, append}) {
   // reflection and uniform scale. Consecutive corrections cancel along the
   // chain, including on rotating wing pivots. No negative-scale bones remain.
   const binds = new Map(), owners = new Map();
+  // The dial is attached to a posed bone. Resolve parent skins first so
+  // Blender's rest pose also seats the dial against the unpitched breast.
+  function rest(obj) {
+    if (!binds.has(obj)) binds.set(obj, obj === root ? obj.matrixWorld.clone() :
+      rest(obj.parent).clone().multiply(obj.matrix));
+    return binds.get(obj);
+  }
   for (const part of parts) {
     const {mesh} = part;
-    part.transform = mesh.matrixWorld.clone();
+    part.transform = rest(mesh);
     const parent = part.transform.clone().multiply(mesh.bindMatrix.clone().invert());
     mesh.skeleton.bones.forEach((bone, i) => {
       binds.set(bone, parent.clone().multiply(mesh.skeleton.boneInverses[i].clone().invert()));
@@ -114,7 +121,7 @@ function armature(actor, parts, {doc, append}) {
   const joints = [], byObject = new Map(), inverses = [];
   root.traverse(obj => {
     if (!owners.has(obj)) return;
-    const bind = binds.get(obj) || obj.matrixWorld, det = bind.determinant();
+    const bind = rest(obj), det = bind.determinant();
     assert(Math.abs(det) > 1e-10, 'Singular joint ' + obj.name);
     const s = 1 / Math.cbrt(Math.abs(det));
     const correction = new T.Matrix4().makeScale(Math.sign(det) * s, s, s);
@@ -141,7 +148,7 @@ function armature(actor, parts, {doc, append}) {
 function surfaces(parts, {doc, append, view}) {
   const sources = new Map();
   for (const {source, name, mesh, ids, transform} of parts) {
-    if (!sources.has(source)) {
+    if (source && !sources.has(source)) {
       const data = readPart(source), {material, texture, mimeType} = data;
       const image = doc.images.push({name: source, mimeType, bufferView: view(texture)}) - 1;
       const index = doc.textures.push({source: image}) - 1;
@@ -152,8 +159,14 @@ function surfaces(parts, {doc, append, view}) {
       data.texcoord = append(data.uv, 'VEC2', 34962);
       sources.set(source, data);
     }
-    const data = sources.get(source), geometry = mesh.geometry;
-    const {skinWeight, skinIndex, position} = geometry.attributes;
+    const geometry = mesh.geometry;
+    const {skinWeight, skinIndex, position, normal, color} = geometry.attributes;
+    // Procedural clockwork uses linear vertex colours in place of a texture.
+    const data = sources.get(source) ?? {
+      positions: position.array, normals: normal.array, indices: geometry.index.array,
+      material: doc.materials.push({name, doubleSided: true,
+        pbrMetallicRoughness: {metallicFactor: .38, roughnessFactor: .36}}) - 1
+    };
     const p = data.positions.slice(), n = data.normals.slice(), indices = data.indices.slice();
     assert(p.length === 3 * position.count && p.every((v, i) => Math.abs(v - position.array[i]) < .000016),
       'Rebuild skin for ' + source);
@@ -172,7 +185,8 @@ function surfaces(parts, {doc, append, view}) {
     const remap = Uint8Array.from(skinIndex.array, (id, i) => weights[i] ? ids[id] : 0);
     const attributes = {
       POSITION: append(p, 'VEC3', 34962, {min: bounds.min.toArray(), max: bounds.max.toArray()}),
-      NORMAL: append(n, 'VEC3', 34962), TEXCOORD_0: data.texcoord,
+      NORMAL: append(n, 'VEC3', 34962),
+      ...(source ? {TEXCOORD_0: data.texcoord} : {COLOR_0: append(color.array, 'VEC3', 34962)}),
       JOINTS_0: append(remap, 'VEC4', 34962),
       WEIGHTS_0: append(weights, 'VEC4', 34962, {normalized: true})
     };
@@ -182,7 +196,7 @@ function surfaces(parts, {doc, append, view}) {
   }
 }
 
-function animations({pose}, joints, {doc, append}) {
+function animations({pose, dial}, joints, {doc, append}) {
   const matrix = new T.Matrix4();
   function read({obj, correction, parentInverse}) {
     obj.updateMatrix();
@@ -198,21 +212,25 @@ function animations({pose}, joints, {doc, append}) {
   }
   function clip(name, cycles, play) {
     const end = Math.round(cycles * TAU / beat * FPS), overlap = FPS / 2;
+    // Four identical long indices make a quarter turn a visual loop.
+    // Keep the winding direction instead of blending back to the first key.
+    const ticks = 5 * Math.round(cycles / 5);
     const samples = joints.map(() => []);
     for (let f = 0; f <= end + overlap; f++) {
       // A whole number of primary wingbeats prevents a hitch on replay.
       play(f / end * cycles * TAU / beat, f / end);
+      dial.clock.rotation.z = dial.angle(f / end * ticks);
       joints.forEach((joint, i) => samples[i].push(read(joint)));
     }
     const times = Float32Array.from({length: end + 1}, (_, f) => f / FPS);
     const input = append(times, 'SCALAR', undefined, {min: [0], max: [times[end]]});
     const channels = [], samplers = [];
-    for (const {index: node, base} of joints) for (const path of Object.keys(base)) {
+    for (const {index: node, base, obj} of joints) for (const path of Object.keys(base)) {
       const keys = samples[node].map(sample => sample[path]), rotation = path === 'rotation';
       if (keys.every(v => rotation ? Math.abs(v.dot(base[path])) > 1-1e-12 : v.distanceToSquared(base[path]) < 1e-15)) continue;
       // Blend the continuation into the opening half-second to keep soft
       // secondary motions (breath, crest, gaze) seamless as well.
-      for (let f = 0; f < overlap; f++) {
+      for (let f = 0; f < overlap && obj !== dial.clock; f++) {
         const a = keys[end + f].clone(), b = keys[f], weight = T.MathUtils.smootherstep(f / overlap, 0, 1);
         keys[f] = rotation ? a.slerp(b, weight).normalize() : a.lerp(b, weight);
       }
@@ -258,9 +276,10 @@ async function main() {
   const actor = falcon(), target = output();
   const parts = [
     {source: 'SolarBody', name: 'Body', mesh: actor.mesh},
-    ...actor.wings.map(({mesh}, i) => ({source: 'SolarWing', name: i ? 'Wing.R' : 'Wing.L', mesh}))
+    ...actor.wings.map(({mesh}, i) => ({source: 'SolarWing', name: i ? 'Wing.R' : 'Wing.L', mesh})),
+    {name: 'Dial', mesh: actor.dial.mesh}
   ];
-  assert.equal(parts.length, 3);
+  assert.equal(parts.length, 4);
   const joints = armature(actor, parts, target);
   surfaces(parts, target);
   animations(actor, joints, target);

@@ -325,6 +325,7 @@ const sparks=new T.Points(motes,new T.PointsMaterial({map:halo,size:.118,transpa
 scene.add(sparks);
 
 const query=new URLSearchParams(location.search),showFlight=query.get('flight')==='1';
+let dialView=!showFlight&&query.get('dial')==='1';
 const models={},slider=$('apart'),homePitch=.123,flightTilt=showFlight ? .15 : .92;
 let homeAngle=0,angle=0,pitch=homePitch,zoom=1,flight=0,flying=false,separation=0;
 let time=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,dirty=true;
@@ -351,6 +352,7 @@ function choose(original){
  slider.dispatchEvent(new Event('input'));dirty=true
 }
 function takeOff(go){
+ if(go&&dialView)resetView();
  flying=go;
  $('rest').setAttribute('aria-pressed',!go);
  $('fly').setAttribute('aria-pressed',go);
@@ -372,16 +374,19 @@ slider.oninput=()=>{
  slider.style.setProperty('--value',slider.value+'%');
  slider.setAttribute('aria-valuetext',slider.value+'%');dirty=true
 };
-$('reset').onclick=()=>{
+function resetView(){
+ dialView=false;
  angle=homeAngle;pitch=homePitch;zoom=1;separation=0;
+ updateTitle();
  slider.value=0;slider.dispatchEvent(new Event('input'))
-};
+}
+$('reset').onclick=resetView;
 const pointers=new Map();
 function spacing(){
  const [a,b]=pointers.values();
  return Math.hypot(a.x-b.x,a.y-b.y)
 }
-function scale(f){zoom=clamp(zoom*f,.56,3.6);dirty=true}
+function scale(f){zoom=clamp(zoom*f,.56,3.6);updateTitle();dirty=true}
 function turn(dx,dy){
  const lift=flightTilt*smoothstep(flight,0,1);
  angle+=dx;pitch=clamp(pitch+dy,-1.32-lift,1.31-lift);dirty=true
@@ -426,7 +431,12 @@ function size(){
  scene.background?.dispose();scene.background=paint(sw,sh,horizon);
  scene.background.generateMipmaps=false;scene.background.minFilter=T.LinearFilter;
  camera.setViewOffset(w,h,w*(w<=.90*h?0:-.033),h*(w<=.90*h?.05:.068),w,h);
+ if(dialView)zoom=clamp(1.61/camera.aspect,1.4,3.2);
+ updateTitle();
  dirty=true
+}
+function updateTitle(){
+ document.querySelector('.title').hidden=zoom>1.45&&camera.aspect<1.48
 }
 window.addEventListener('resize',size);
 let previous=performance.now();
@@ -466,6 +476,7 @@ function render(now){
 }
 size();play(paused);
 choose(query.get('sunbird')==='classic');
+if(dialView)angle=-.09;
 if(showFlight){flight=1;takeOff(true)}
 requestAnimationFrame(render)
 </script>

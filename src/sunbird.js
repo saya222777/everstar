@@ -14,12 +14,21 @@ function buildSunbird(parent){
  return buildClassicSunbird(parent)
 }
 
-// 金翎 · one indexed, continuously skinned sculpture. Coordinates are in
-// the bird's resting pose, Y up, beak towards +Z, pivot between the talons.
+// The four longer indices advance one division per beat, with a short dwell.
+function sunbirdDialAngle(ticks){
+ const step=Math.floor(ticks);
+ return -(step+T.MathUtils.smoothstep(ticks-step,0,.364))*Math.PI/10
+}
 function buildClassicSunbird(parent){
- const {sin,cos,abs,pow}=Math,{lerp,smoothstep}=T.MathUtils;
- const sides=[-1,1],root=new T.Group();
+ const root=new T.Group();
  root.name='太陽神鳥';root.userData.sunbird='classic';parent.add(root);
+ return carveSunbird(root,false)
+}
+
+// Both birds use the same enamel, raised star and twenty moving indices.
+// On the textured bird build only this small assembly, in its own bind space.
+function carveSunbird(root,dialOnly){
+ const {sin,cos,abs,pow}=Math,{lerp,smoothstep}=T.MathUtils;
  const positions=[],colors=[],finish=[],vanes=[],indices=[],bones=[],skin=[],weights=[];
  const ink=0x12203d,night=0x132d51,lapis=0x165081,jade=0x188486,pool=0x49c3b9;
  const ruby=0xb1272b,flame=0xf06a24,amber=0xffab30,butter=0xffdc79,ivory=0xfff1cd;
@@ -36,9 +45,6 @@ function buildClassicSunbird(parent){
   (parent||root).add(j);bones.push(j);
   return j
  }
- const body=bone(null,'胸骨',0,2.36,0),neck=bone(body,'頸椎',0,3.22,.191);
- const head=bone(neck,'隼首',0,3.84,.355),jaw=bone(head,'下喙',0,3.904,.886);
- const clock=bone(body,'日晷時針',0,2.529,1.251),crown=bone(head,'日輪刻度',0,5.191,.133);
  // Each surface accepts either a rigid bone or a continuous envelope
  // returning two bones and the influence of the second.
  function surface(n,m,bind,sample,closed=false){
@@ -101,6 +107,84 @@ function buildClassicSunbird(parent){
     gradient(shades,t).multiplyScalar(.857+.143*cos(2*a+.11)),metal]
   },true)
  }
+ function clockwork(body,clock){
+  const forward=V(0,0,1);
+  const brooch=clock.userData.pivot;
+  const skirt=dialOnly?[[.465,-.172,copper],[.498,-.091,copper],[.489,-.057,gold]]:[[.433,-.171,copper]];
+  bezel(body,brooch,forward,[[.01,-.191,copper],...skirt,[.475,0,copper],
+   [.461,.036,sunlit],[.426,.043,gold],[.403,.049,copper],[.398,.05,lapis],
+   [.292,.057,ink],[.281,.071,sunlit],[.254,.076,gold],[.244,.068,flame,.15],
+   [.183,.101,amber,.38],[.001,.127,butter,.44]],42);
+  // Faceted indices with closed ends, visible from either side as the
+  // chest tilts. The long hands have a wider shoulder above the blue band.
+  const short=[[.295,.017,.014],[.381,.024,.021],[.389,.019,.014]];
+  const long=[[.295,.016,.014],[.395,.029,.024],[.512,.002,.004]];
+  for(let j=0;j<20;j++){
+   const a=TAU*j/20,profile=j%5===0?long:short,first=positions.length/3;
+   surface(6,2,clock,(u,t,i,k)=>{
+    const [r,w,d]=profile[k],s=w*cos(TAU*u);
+    return [brooch.clone().add(V(r*sin(a)+s*cos(a),r*cos(a)-s*sin(a),.071-d*sin(TAU*u))),
+     mix(gold,sunlit,t),1]
+   },true);
+   const end=first+12;
+   for(let i=1;i<5;i++)indices.push(first,first+i+1,first+i,end,end+i,end+i+1)
+  }
+  star(body,brooch.clone().add(V(0,0,.123)),forward,.231,0xc77524,.102,.12);
+ }
+ function bindInlay(name){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('brush',new T.Int8BufferAttribute(vanes.map(a=>Math.round(a*127)),2,true));
+  g.setAttribute('color',dialOnly?new T.Float32BufferAttribute(colors,3):packedChannel(colors,false));
+  g.setAttribute('polish',new T.Uint8BufferAttribute(finish.map(a=>Math.round(255*a)),2,true));
+  g.setAttribute('skinIndex',new T.Uint8BufferAttribute(skin,4));
+  g.setAttribute('skinWeight',new T.Uint8BufferAttribute(weights,4,true));
+  g.setIndex(indices);g.computeVertexNormals();
+  if(!dialOnly)g.setAttribute('normal',packedChannel(g.attributes.normal.array,true));
+  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  // A satin edge on the feathers, a tight highlight on gold and a warm
+  // translucent edge on the long orange primaries. No transparency sort.
+  material.customProgramCacheKey=()=> 'sunbird-inlay';
+  material.onBeforeCompile=shader=>{
+   shader.vertexShader='attribute vec2 polish,brush; varying vec2 finish,fletch;\n'+shader.vertexShader
+    .replace('#include <begin_vertex>','finish=polish;fletch=brush;\n#include <begin_vertex>');
+   shader.fragmentShader='varying vec2 finish,fletch;\n'+shader.fragmentShader
+    .replace('#include <opaque_fragment>',`
+     vec3 viewDir=normalize(vViewPosition);
+     float rim=pow(1.-clamp(dot(normal,viewDir),0.,1.),3.);
+     float gleam=pow(max(dot(normal,normalize(viewDir+vec3(-.31,.75,.81))),0.),25.);
+     vec3 base=diffuseColor.rgb;
+     if(fletch.y>=0.){
+      float u=abs(fletch.x),f=fletch.y;
+      float foil=smoothstep(.882,.995,u);
+      float vane=sin(f*26.-u*(4.+f*2.)-.771*fletch.x);
+      base*=1.+vane*.059;
+      base=mix(base,vec3(.98,.632,.21)*(.32+.69*f),foil*.76);
+      outgoingLight=mix(outgoingLight,base,.24+.37*foil);
+     }
+     outgoingLight=outgoingLight*.71+base*.34;
+     outgoingLight=mix(outgoingLight,base*1.37,finish.y);
+     outgoingLight+=mix(vec3(.022,.041,.067),vec3(.235,.139,.058),finish.x)*rim;
+     outgoingLight+=(.032+.42*finish.x)*gleam*mix(vec3(1.),base,.43);
+     #include <opaque_fragment>`)
+  };
+  const bird=new T.SkinnedMesh(g,material);bird.name=name;
+  root.add(bird);root.updateMatrixWorld(true);bird.bind(new T.Skeleton(bones));
+  return bird
+ }
+ if(dialOnly){
+  const base=bone(null,'日晷底座',0,0,0),clock=bone(base,'日晷時針',0,0,0);
+  clockwork(base,clock);
+  const mesh=bindInlay('日晷');
+  mesh.boundingSphere=new T.Sphere(V(),.55);
+  return {root,mesh,clock,angle:sunbirdDialAngle}
+ }
+
+ // Full resting sculpture, +Z toward the beak, origin between the talons.
+ const sides=[-1,1];
+ const body=bone(null,'胸骨',0,2.36,0),neck=bone(body,'頸椎',0,3.22,.191);
+ const head=bone(neck,'隼首',0,3.84,.355),jaw=bone(head,'下喙',0,3.904,.886);
+ const clock=bone(body,'日晷時針',0,2.529,1.251),crown=bone(head,'日輪刻度',0,5.191,.133);
  const blue=[ink,night,0x164369,0x11677f,0x30a5a0,0xe1be72],
   fire=[0x9e392b,0xce4124,0xf06420,0xfc8c22,0xffb42f,0xffdf6e],
   brass=[0x84351d,0xb05b26,0xe69132,0xffce69,0xffeb9d],
@@ -184,20 +268,7 @@ function buildClassicSunbird(parent){
   lens(torso,shell(3.182,a,.069),.017,.054,.028,sunlit,V(sin(a),.6,cos(a)),1,.1,6,3)
  }
  const forward=V(0,0,1),side=V(1,0,0),top=V(0,1,0);
- // Radial clockwork, its index follows the sine of each wingbeat.
- const brooch=clock.userData.pivot;
- bezel(body,brooch,forward,[[.01,-.191,copper],[.433,-.171,copper],[.475,0,copper],
-  [.461,.036,sunlit],[.426,.043,gold],[.403,.049,copper],[.398,.05,lapis],
-  [.292,.057,ink],[.281,.071,sunlit],[.254,.076,gold],[.244,.068,flame,.15],
-  [.183,.101,amber,.38],[.001,.127,butter,.44]],42);
- for(let j=0;j<20;j++){
-  const a=TAU*j/20,h=j%5===0;
-  const p=brooch.clone().add(V(.348*sin(a),.348*cos(a),.068));
-  const axis=V(sin(a),cos(a),0);
-  sweep(clock,[p.clone().addScaledVector(axis,-.053),p.clone().addScaledVector(axis,h?.164:.041)],
-    [[.017,.014],[h?.002:.024,.023]],V(cos(a),-sin(a),0),[gold,sunlit],1,5,2)
- }
- star(body,brooch.clone().add(V(0,0,.123)),forward,.231,0xc77524,.102,.12);
+ clockwork(body,clock);
 
  // The almond of each eye sits inside a lapis mask. Eyelids compress
  // around a brow pivot; the ochre cheek markings remain on the skull.
@@ -391,44 +462,7 @@ function buildClassicSunbird(parent){
   train.push({i,base,tip})
  }
 
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
- g.setAttribute('brush',new T.Int8BufferAttribute(vanes.map(a=>Math.round(a*127)),2,true));
- g.setAttribute('color',packedChannel(colors,false));
- g.setAttribute('polish',new T.Uint8BufferAttribute(finish.map(a=>Math.round(255*a)),2,true));
- g.setAttribute('skinIndex',new T.Uint8BufferAttribute(skin,4));
- g.setAttribute('skinWeight',new T.Uint8BufferAttribute(weights,4,true));
- g.setIndex(indices);g.computeVertexNormals();
- g.setAttribute('normal',packedChannel(g.attributes.normal.array,true));
- const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
- // A satin edge on the feathers, a tight highlight on gold and a warm
- // translucent edge on the long orange primaries. No transparency sort.
- material.customProgramCacheKey=()=> 'sunbird-inlay';
- material.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute vec2 polish,brush; varying vec2 finish,fletch;\n'+shader.vertexShader
-   .replace('#include <begin_vertex>','finish=polish;fletch=brush;\n#include <begin_vertex>');
-  shader.fragmentShader='varying vec2 finish,fletch;\n'+shader.fragmentShader
-   .replace('#include <opaque_fragment>',`
-    vec3 viewDir=normalize(vViewPosition);
-    float rim=pow(1.-clamp(dot(normal,viewDir),0.,1.),3.);
-    float gleam=pow(max(dot(normal,normalize(viewDir+vec3(-.31,.75,.81))),0.),25.);
-    vec3 base=diffuseColor.rgb;
-    if(fletch.y>=0.){
-     float u=abs(fletch.x),f=fletch.y;
-     float foil=smoothstep(.882,.995,u);
-     float vane=sin(f*26.-u*(4.+f*2.)-.771*fletch.x);
-     base*=1.+vane*.059;
-     base=mix(base,vec3(.98,.632,.21)*(.32+.69*f),foil*.76);
-     outgoingLight=mix(outgoingLight,base,.24+.37*foil);
-    }
-    outgoingLight=outgoingLight*.71+base*.34;
-    outgoingLight=mix(outgoingLight,base*1.37,finish.y);
-    outgoingLight+=mix(vec3(.022,.041,.067),vec3(.235,.139,.058),finish.x)*rim;
-    outgoingLight+=(.032+.42*finish.x)*gleam*mix(vec3(1.),base,.43);
-    #include <opaque_fragment>`)
- };
- const bird=new T.SkinnedMesh(g,material);bird.name='金翎';
- root.add(bird);root.updateMatrixWorld(true);bird.bind(new T.Skeleton(bones));
+ const bird=bindInlay('金翎');
  bird.boundingSphere=new T.Sphere(V(0,2.5,0),9.8);
  const glow=new T.Sprite(new T.SpriteMaterial({map:halo,color:0xffbd51,blending:T.AdditiveBlending,
   depthWrite:false,transparent:true,opacity:.56}));
@@ -436,7 +470,7 @@ function buildClassicSunbird(parent){
  glow.position.copy(centre).sub(head.userData.pivot).add(V(0,0,.153));
  // Hips are planted independently of the breathing chest. Counter-rotate
  // the head to keep its gaze steady as the breast pitches forward.
- function animate(t,flight=0,gaze=0,nod=0){
+ function animate(t,flight=0,gaze=0,nod=0,glide=0,dialTime=t){
   const f=smoothstep(flight,0,1),beat=t*4.451,stroke=sin(beat),breath=sin(t*1.716);
   const rise=.024*breath+.131*f-.101*f*stroke,pitch=.052+.882*f+.043*f*stroke;
   body.position.y=2.36+rise;body.rotation.x=pitch;
@@ -450,8 +484,7 @@ function buildClassicSunbird(parent){
   for(const eye of eyes)eye.scale.y=1-.933*blink;
   crown.rotation.z=.148*t;
   glow.scale.setScalar(1.451+.182*sin(t*3.771));
-  const ticks=beat/TAU,step=Math.floor(ticks);
-  clock.rotation.z=-(step+smoothstep(ticks-step,0,.364))*PI/10;
+  clock.rotation.z=sunbirdDialAngle(dialTime*4.451/TAU);
   for(const {arm,wrist,finger,s} of wings){
    arm.position.y=2.822+rise;arm.position.z=.037+.316*f;
    arm.rotation.set(.127+.831*f,s*(.892-.923*f),s*(.121+.033*breath+f*(.040+.472*stroke)),'ZYX');

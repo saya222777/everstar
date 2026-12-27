@@ -7,6 +7,26 @@ const sample = rig.Head.position.clone(), socket = sample.clone();
 const world = bone => bone.getWorldPosition(sample);
 const span = a => Math.max(...a) - Math.min(...a);
 const period = 2 * Math.PI / 4.451, steps = 120;
+// Check the fixed star and the moving indices on the actual textured bird.
+// Measure in the chest frame so flight pitch cannot mask a loose attachment.
+const {dial} = bird, {skinIndex, position} = dial.mesh.geometry.attributes;
+assert.equal(dial.root.parent, rig.Breast);
+const fixed = [], moving = [];
+for (let i = 0; i < position.count; i++) (skinIndex.getX(i) ? moving : fixed).push(i);
+assert(fixed.length && moving.length);
+const tipOf = list => list.reduce((a,b) => position.getY(a) > position.getY(b) ? a : b);
+const mark = tipOf(moving), bezel = tipOf(fixed);
+for (const [ticks, flight, divisions] of [[0,0,0],[.182,0,.5],[.6,.5,1],[1,1,1],[4.9,1,5],[20,0,20]]) {
+  bird.pose(ticks * period, flight);
+  bird.root.updateMatrixWorld(true);
+  const inverse = dial.root.matrixWorld.clone().invert();
+  for (const i of [mark, bezel]) {
+    const expected = sample.clone().fromBufferAttribute(position, i);
+    if (i === mark) expected.applyAxisAngle(socket.set(0,0,1), -divisions * Math.PI / 10);
+    dial.mesh.getVertexPosition(i, sample).applyMatrix4(dial.mesh.matrixWorld).applyMatrix4(inverse);
+    assert(sample.distanceTo(expected) < 1e-5, 'Clockwork did not advance by one index per beat');
+  }
+}
 const breast = [], eyes = [], wrist = [], tip = [];
 for (let j = 0; j < 2 * steps; j++) {
   bird.pose(period * j / steps, 1);

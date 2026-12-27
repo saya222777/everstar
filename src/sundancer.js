@@ -84,6 +84,9 @@ function buildSundancer(api,perch,open){
  const skyPoint=t=>{const p=sample(t);return V(p[1],p[2],p[3])};
  const easing=f=>{const t=clamp(f,0,1);return t*t*(3-2*t)};
  let flight=false,trailIdx=0,head=0,restYaw=0,focus=0,turn=0,returnView=false;
+ // The temple clock keeps running across takeoff and landing. Ride age
+ // starts at zero on each departure, which would rewind the indices.
+ let templeTime=0;
  const rest=(t)=>{
   const x=player.x,z=player.z-perch.z;
   // Stand still by the plinth and the falcon inclines its head to meet
@@ -111,7 +114,7 @@ function buildSundancer(api,perch,open){
   // Use flight time so seeking and the two cameras see the same wing pose.
   const glide=smoothstep(age,17.46,18.82)-smoothstep(age,20.59,21.78)
              +smoothstep(age,28.73,30.42)-smoothstep(age,34.81,36.12);
-  bird.animate(age,k,turn,focus*(1-k),glide);obj.updateMatrixWorld();
+  bird.animate(age,k,turn,focus*(1-k),glide,templeTime);obj.updateMatrixWorld();
   const view=u[4]-(yaw-ride.yaw);
   if(first){
    dir.set(sin(heading),0,cos(heading));
@@ -170,11 +173,11 @@ function buildSundancer(api,perch,open){
     controls:'拖曳環顧　·　V 鳥瞰　·　Q 明信片　·　Esc 降落',
     farewell:'金翎把曙金冠留給了你。按 U 可隨時戴上或收起。',
     end(){
-     flight=false;first=returnView;stream.visible=crowns.visible=false;rest(0);
+     flight=false;first=returnView;stream.visible=crowns.visible=false;rest(templeTime);
      if(riding?.age<duration)tell('已回到神殿。按 U 可以戴上或收起曙金冠。')
     }
    })
   }
  });
- return t=>{if(!flight)rest(t)}
+ return t=>{templeTime=t;if(!flight)rest(t)}
 }

@@ -7,6 +7,14 @@ function makeSolarFalcon(){
  const {mesh,rig}=body,unit=5.93;
  body.root.name='Falcon';body.root.scale.setScalar(unit);
  body.root.position.set(.155*unit,-.00122*unit,-.119*unit);root.add(body.root);
+ // Fit the dial to the slope of the raised pendant. Its copper skirt
+ // sinks into the relief, leaving the turning indices clear of the enamel.
+ const dial=carveSunbird(new T.Group(),true);
+ dial.root.name='日晷胸針';
+ dial.root.position.set(-.0128,.0298,.174);
+ dial.root.rotation.set(-.105,-.006,0);
+ dial.root.scale.setScalar(.192);
+ rig.Breast.add(dial.root);
  const wingSkin=creatureSkin(solarwingData,'左翼','solar');
  const wings=[-1,1].map((sign,k)=>{
   const skin=k?bindCreatureSkin(solarwingData,'右翼',wingSkin.mesh.geometry,wingSkin.mesh.material,true):wingSkin;
@@ -60,7 +68,7 @@ function makeSolarFalcon(){
  const legs=['L','R'].map((side,k)=>({sign:k?1:-1,hip:rig['Leg.'+side],
   ankle:rig['Ankle.'+side],foot:rig['Foot.'+side],claw:rig['Claw.'+side]}));
  const twist=new T.Quaternion(),spindle=V(.86,-.415,-.398).normalize();
- function pose(t,flight=0,gaze=0,nod=0,glide=0){
+ function pose(t,flight=0,gaze=0,nod=0,glide=0,dialTime=t){
   const f=smoothstep(flight,0,1),beat=t*4.451,breath=sin(t*1.716);
   // Short power stroke, longer recovery. The chest carries through each
   // reversal, with the weight of the outstretched wings acting against it.
@@ -75,6 +83,7 @@ function makeSolarFalcon(){
   // keeps the underside of both talons clear of the platform during the turn.
   rig.Breast.position.y=.418+.04*f+heave+.058*sin(Math.PI*f)**.72;
   rig.Breast.position.z=.106+.011*effort*cos(beat-.36);
+  dial.clock.rotation.z=dial.angle(dialTime*4.451/(2*Math.PI));
   const bow=nod*(.81+.19*cos(1.272*t));
   const look=lerp(.16*sin(.939*t)+.07*sin(t*2.082),gaze+.032*sin(t*.991),nod)*(1-.76*f);
   // Flex the neck independently to damp the vertical travel at the eyes.
@@ -109,5 +118,5 @@ function makeSolarFalcon(){
   const w=wings[sign<0?0:1];
   return w.mesh.getVertexPosition(w.tip,V()).applyMatrix4(w.mesh.matrixWorld)
  }
- return {root,mesh,rig,wings,pose,tip}
+ return {root,mesh,rig,wings,dial,pose,tip}
 }

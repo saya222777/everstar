@@ -52,6 +52,13 @@ async function test(browser,phone){
   await p.waitForFunction(()=>ready&&flight===1&&flying&&model.mesh.material.map,null,{timeout:35000});
   assert.equal(await p.getAttribute('#fly','aria-pressed'),'true');
   await save('wingbeat');
+  await p.goto(url+'?dial=1',{timeout:90000});
+  await p.waitForFunction(()=>ready&&model.mesh.material.map&&zoom>=1.4,null,{timeout:35000});
+  assert.equal(await p.locator('.title').isHidden(),phone);
+  await save('dial');
+  await click('fly');
+  await p.waitForFunction(()=>flight===1&&zoom===1);
+  assert(await p.locator('.title').isVisible());
   assert.deepEqual(errors,[]);console.log(label,rest,'split, reset, flight, version switching passed')
  }finally{await p.close()}
 }
