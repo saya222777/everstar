@@ -282,138 +282,205 @@ const elixirClass=(()=>{
   batch('星紋地氈',()=>plane(0,.045,0,9.665,9.665,0xffffff,rug,0,-PI/2),scene,false)
  }
  function cauldron(api,mix){
-  const enamel=new T.MeshPhongMaterial({vertexColors:true,shininess:38,specular:0xb887ec});
-  const obsidian=0x252044,bronze=0xb96332;
-  function band(y,r,w,col,m=metal){ring(0,y,0,r,w,col,m,PI/2,0,0,72)}
-  batch('星釀釜 • 守夜貓的心臟',()=>{
-   shadow(0,.053,0,6.36);
-   cyl(0,.134,0,1.816,1.986,.191,night,base,48);
-   cyl(0,.217,0,1.794,1.833,.069,gold,metal,48);
-   band(.226,1.624,.032,spark,unlit);band(.147,1.945,.036,gold);
-   for(let i=0;i<24;i++)at(0,0,0,i*PI/12,()=>{
-    oval(0,.159,1.897,.049,.049,.061,i%2?honey:0xe677be,unlit)
-   });
-   for(let i=0;i<4;i++)at(0,0,0,i*PI/2+PI/4,()=>{
-    line([[0,.326,1.483],[0,.507,1.412],[0,.747,1.394],[0,1.026,1.211]],.118,bronze,metal);
-    oval(0,.359,1.446,.222,.166,.238,honey,metal);
-    for(const j of [-1,0,1])oval(.121*j,.293,1.601-.036*Math.abs(j),.087,.085,.128,gold,metal)
-   });
-   const profile=[[0,.524],[.943,.526],[1.19,.585],[1.354,.735],[1.471,.966],[1.512,1.235],[1.453,1.472],[1.284,1.709],[1.122,1.827],[1.124,1.951],[1.246,1.983],[1.241,2.083],[1.039,2.096],[1.012,1.716],[.99,1.52],[0,1.52]];
-   const pot=new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),84);
-   b.emit(pot,new T.Matrix4(),obsidian,enamel);pot.dispose();
-   for(const [y,r,w,col] of [[.54,1,.06,bronze],[.696,1.306,.043,gold],[.768,1.391,.021,honey],[1.665,1.345,.023,gold],[1.79,1.207,.027,honey],[1.926,1.139,.041,bronze],[2.014,1.209,.089,gold],[2.103,1.208,.029,honey]])band(y,r,w,col);
-   for(let i=0;i<20;i++)at(0,0,0,TAU*i/20,()=>{
-    if(i>2&&i<18){
-     const c=i%2?0xb573f8:0x61f8ff;
-     box(0,1.19,1.507,.217,.217,.028,gold,metal,0,0,.785);
-     box(0,1.19,1.538,.171,.171,.021,ink,base,0,0,.785);
-     jewel(0,1.199,1.572,.056,.103,c);
-     for(const y of [.96,1.413])jewel(0,y,1.473,.033,.061,honey,metal)
-    }
-    jewel(0,1.722,1.275,.042,.051,honey,unlit)
-   });
-   // Brass ears, enamelled eyes and the two whisker-shaped handles.
-   for(const s of [-1,1]){
-    at(0,0,0,s*.692,()=>{
-     face([[-.338,1.696],[.338,1.696],[.209*s,2.536]],1.017,gold,metal,.129);
-     face([[-.243,1.764],[.243,1.764],[.189*s,2.366]],1.153,0xad3f71,unlit,.016);
-     jewel(.209*s,2.536,1.114,.053,.085,honey)
-    });
-    at(0,0,0,s*.289,()=>{
-     oval(0,1.308,1.516,.229,.231,.076,gold,metal);
-     oval(0,1.308,1.569,.197,.193,.082,0xffe076,unlit);
-     oval(0,1.313,1.638,.051,.17,.022,ink);
-     oval(-.053,1.374,1.663,.041,.04,.021,0xfffeef,unlit)
-    });
-    for(let i=0;i<3;i++)line([[s*.436,1.092-.045*i,1.468],[s*.753,1.134-.093*i,1.395],[s*.974,1.16-.163*i,1.278]],.019,honey,metal,5,8);
-    line([[0,1.125,1.549],[s*.091,1.023,1.524],[s*.195,1.016,1.5],[s*.242,1.068,1.499]],.022,honey,metal,7);
-    ring(s*1.613,1.574,0,.528,.088,gold,metal);
-    ring(s*1.613,1.574,0,.402,.029,honey,metal);
-    for(const k of [-1,1]){
-     oval(s*1.387,1.5,k*.216,.239,.186,.142,bronze,metal);
-     line([[1.429*s,1.009,k*.078],[1.793*s,.812,k*.137],[2.116*s,.996,k*.194],[2.143*s,1.565,k*.183]],.059,gold,metal)
-    }
-    jewel(2.122*s,1.595,.019,.142,.21,0x5fedfd);
-    glow(2.12*s,1.606,0,1.32,0x21ebff,.569)
+  // The TRIPO shell has a blank front. Its independent expression
+  // stays on the enamel when the kettle swivels to greet a student.
+  const {sin,cos,pow,max}=Math;
+  const enamel=new T.MeshPhongMaterial({vertexColors:true,shininess:16,specular:0x41243e,emissive:0x180d20});
+  const brass=new T.MeshPhongMaterial({vertexColors:true,shininess:21,specular:0xb96c39,emissive:0x743507});
+  const bronze=0xd78535,leaf=0xffc260,plum=0x321832;
+  const turntable=new T.Group(),kettle=new T.Group();
+  turntable.name='星釀釜';kettle.name='守夜貓';scene.add(turntable);turntable.add(kettle);
+  const skin=creatureSkin(teakettleData,'星釀釜外殼','plush');
+  kettle.add(skin.root);skin.root.position.y=.163;skin.root.scale.setScalar(3.5);
+  const depth=elixirDepth(teakettleData.face);
+  const front=(x,y,pad=.008)=>depth(x,y)+pad;
+  function band(y,r,w,col,m=brass){ring(0,y,0,r,w,col,m,PI/2,0,0,72)}
+  function sweep(path,radius,c,material=brass,segments=16,n=8,closed=false){
+   const curve=new T.CatmullRomCurve3(path.map(p=>V(...p)),closed);
+   const geo=new T.TubeGeometry(curve,segments,1,n,closed),pos=geo.attributes.position,normal=geo.attributes.normal;
+   const v=V();
+   for(let i=0;i<pos.count;i++){
+    const t=Math.floor(i/(n+1))/segments,d=typeof radius==='function'?radius(t):radius;
+    v.fromBufferAttribute(pos,i).addScaledVector(tempN.fromBufferAttribute(normal,i),d-1);pos.setXYZ(i,v.x,v.y,v.z)
    }
-   flake(0,1.591,1.477,.164,honey,4);
-   oval(0,1.159,1.537,.107,.069,.042,0xef7e86,shine);
-   pool(0,.242,0,4.496,0xd551f7)
-  },scene,false);
-  obstacle(0,0,1.967,2.249);
+   b.emit(geo,new T.Matrix4(),c,material);geo.dispose()
+  }
+  batch('黃銅爐座',()=>{
+   shadow(0,.048,0,5.3);
+   cyl(0,.096,0,1.839,1.926,.134,night,base,64);
+   band(.13,1.86,.029,bronze);
+   pool(0,.149,0,3.57,0xfb8c2a)
+  },turntable,false);
+  batch('星釀釜 • 守夜貓的心臟',()=>{
+   for(const s of [-1,1]){
+    for(let j=0;j<2;j++){
+     const pts=[];
+     for(let i=0;i<=10;i++){
+      const x=.872+.342*i/10,y=1.241+.127*j+(.039+.044*j)*sin(i*.184);
+      pts.push([s*x,y,front(s*x,y,.017)])
+     }
+     sweep(pts,t=>.006+.016*sin(t*PI)**.6,leaf)
+    }
+   }
+
+   oval(0,1.248,front(0,1.248),.088,.048,.052,0xff846b,shine);
+   face([[-.076,1.261],[0,1.17],[.076,1.261]],front(0,1.248,.041),0xff826c,unlit);
+   oval(-.026,1.274,front(0,1.248,.05),.025,.009,.006,0xffdfbc,unlit)
+  },kettle,false);
+  const eyes=[];
+  for(const s of [-1,1]){
+   const orbit=new T.Group();orbit.name='琥珀眼';kettle.add(orbit);
+   const cx=.531*s,cy=1.487;
+   orbit.position.set(cx,cy,front(cx,cy,0));
+   const project=(u,v,d)=>{
+    // Compensate for foreshortening across the rounded cheeks.
+    const x=u-.027*s*v,y=v-.031*s*u;
+    return [x,y,front(cx+x,cy+y,d)-orbit.position.z]
+   };
+   function lens(radius,offset,hue){
+    const cap=new T.RingGeometry(.0001,radius,48,8),a=cap.attributes.position;
+    for(let i=0;i<a.count;i++){
+     const x=a.getX(i),y=a.getY(i);
+     a.setXYZ(i,...project(x,y,offset-.173*(x*x+y*y)))
+    }
+    b.emit(cap,new T.Matrix4(),hue,unlit);cap.dispose()
+   }
+   const iris=batch('金瞳',()=>lens(.31,.031,0xffb12b),orbit,false);
+   const pupil=batch('圓瞳',()=>{
+    lens(.26,.044,0x321b19);
+    oval(...project(.117,.147,.058),.043,.043,.014,0xfffbec,unlit)
+   },iris,false);
+   const liner=batch('上揚眼尾',()=>{
+    const pts=[[-.346,-.022],[-.298,.164],[-.165,.302],[.02,.348],[.2,.31],[.355,.245],[.472,.226],[.578,.264],[.624,.315]];
+    sweep(pts.map(([x,y])=>project(s*x,y,.021)),t=>.004+.038*sin(PI*t)**.58,plum,enamel,27);
+    sweep(pts.map(([x,y])=>project(s*x,y+.015,.069)),t=>.004+.009*sin(PI*t)**.67,leaf,brass,27)
+   },orbit,false);
+   const arc=batch('笑眼',()=>{
+    const pts=[[-.272,-.05],[-.15,.061],[0,.1],[.154,.063],[.288,-.036]];
+    sweep(pts.map(([x,y])=>project(x,y,.023)),t=>.008+.031*sin(PI*t),leaf)
+   },orbit,false);
+   eyes.push({iris,liner,pupil,arc})
+  }
+  const smile=batch('抿嘴偷笑',()=>{
+   line([1.205,1.157,1.138].map(y=>[0,y,front(0,y,.019)]),.017,leaf,brass);
+   for(const s of [-1,1]){
+    const pts=[[0,1.144],[.041,1.091],[.119,1.072],[.174,1.095],[.205,s>0?1.163:1.132]];
+    if(s>0)pts.push([.181,1.164]);
+    sweep(pts.map(([x,y])=>[x*s,y,front(s*x,y,.023)]),.016,leaf,brass,18)
+   }
+  },kettle,false);
+  // The kettle suppresses its giggles until ALL ingredients have been submitted.
+  const laugh=batch('忍不住了',()=>{
+   const smile=[[-.281,.046],[-.121,.018],[0,.075],[.103,.036],[.265,.094],[.235,-.006],[.162,-.099],[.063,-.155],[-.061,-.159],[-.181,-.111]];
+   face(smile,0,0x351027,unlit);
+   sweep(smile.map(([x,y])=>[x,y,.007]),.014,leaf,brass,42,7,true);
+   face([[-.196,.031],[-.163,-.035],[-.136,.023]],.014,cream,unlit);
+   face([[.139,.045],[.181,-.02],[.201,.068]],.014,cream,unlit);
+   oval(.013,-.102,.015,.105,.048,.014,0xef6572,unlit)
+  },kettle,false);
+  laugh.position.set(0,1.094,front(0,1.094,.027));
+  const flames=batch('爐心',()=>{
+   for(const side of [1,-1])for(let i=0;i<3;i++){
+    const path=[[0,.195],[-.031,.258],[.021,.351],[.012,.428],[.02,.54]];
+    const s=1-.265*i;
+    sweep(path.map(([x,y])=>[x*s,.185+s*(y-.185),side*(1.112+.064*i)]),t=>.143*s*(1-t**1.34)*(.53+.56*sin(t*PI*1.4)),[0xff6922,0xffb833,0xfff4a6][i],unlit,20,14)
+   }
+  },turntable,false);
+  const coal=glow(0,.338,0,1.68,0xff6f19,.61);turntable.add(coal);coal.position.z=1.626;
+  obstacle(0,0,1.967,2.38);
   const liquid={value:new T.Color(0x9c32fc)},power={value:0};
-  const surface=new T.Mesh(new T.CircleGeometry(1.036,64,1),new T.ShaderMaterial({
+  const surface=new T.Mesh(new T.CircleGeometry(1.06,64),new T.ShaderMaterial({
    uniforms:{t:clockUniform,dye:liquid,energy:power},
    vertexShader:`varying vec2 point;
     void main(){point=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:noiseGLSL+`varying vec2 point;uniform float t;uniform vec3 dye;uniform float energy;
    void main(){
-    float r=length(point);float a=4.*r+t*.86;
+    float r=length(point);float a=5.2*r+t*.67;
     vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*point;
-    float soft=fbm(q*2.33+.37*t);
-    float whirl=.5+.5*sin(28.*r-9.*soft-t*3.);
-    vec3 color=dye*(.53+1.26*whirl)+pow(whirl,6.)*vec3(.29,.51,.49)+soft*vec3(.124,.098,.223);
-    color+=vec3(.45,.97,.83)*pow(r*.955,19.)+vec3(.96,.61,.72)*energy;
+    float soft=fbm(q*2.33+.17*t);
+    float whirl=1.-smoothstep(.0,.37,abs(q.y+.18*(soft-.5)));
+    vec3 color=dye*(.39+1.15*whirl)+soft*vec3(.21,.109,.35);
+    color+=mix(vec3(.64,.33,.62),vec3(.025,.628,.73),smoothstep(.1,.7,r))*pow(whirl,3.)*(.5+soft);
+    color+=vec3(.16,.53,.58)*pow(r*.943,19.)+vec3(.59,.39,.41)*energy;
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>
    }`
   }));
-  surface.rotation.x=-PI/2;surface.position.y=2.051;scene.add(surface);
-  const aura=glow(0,2.281,0,5.326,0xc273ff,.71);
+  surface.rotation.x=-PI/2;surface.position.set(0,2.296,.114);kettle.add(surface);
+  const aura=glow(0,2.341,0,4.28,0xc273ff,.61);
   const glowFire=new T.PointLight(0xcb3dff,6.17,6.4);glowFire.position.set(0,2.631,.12);scene.add(glowFire);
-  const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,11,7),new T.MeshPhongMaterial({transparent:true,opacity:.62,shininess:81,depthWrite:false,specular:0xffffff}),59);
-  bubbles.frustumCulled=false;scene.add(bubbles);
-  const flecks=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),163);
-  flecks.frustumCulled=false;scene.add(flecks);
-  const wisps=batch('星釀旋流',()=>{
-   for(let k=0;k<4;k++){
-    const path=[];
-    for(let i=0;i<=29;i++){
-     const f=i/29,a=f*2.6+k*PI/2,r=.89-.577*f*f;
-     path.push([r*Math.cos(a),f*.786,r*Math.sin(a)])
-    }
-    line(path,.018,k%2?0xfbccff:cream,unlit,4,32)
-   }
-  },scene,false);
-  const sparksUnder=batch('常燃的紫火',()=>{
-   for(let i=0;i<28;i++){
-    const a=i*PI/14;
-    const c=i%2?0xff85de:0xc394ff;
-    jewel(1.187*Math.sin(a),.436,1.187*Math.cos(a),.086,rand(.153,.248),c);
-    plane(1.21*Math.sin(a),.473,1.21*Math.cos(a),.923,.956,c,silk,a)
-   }
-  },scene,false);
+  const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,18,14),new T.MeshPhongMaterial({transparent:true,opacity:.58,shininess:81,depthWrite:false,specular:0xffffff}),33);
+  bubbles.frustumCulled=false;turntable.add(bubbles);
+  const flecks=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),72);
+  flecks.frustumCulled=false;turntable.add(flecks);
+  const vapor=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.23,blending:T.AdditiveBlending});
+  const wisps=batch('捲尾蒸氣',()=>{
+   const path=[[-.093,0,.156],[-.138,.26,.06],[.168,.526,.02],[.489,.831,-.047],[.386,1.131,-.044],[.091,1.279,.007],[-.249,1.171,.07],[-.384,.946,.069],[-.307,.817,.096]];
+   sweep(path,t=>.17*(1-t**2.47),0xf2b4ff,vapor,44,11);
+   sweep(path,t=>.082*(1-t**1.61),0xc3beff,vapor,44,9);
+   flake(.041,.949,.067,.097,spark)
+  },turntable,false);
   const medallion=batch('煉金星圖',()=>{
    for(const r of [1.96,2.046,2.369,2.421])ring(0,0,0,r,.015,cream,unlit,0,0,0,72);
    for(let j=0;j<24;j++){
     const a=TAU*j/24;
-    flake(Math.cos(a)*2.209,Math.sin(a)*2.209,.015,j%3?.067:.174,0xdbffff,4);
-    if(j%3===0)beam(1.921*Math.cos(a),1.921*Math.sin(a),0,1.921*Math.cos(a+.75*PI),1.921*Math.sin(a+.75*PI),0,.014,honey,unlit,4)
+    flake(cos(a)*2.209,sin(a)*2.209,.015,j%3?.067:.174,0xdbffff,4);
+    if(j%3===0)beam(1.921*cos(a),1.921*sin(a),0,1.921*cos(a+.75*PI),1.921*sin(a+.75*PI),0,.014,honey,unlit,4)
    }
   },scene,false);
-  api.tick((t,dt)=>{
+  let elapsed=10,failed=false;
+  const ramp=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+  api.tick((t,dt,p)=>{
+   elapsed+=dt;
    const powerLevel=mix.strength(),c=mix.tint();
+   const giggle=failed?ramp((elapsed-.35)/.16)*ramp((2.65-elapsed)/.42):0;
+   const delight=failed?0:ramp(elapsed/.2)*ramp((1.53-elapsed)/.56);
+   const surprise=failed?ramp(elapsed/.14)*ramp((.414-elapsed)/.14):0;
+   const yawAim=riding?.metacat?.42:Math.hypot(p.x,p.z)<8.3?Math.atan2(p.x,p.z):0;
+   const diff=yawAim-turntable.rotation.y;
+   turntable.rotation.y+=Math.atan2(sin(diff),cos(diff))*(1-Math.exp(-dt*4));
+   const wobble=sin(23*elapsed),bounce=.5+.5*cos(21*elapsed);
+   kettle.rotation.z=.052*wobble*giggle;
+   kettle.position.y=.099*bounce*giggle+.026*delight;
+   kettle.scale.y=1+.022*wobble*giggle+.021*surprise;
+   const blink=elapsed>2.76?pow(max(0,cos(t*1.57)),640):0;
+   for(const {iris,pupil,liner,arc} of eyes){
+    const open=1-max(giggle,blink);
+    iris.visible=liner.visible=open>.64;arc.visible=!iris.visible;
+    iris.scale.y=liner.scale.y=.7+.3*open;
+    pupil.position.set(.006*sin(1.6*t),.006*cos(1.8*t)+.005*surprise,.006);
+    const dilation=1+.064*surprise-.043*delight-.017*sin(t*2.1);
+    pupil.scale.set(dilation,dilation,1)
+   }
+   smile.visible=giggle<.19;laugh.visible=!smile.visible;
+   laugh.scale.set(1,giggle*(.86+.134*wobble),1);
+   smile.scale.x=1+.13*delight;
+   flames.scale.y=1+.07*sin(t*10)+.06*cos(t*17);
+   flames.rotation.z=.05*sin(t*7);coal.material.opacity=.694+.135*sin(12*t);
    power.value=powerLevel;liquid.value.lerp(tint(c),1-Math.exp(-6*dt));
-   aura.material.color.copy(liquid.value);aura.material.opacity=.69+.064*Math.sin(t*4.1)+powerLevel*.29;
-   glowFire.color.copy(liquid.value);glowFire.intensity=7.6+2.11*Math.sin(t*3.49)+13.5*powerLevel;
-   wisps.position.y=2.081;wisps.rotation.y=t*1.577;wisps.scale.y=.411+.077*Math.cos(t*3)+powerLevel*3.17;
-   sparksUnder.rotation.y=t*.326;
-   medallion.visible=powerLevel>.032;medallion.rotation.set(.126*Math.cos(t),t*.761,.244*Math.sin(t));
-   medallion.position.y=2+1.56*powerLevel;medallion.scale.setScalar(powerLevel);
+   aura.material.color.copy(liquid.value);aura.material.opacity=.39+.046*sin(t*4.1)+powerLevel*.22;
+   glowFire.color.copy(liquid.value);glowFire.intensity=5.76+1.39*sin(t*3.49)+10.1*powerLevel;
+   wisps.position.y=2.228;wisps.rotation.y=.232*sin(t*1.244);wisps.scale.y=.973+.073*cos(t*2)+powerLevel*.34;
+   medallion.visible=powerLevel>.032&&!failed;medallion.rotation.set(.126*cos(t),t*.761,.244*sin(t));
+   medallion.position.y=2.296+1.56*powerLevel;medallion.scale.setScalar(powerLevel);
+   const burst=max(powerLevel,giggle);
+   bubbles.count=4+Math.round(29*burst);
    for(let i=0;i<bubbles.count;i++){
     const v=(i*.618+t*(.247+.029*(i%7)))%1,a=i*2.393+t*1.36,r=(.246+.119*(i%6))*(1-.291*v);
-    const size=Math.pow(Math.sin(PI*v),.657)*(.034+.018*(i%5))*(1+.37*powerLevel);
-    bubbles.setMatrixAt(i,matrix(Math.cos(a)*r,2.045+v*(1.092+.196*(i%5)+2.163*powerLevel),Math.sin(a)*r,size,size,size,0,0,0));
-    bubbles.setColorAt(i,i%3?liquid.value:tint(0xe3fcff))
+    const size=pow(sin(PI*v),.657)*(.068+.024*(i%4))*(1+.34*burst)*(i<4?1:burst);
+    const x=i<4?-.52-.292*v+.152*cos(a):cos(a)*r;
+    bubbles.setMatrixAt(i,matrix(x,2.286+v*(1.162+.099*(i%5)+1.843*burst),sin(a)*r,size,size,size,0,0,0));
+    bubbles.setColorAt(i,giggle>0?tint(colors[i%3]):i%2?liquid.value:tint(0xe3fcff))
    }
    bubbles.instanceMatrix.needsUpdate=bubbles.instanceColor.needsUpdate=true;
    for(let i=0;i<flecks.count;i++){
-    const f=(t*(.177+.021*(i%7))+i*.22373)%1,r=(.343+.091*(i%7))+powerLevel*3.119*f,a=t*.836+i*2.398+f*2.3;
-    const s=(.018+.006*(i%6))*Math.sin(f*PI)*(1+powerLevel*.68);
-    flecks.setMatrixAt(i,matrix(r*Math.sin(a),2.083+f*(2.796+powerLevel*3.71),r*Math.cos(a),s,s*1.78,s,0,a,0));flecks.setColorAt(i,i%4?tint(cream):liquid.value)
+    const f=(t*(.177+.021*(i%7))+i*.22373)%1,r=(.343+.091*(i%7))+burst*2.719*f,a=t*.836+i*2.398+f*2.3;
+    const s=(.012+.003*(i%6))*sin(f*PI)*(1+burst*.68);
+    flecks.setMatrixAt(i,matrix(r*sin(a),2.308+f*(i%3?.028:1.374)+f*burst*3.71,r*cos(a),s,s*1.36,s,0,a,0));flecks.setColorAt(i,i%4?tint(cream):liquid.value)
    }
    flecks.instanceMatrix.needsUpdate=flecks.instanceColor.needsUpdate=true
-  })
+  });
+  return mistake=>{failed=mistake;elapsed=0}
  }
  function desk(x,z,idx){
   const s=x<0?-1:1;
@@ -738,10 +805,10 @@ const elixirClass=(()=>{
   }
   api.action({x:0,z:-7.889,r:3.113,y:4.83,label:'請教栗博士',professor:true,done:()=>!!api.get('lesson'),run:teach});
   blackboards(api,startLesson);
-  astralMosaic();cauldron(api,mix);points.forEach(([x,z],i)=>station(i,x,z,api,mix));
+  astralMosaic();const react=cauldron(api,mix);points.forEach(([x,z],i)=>station(i,x,z,api,mix));
   function brew(){
    if(order.length!==3){api.say('星釀釜　「喵？」　'+guideHint(),3900);return}
-   const answer=recipes.indexOf(order);
+   const answer=recipes.indexOf(order);react(answer<0);
    prof=6.75;vigor=1.34;
    if(answer<0){
     api.burst(0,2.686,.525,0x67fd93);

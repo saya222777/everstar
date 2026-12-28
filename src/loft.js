@@ -841,46 +841,7 @@ function atelier(art,canvas,season,painted){
  });
  return tone
 }
-function postOwl(){
- const root=new T.Group();root.name='夜班信差・斑斑';scene.add(root);
- const body=batch('羽襟',()=>{
-  orb(0,.267,0,.514,.592,.409,0x9a543f,base,1);
-  orb(0,.224,.271,.372,.452,.179,0xffd797,base,1);
-  for(const s of sides){
-   orb(s*.448,.225,.036,.171,.386,.277,0x753b40,base,1);
-   for(let i=-1;i<=1;i++)orb(.224*s+i*.078,-.218,.302,.057,.064,.102,gold,base,1);
-   for(let i=0;i<3;i++)beam(s*.129,.294-.128*i,.455,s*.057,.263-.126*i,.461,.019,copper)
-  }
-  at(0,.414,.551,.153,()=>page(0,0,0,0,.438),1,PI/2)
- },root,false);
- const head=batch('畫家帽與眼鏡',()=>{
-  orb(0,.038,0,.634,.471,.521,0xbc7048,base,1);
-  for(const s of sides){
-   orb(s*.233,.036,.292,.311,.314,.193,0xffe2a4,base,1);
-   ring(s*.234,.064,.487,.198,.018,0xffb84f,base,0,0,0,22);
-   beam(s*.483,.039,.401,s*.619,.418,.174,.023,gold);
-   beam(s*.296,.327,.076,s*.681,.663,.057,.206,0x733e40,base,7,.011);
-   orb(s*.317,-.089,.439,.068,.029,.037,0xff9c7b);
-   for(let i=0;i<3;i++)beam(s*(.226+i*.08),.258,.421,s*(.291+i*.083),.326,.344,.024,ivory)
-  }
-  beam(-.048,.091,.534,.045,.089,.533,.018,gold);
-  cyl(0,-.068,.487,.105,.009,.176,0xff932f,base,6,.311);
-  at(.088,.446,0,.093,()=>{
-   cyl(0,.015,0,.429,.413,.139,0x5f2033);
-   orb(0,.147,0,.552,.181,.513,0xbd3f46,base,1);
-   cyl(0,.313,0,.056,.061,.142,0x77343d);
-   at(-.394,.111,.096,0,()=>quill(.577,0x5d94c5),1,0,.643)
-  },1,0,-.169)
- },root,false);
- const eyes=batch('眨眼',()=>{
-  for(const s of sides){
-   orb(.224*s,0,.474,.102,.128,.044,0x2a2038,unlit,1);
-   orb(.237*s,.051,.513,.031,.034,.017,0xfffaf3,unlit,1)
-  }
- },head,false);
- eyes.position.y=.065;head.position.y=.808;
- return {root,head,eyes,body}
-}
+function postOwl(){return storyResidents.post(scene,true)}
 
 function magicPaint(map,painted){
  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{
@@ -1029,11 +990,9 @@ registerZone({id:'loft',name:'風笛閣樓',spawn:[0,4.28,0,-.072],outdoor:false
    gem.material.opacity=(traveling?.827:.367)+.129*cos(4*t);
    display.position.y=2.793+.13*cos(t*1.99);display.rotation.y=-2.64+.246*cos(.83*t)+TAU*spin;
    sunbeam.material.opacity=tone(season,stroke,sunbeam,sun,motes)+.027*cos(.853*t);
-   owl.root.position.set(-6.908,1.778+.069*sin(1.773*t)+.282*bob*Math.abs(sin(6.337*t)),-3.474);
+   owl.root.position.set(-6.908,1.48+.227*bob*Math.abs(sin(6.337*(2.4-bob))),-3.474);
    owl.root.rotation.y=Math.atan2(player.x+6.908,player.z+3.474);
-   owl.head.rotation.z=.087*cos(2.11*t)+.141*bob*sin(5.624*t);
-   owl.head.rotation.y=.194*sin(t*1.714);
-   owl.eyes.scale.y=1-.943*Math.max(0,sin(t*2.072))**103;
+   owl.pose(t,2.4-bob);
    message.visible=flight>0;
    if(flight>0){
     postRoute.getPoint(1-flight/5.7,message.position);

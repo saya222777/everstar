@@ -621,78 +621,18 @@ function buildGlowVillage(api){
    }
  }
 
- // Two little couriers. Their scarves, cap pins and hand-held items identify their shop.
+ // The feet remain in village space while the cap, gift and sprout follow
+ // different arcs. Both villagers turn to the approaching traveller.
  function greeter(x,z,tea){
-   const phase=tea?0:3.243,coat=tea?jade:blue,accent=tea?coral:aqua;
-   const root=new T.Group();root.position.set(x,ground,z);root.rotation.y=east+(tea?.386:-.484);scene.add(root);
+   const phase=tea?0:3.243,accent=tea?coral:aqua,phi=tea?1:-1;
+   const root=new T.Group();root.position.set(x,ground,z);root.rotation.y=east+phi*.389;scene.add(root);
    const pivot=new T.Group();root.add(pivot);
-   const phi=tea?1:-1;
    obstacle(x,z,.294,4.252,2.742);
-   batch(tea?'桂雨 • 阿桂':'月露 • 抱月',()=>{
-     lathe([[.179,.119],[.273,.155],[.298,.287],[.25,.451],[.19,.594],[.329,.712],[.321,1.044],[.158,1.124]],ivory,timber,24);
-     for(const k of both){
-       orb(k*.136,.086,.069,.117,.099,.158,bark,gloss,1);
-       orb(k*.136,.109,.069,.123,.089,.159,coat,gloss,1)
-     }
-     // An embroidered vest, crossed collar, and a clover knot.
-     lathe([[.292,.198],[.319,.256],[.283,.44],[.23,.558],[.167,.587]],coat,timber,20);
-     cyl(0,.198,0,.301,.296,.043,gold,base,18);
-     ring(0,.539,0,.231,.056,accent,gloss,east,0,0,20);
-     for(const k of both){
-       beam(.216*k,.517,.125,.006*k,.306,.298,.023,gold,base,6);
-       star(k*.14,.281,.286,.048)
-     }
-     flower(0,.414,.291,.071,accent,false);
-     orb(0,.825,0,.414,.333,.391,ivory,timber,1);
-     for(const k of both){
-       orb(.242*k,.754,.31,.076,.032,.02,0xff9094,lamp,1,.45*k);
-       orb(.263*k,.759,.306,.012,.009,.008,ivory,lamp,0)
-     }
-     curve(8,t=>[(t-.5)*.104,.782-.031*s(PI*t),.385],.012,bark);
-     at(0,1.018,0,0,()=>{
-       cap(tea?.551:.598,tea?.476:.424,tea?coral:iris,tea?0xffe49b:0x95e4f3,1,phi*.058);
-       // A sprout and a blossom pin sit on opposite sides of the brim.
-       for(const d of both)at(phi*.048,.44,.042,0,()=>{
-         at(d*.077,.088,0,0,()=>orb(0,0,0,.057,.13,.039,d===1?mint:olive,gloss,1),1,0,-d*.839)
-       });
-       if(tea)flower(-.312,.201,.408,.136,ivory);
-       else{
-         ring(.323,.183,.433,.099,.017,gold,lamp,0,0,0,12);
-         star(.323,.185,.443,.115);
-         at(.409,.161,.383,0,()=>tassel(.203,mint))
-       }
-     },1,.072,-phi*.103);
-     // The left hand holds a tiny cup of tea or a round bottle of moon dew.
-     at(-phi*.327,.481,.16,0,()=>{
-       orb(0,-.047,0,.108,.105,.118,coat,gloss,1);
-       orb(.004,0,.099,.092,.088,.098,ivory,timber,1);
-       if(tea){
-         cyl(0,.125,.123,.094,.059,.117,melon,gloss);
-         cyl(0,.178,.123,.096,.098,.023,honey,base);
-         cyl(0,.19,.123,.079,.079,.009,oak,base);
-         ring(-.086,.137,.119,.043,.012,honey,base,0,0,0,10)
-       }else{
-         orb(0,.144,.123,.103,.104,.096,mint,lamp,1);
-         cyl(0,.251,.124,.052,.048,.082,blue,gloss);
-         cyl(0,.309,.124,.063,.058,.049,citrine,base);
-         star(0,.133,.218,.053);haloAt(0,.151,.196,.582,mint)
-       }
-     })
-   },pivot,false);
-   const eyes=batch('向你眨眼',()=>{
-     for(const k of both){
-       orb(k*.142,0,.365,.044,.069,.026,ink,base,1,k*.38);
-       orb(k*.143-.008,.022,.387,.016,.019,.009,ivory,lamp,1)
-     }
-   },pivot,false);
-   eyes.position.y=.846;
-   const arm=batch('招招手',()=>{
-     cyl(0,-.086,0,.078,.109,.186,coat,base,12);
-     cyl(0,-.166,0,.109,.109,.045,gold,base,12);
-     orb(0,-.235,.013,.081,.092,.088,ivory,timber,1);
-     orb(-.061*phi,-.226,.056,.039,.053,.041,ivory,timber,1)
-   },pivot,false);
-   arm.position.set(.235*phi,.487,.103);
+   const {root:doll,rig:j}=creatureSkin(tea?aguiData:baoyueData,tea?'桂雨 • 阿桂':'月露 • 抱月','plush');
+   const height=tea?1.708:1.583;
+   pivot.add(doll);doll.scale.setScalar(height);
+   const {body,head,cap,sprout,footL,footR,gift,waveHand,eyeL,eyeR}=j;
+   const baseY=body.position.y,giftY=gift.position.y;
    const petals=batch('回禮 • 星屑',()=>{
      for(let i=0;i<9;i++){
        const a=2.4*i;
@@ -702,18 +642,34 @@ function buildGlowVillage(api){
    let elapsed=99;
    api.tick((t,dt,visitor)=>{
      elapsed+=dt;
-     const wave=clamp(1-elapsed/2.76,0,1),jump=clamp(1-elapsed/.921,0,1);
-     const moving=wave>0,reach=moving?Math.min(1,elapsed*7,wave*6):0;
+     const wave=clamp(1-elapsed/2.76,0,1),moving=wave>0;
+     const reach=moving?Math.min(1,elapsed*7,wave*6):0;
      const dx=visitor.x-x,dz=visitor.z-z;
      const goal=dx*dx+dz*dz<26?Math.atan2(dx,dz):east+phi*.389;
      const a=goal-root.rotation.y;
      root.rotation.y+=Math.atan2(s(a),c(a))*(1-Math.exp(-dt*7.2));
-     pivot.rotation.z=phi*(.037*s(t*2.46+phase)+reach*.086*s(10.16*elapsed));
-     pivot.position.y=.018+.017*s(3.15*t+phase)+.226*Math.abs(s(2*PI*jump))*jump;
-     pivot.scale.y=1+.03*s(3.15*t+phase);
-     arm.rotation.z=phi*(.56+.115*s(t*3.01+phase)+reach*(1.816+.397*s(elapsed*16.12)));
-     arm.rotation.x=-.198;
-     eyes.scale.y=Math.max(.09,1-Math.pow(Math.max(0,s(t*1.995+phase)),166));
+     // A-Gui hops with the cup level. Bao-Yue bows over the star bottle.
+     const breath=s(2.96*t+phase),look=s(1.78*t+phase);
+     const hop=clamp((elapsed-.115)/.51,0,1);
+     const lift=4*hop*(1-hop),dip=Math.max(0,1-Math.abs(elapsed-.64)*8);
+     const bow=reach*(.54+.46*c(elapsed*4.6));
+     const bob=tea?lift:.32*lift;
+     pivot.position.y=.004+.238*bob;
+     body.position.y=baseY+.005*breath-.015*dip+.007*bob;
+     body.rotation.z=.021*look+phi*.068*reach*s(8.12*elapsed);
+     body.rotation.x=tea?-.066*bob:.087*bow;
+     head.rotation.x=.028*breath+(tea?-.048:.09)*bow;
+     head.rotation.z=-phi*(.043*look+.087*bow);
+     cap.rotation.z=.026*c(t*2.96+phase)+.051*reach*c(8.12*elapsed);
+     sprout.rotation.z=.093*s(3.124*t+phase)+.19*reach*s(9.77*elapsed);
+     footL.rotation.x=bob*.35;
+     footR.rotation.x=-bob*.38;
+     gift.position.y=giftY+.024*reach;
+     gift.rotation.z=-body.rotation.z;
+     gift.rotation.x=-body.rotation.x-.081*bow;
+     if(tea)waveHand.rotation.z=.07*breath+reach*(.05+.313*s(14.8*elapsed));
+     const blink=Math.max(0,s(t*1.995+phase))**120;
+     eyeL.scale.y=eyeR.scale.y=1-.88*blink;
      petals.visible=moving;
      if(moving){
        petals.position.y=.492*(1-wave);petals.rotation.y=phi*2.11*(1-wave);petals.scale.setScalar(.731+.313*reach)

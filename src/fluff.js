@@ -55,27 +55,58 @@ function makeYue(){
  const {root,mesh,rig}=creatureSkin(yueData,'棉月','plush');
  const {Chest,Head,Hug,Tail}=rig,{sin,cos}=Math;
  root.name='逐月兔・棉月';
+ // Catchlights are painted into the atlas. Fade them under the lids in
+ // bind space, before the eye joints bow into the crescent smile.
+ const mat=mesh.material,plush=mat.onBeforeCompile,closed={value:0};
+ mat.customProgramCacheKey=()=>'plush-yue';
+ mat.onBeforeCompile=(shader,renderer)=>{
+  plush.call(mat,shader,renderer);
+  shader.uniforms.yueClosed=closed;
+  shader.vertexShader='varying vec3 yueBind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   yueBind=position;`);
+  shader.fragmentShader='varying vec3 yueBind;\nuniform float yueClosed;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   if(yueClosed>0.){
+    vec3 eye=yueBind-(yueBind.x<-.04?vec3(-.143,.544,.165):vec3(.071,.571,.146));
+    float mask=1.-smoothstep(.029,.037,length(eye));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.088,.024,.012),mask*yueClosed);
+   }`)
+ };
  const sides=fluffSides(rig);
- for(const p of sides){p.tip=rig['Flop'+p.side];p.foot=rig['Foot'+p.side]}
+ for(const p of sides){
+  p.tip=rig['Flop'+p.side];p.foot=rig['Foot'+p.side];
+  p.hip=rig['Hip'+p.side];p.socket=p.hip.position.clone()
+ }
  function pose(t,flight,chew,motion){
   const phase=t*5.52,breath=sin(t*2.51+.33*sin(t*.72));
   const nibble=chew*(.56+.44*cos(motion*9.84));
   const look=sin(PI*clamp((motion-3.58)/4.81,0,1))**2*(1-flight);
-  const blink=Math.max(chew,Math.max(0,cos(t*1.75+.38*sin(t*.81)))**69);
+  // Peek between every other bite, then close into the next chew.
+  const peek=Math.max(0,sin(motion*4.92))**4;
+  const blink=chew*(1-.59*peek)+(1-chew)*Math.max(0,cos(t*1.75+.38*sin(t*.81)))**69;
+  closed.value=T.MathUtils.smoothstep(blink,.38,.7);
+  const dangle=T.MathUtils.smoothstep(flight,.02,.59);
   Chest.scale.set(1+.012*breath,1+.019*breath+.026*nibble,1+.008*breath);
   Chest.rotation.x=.14*flight-.058*look;
   Head.rotation.set(-.027+.024*sin(t*2.1)+.095*nibble-.131*flight-.16*look,
    .061*sin(t*1.135),.064*sin(t*1.8)+.029*cos(t*1.355),'YXZ');
   Hug.rotation.x=-.258*chew+.049*nibble;
   Tail.rotation.x=.135*sin(t*3.69)+.17*nibble;
-  for(const {s,i,ear,tip,foot,blink:close,beat} of sides){
+  for(const {s,i,ear,tip,foot,hip,socket,blink:close,beat} of sides){
    const twitch=Math.max(0,cos(t*(i?1.63:1.21)+i*2.61))**19;
    ear.rotation.set(-.23*flight+.13*twitch+.083*nibble,0,
     -s*(.084*sin(t*2.24+i)+.093*chew*cos(motion*9.84+i*.54)));
    tip.rotation.x=-.103*flight+.081*sin(t*2.24+i-.81)+.114*chew*cos(motion*9.84-.63);
-   foot.rotation.x=flight*(.18+.088*s*sin(phase));
+   // Let the hind paws leave the sitting pose once clear of the cushion.
+   // Each ankle trails the upstroke, then swings gently under the hip.
+   const pendulum=sin(phase-.96+s*.24);
+   hip.position.set(socket.x-s*.009*dangle,socket.y-dangle*(.049+.01*pendulum),
+    socket.z-dangle*(.078+.013*pendulum+.01*s));
+   hip.rotation.set(dangle*(.493+.111*pendulum+.064*s),0,s*.071*dangle);
+   foot.rotation.x=dangle*(.432+.107*sin(phase-1.56+s*.24));
    beat(phase,flight,breath);
-   close(blink,.013)
+   close(blink*.93,.023)
   }
  }
  return {root,mesh,pose,head:Head}

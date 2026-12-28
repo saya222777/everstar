@@ -107,8 +107,15 @@ def yue(pos):
                          fan*smooth(wz+.097, wz+.029, z))
         skin.split('Fan.'+side, wing, (wx+s*.035, .339, wz),
                    smooth(.223, .318, out+.48*(y-.32)))
-        skin.bind('Foot.'+side, skin.root, (foot, .106, .111),
-                  smooth(.153, .084, y)*smooth(.005, .076, s*(x+.024))*smooth(.041, .152, z))
+        # The sitting pose has a single continuous surface from tummy to
+        # toes. Spread the hip sway into the haunch, then bend the foot
+        # separately at the ankle, keeping both sides of UV seams together.
+        across = s*(x+.024)
+        hip = skin.bind('Hip.'+side, skin.root, (foot, .145, .067),
+                        smooth(.189, .081, y)*smooth(.003, .078, across)
+                        *smooth(.277, .165, across)*smooth(-.171, .145, z))
+        skin.split('Foot.'+side, hip, (foot, .073, .121),
+                   smooth(.151, .066, y)*smooth(.035, .16, z))
     # Both paws lift together just below the cheeks.
     skin.bind('Hug', chest, (-.032, .273, .097),
               smooth(.085, .185, z)*smooth(.169, .263, y)*smooth(.404, .333, y))

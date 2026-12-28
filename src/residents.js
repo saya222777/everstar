@@ -2,7 +2,7 @@
 // A small correspondence quest. The four characters also perform their signature
 // tricks outside the quest, so visitors can meet them in any order.
 function buildResidents(api){
- const sides=[-1,1],darkInk=0x291b38,cream=0xffeac2,honey=0xffb449,beet=0xb8384d,sea=0x14747b;
+ const sides=[-1,1],darkInk=0x291b38,cream=0xffeac2,honey=0xffb449,beet=0xb8384d;
  const model=(parent,name,draw)=>batch(name,draw,parent,false);
  const node=(parent,x=0,y=0,z=0)=>{
   const object=new T.Group();object.position.set(x,y,z);parent.add(object);return object
@@ -91,7 +91,7 @@ function buildResidents(api){
     return following?'紙燕飛來了，牠會陪你在校園裡散步。':'紙燕鑽進栗燈的郵袋裡，收起翅膀睡著了。'
    }
   },[0,4]);
-  const navy=0x22416b,rust=0xc26836,chestnut=0x7d3b35;
+  const navy=0x22416b;
   batch('映月郵筒',()=>{
    // The night post has arrived, leather straps still on the mail trunk.
    const trunk=(w,h,d,c)=>{
@@ -145,52 +145,14 @@ function buildResidents(api){
   });
   obstacle(X,Z,.475,Y+2.492);
   obstacle(3.257,32.047,.584,Y+1.32);obstacle(3.481,30.067,.384,Y+.653);
-  const owl=node(scene,X,Y+1.219,Z),wings=[];owl.rotation.y=-.731;
-  model(owl,'郵差栗燈',()=>{
-   orb(0,.375,-.03,.369,.386,.303,rust,flat,1);
-   orb(0,.361,.113,.324,.321,.211,cream,flat,1);
-   for(const s of sides){
-    for(let j=-1;j<=1;j++)orb(.148*s+.052*j,.045,.134,.045,.051,.098,honey,flat,1);
-    const wing=joint(owl,'郵差的翅膀',s*.248,.542,0,()=>{
-     for(let j=0;j<4;j++){
-      const x=(.171+j*.076)*s;
-      beam(.073*s,0,0,x,-.447+j*.091,-.211+j*.113,.117,j%2?rust:chestnut,flat,7,.018)
-     }
-    });wings.push([wing,s]);
-    for(let k=0;k<3;k++)orb(.084*k*s,.292+.063*k,.319-k*.024,.034,.023,.024,rust)
-   }
-   cyl(0,.513,.037,.354,.341,.085,sea);
-   orb(0,.467,.335,.079,.073,.044,golden);
-   at(-.269,.259,.258,-.44,()=>{
-    box(0,0,0,.206,.201,.122,0x754238);
-    box(0,.045,.069,.218,.094,.021,0x995534);
-    box(0,.012,.086,.049,.051,.018,golden,base,0,0,.785);
-   },1,0,.196);
-   beam(-.266,.322,.324,.002,.447,.356,.023,chestnut);beam(.002,.447,.356,.189,.556,.256,.023,chestnut)
-  });
-  const head=joint(owl,'飛郵員的絲絨帽',0,.832,.043,()=>{
-   orb(0,.01,0,.441,.383,.372,chestnut,flat,1);
-   for(const s of sides){
-    orb(s*.158,-.021,.199,.241,.267,.165,0xffdfa6,flat,1);
-    ring(s*.184,.008,.371,.146,.015,golden,base,0,0,0,24);
-    orb(s*.273,-.117,.329,.063,.034,.017,0xea8760);
-    beam(.263*s,.167,0,.426*s,.434,.083,.133,rust,flat,5,.004)
-   }
-   beam(0,.018,.341,0,-.124,.476,.082,honey,base,6,.005);
-   cyl(0,.338,-.036,.317,.294,.181,navy,base,14);
-   cyl(0,.332,-.036,.329,.334,.031,golden,base,14);
-   orb(0,.271,.186,.309,.035,.254,navy,flat,1);
-   at(0,.362,.292,0,foldedLetter,.312);
-   beam(-.187,.339,-.074,-.478,.59,.057,.067,0x65bda9,flat,5,.004)
-  });
-  eyelids(head,.182,.008,.357,.11,0x689599);
+  const post=storyResidents.post(scene,false),owl=post.root;
+  owl.position.set(X,Y+1.219,Z);owl.rotation.y=-.731;
   const letter=joint(scene,'星郵',X,Y+2.165,Z,foldedLetter);
   api.tick((t,dt,p)=>{
    const f=job.t,hop=Math.sin(Math.min(f/2.184,1)*PI);
    look(owl,p,dt,-.731,1.677);
-   head.rotation.z=.183*Math.sin(t*1.31);head.rotation.y=.22*Math.sin(t*1.723);
-   owl.position.y=Y+1.22+.008*(1+Math.sin(3*t))+hop*.909;
-   for(const [wing,s] of wings)wing.rotation.z=s*(.068*Math.sin(t*3.14)+hop*(.901+Math.sin(f*18.2)*.684));
+   post.pose(t,f);
+   owl.position.y=Y+1.22+hop*.909;
    letter.visible=f<3.568;
    if(letter.visible){
     letter.position.set(X+1.1*Math.sin(f*3.4),Y+2.096+f*2.492,Z+.746*Math.cos(f*3.4)-f*.614);
@@ -209,13 +171,28 @@ function buildResidents(api){
   greeter(x,y+2.591,z,3.072,'看看梨音的摺紙魔法',()=>{
    if(quest===3){mission(4);return '梨音在信角摺出兩片翅膀。把信送回映月長橋，交給栗燈吧。'}
   },[3],'梨音把晚霞摺成紙燕，牠們拍了拍翅膀，飛過觀星露臺。');
-  const coat=isKeeper?0x64365e:0x21647c,trim=isKeeper?0xb4576b:0x428d9b;
-  const skin=isKeeper?0xffd5ba:0xf0a270,hair=isKeeper?0xe9cbb6:0x603343;
-  const ribbon=isKeeper?0x46737a:0xf89938;
   const person=node(scene,x,y,z);person.rotation.y=a0;
-  const hips=node(person,0,.876,0),arms=[];
   obstacle(x,z,.374,y+2.206);
   batch('足跡',()=>shadow(x,y+.01,z,1.541));
+  function perform(paper,pose){
+   api.tick((t,dt,p)=>{
+    look(person,p,dt,a0,2.371);
+    const f=job.t,cast=Math.sin(clamp(f/3.898,0,1)*PI);
+    pose(t,cast);
+    paper.visible=f<3.921;
+    paper.rotation.y=t*1.867;
+    paper.scale.setScalar(.23+.891*cast);paper.position.y=1.389+f*.573
+   })
+  }
+  if(!isKeeper){
+   const paper=joint(person,'祝福紙燕',0,2.144,0,()=>{
+    for(let i=0;i<7;i++)at(0,0,0,i*TAU/7,()=>at(.857,.31*Math.sin(i*2.517),0,PI,paperBird,.453))
+   })
+   perform(paper,storyResidents.pear(person,paperBird,wingFold));
+   return
+  }
+  const coat=0x64365e,trim=0xb4576b,skin=0xffd5ba,hair=0xe9cbb6,ribbon=0x46737a;
+  const hips=node(person,0,.876,0),arms=[];
   model(person,'小皮靴',()=>{
    for(const s of sides){
     const u=.123*s;
@@ -225,8 +202,8 @@ function buildResidents(api){
     orb(u,.099,.06,.109,.101,.178,0x452633,flat,1)
    }
   });
-  model(hips,isKeeper?'霧紗':'梨音',()=>{
-   const skirt=isKeeper?.796:.341,hem=isKeeper?.413:.307;
+  model(hips,'霧紗',()=>{
+   const skirt=.796,hem=.413;
    cyl(0,-skirt*.5+.078,0,.219,hem,skirt,coat,flat,14);
    for(const [h,w] of [[.114,hem],[.17,hem*.971]])cyl(0,-skirt+h,0,w,w,.028,gleamColor,base,14);
    for(let j=0;j<14;j++){
@@ -246,16 +223,11 @@ function buildResidents(api){
    orb(0,.572,-.021,.335,.098,.311,ribbon,flat,1);
    crystal(0,.526,.266,.072,.153,gleamColor);
    for(const s of sides){
-    const casting=!isKeeper && s===1;
     const arm=joint(hips,'刺繡袖口',.226*s,.506,0,()=>{
      beam(0,0,0,.081*s,-.243,.076,.11,coat,flat,10,.124);
      beam(.081*s,-.235,.058,.128*s,-.292,.252,.118,trim,flat,10,.143);
      beam(.128*s,-.293,.231,.131*s,-.299,.267,.144,golden,flat,10,.144);
      orb(.126*s,-.299,.304,.074,.089,.078,skin,flat,1);
-     if(casting){
-      beam(.098,-.411,.296,.283,.479,.363,.021,wood,base,7,.014);
-      crystal(.286,.51,.362,.034,.107,0xaffff9,unlit)
-     }
     });
     arms.push([arm,s])
    }
@@ -271,74 +243,46 @@ function buildResidents(api){
     beam(0,-.126,.263,s*.048,-.113,.259,.007,0x8c4843);
    }
    for(let j=-4;j<=4;j++){
-    const a=j*.395,scale=isKeeper?.186:.122;
+    const a=j*.395,scale=.186;
     orb(.293*Math.sin(a),-.01,-.183*Math.cos(a),.098,scale,.115,hair,flat,1);
-    if(isKeeper)orb(.277*Math.sin(a),-.157,-.166*Math.cos(a),.076,.161,.103,hair,flat,1)
+    orb(.277*Math.sin(a),-.157,-.166*Math.cos(a),.076,.161,.103,hair,flat,1)
    }
    for(let j=-3;j<=3;j++)orb(.078*j,.226+.071*Math.abs(Math.sin(j*.926)),.183-Math.abs(j)*.016,.108,.137,.106,hair,flat,1);
-   if(isKeeper){
-    for(const s of sides){
-     ring(.114*s,-.013,.285,.084,.009,brassColor,base,0,.233*s,0,20);
-     beam(.199*s,-.012,.267,.298*s,.014,.059,.009,brassColor);
-     beam(.241*s,.249,.184,.298*s,-.201,.123,.073,hair,flat,7,.027);
-    }
-    beam(-.034,-.011,.301,.034,-.011,.301,.008,golden);
-    orb(0,.361,-.191,.224,.217,.221,hair,flat,1);
-    ring(0,.366,-.186,.213,.025,ribbon,base,1.742,0,0,21);
-    beam(-.244,.279,-.165,.289,.476,-.167,.013,golden);
-    crystal(.293,.481,-.167,.057,.117,gleamColor)
-   }else{
-    for(const s of sides){
-     cyl(.128*s,.243,.271,.099,.111,.097,brassColor,base,12,PI/2);
-     cyl(.128*s,.243,.325,.083,.082,.028,0x72c5c6,base,12,PI/2);
-     beam(.128*s-.036,.233,.341,.128*s-.012,.278,.341,.006,cream,unlit,5);
-     orb(.128*s+.019,.277,.341,.009,.009,.009,cream,unlit);
-     beam(.234*s,.227,.254,.331*s,.167,-.132,.036,0x733b36,base,6);
-     orb(s*.261,.296,-.11,.169,.177,.169,hair,flat,1);
-    }
-    orb(0,.27,-.209,.278,.184,.202,hair,flat,1);
-    beam(.154,.217,.104,.232,.523,-.06,.051,0xd26434,flat,6,.011);
-    crystal(.232,.534,-.06,.046,.119,honey)
+   for(const s of sides){
+    ring(.114*s,-.013,.285,.084,.009,brassColor,base,0,.233*s,0,20);
+    beam(.199*s,-.012,.267,.298*s,.014,.059,.009,brassColor);
+    beam(.241*s,.249,.184,.298*s,-.201,.123,.073,hair,flat,7,.027);
    }
+   beam(-.034,-.011,.301,.034,-.011,.301,.008,golden);
+   orb(0,.361,-.191,.224,.217,.221,hair,flat,1);
+   ring(0,.366,-.186,.213,.025,ribbon,base,1.742,0,0,21);
+   beam(-.244,.279,-.165,.289,.476,-.167,.013,golden);
+   crystal(.293,.481,-.167,.057,.117,gleamColor)
   });
-  eyelids(head,.114,-.015,.26,.049,isKeeper?0x448b93:0xe28d43);
-  let book,quill,paper;
-  if(isKeeper){
-   book=joint(hips,'辨字書',0,.329,.578,()=>openBook(0,0,0,.78,0));
-   quill=joint(hips,'羽毛筆',.127,.36,.603,()=>{
-    beam(0,0,0,.194,.443,-.045,.011,golden);
-    beam(.081,.189,-.019,.221,.508,-.037,.043,0x2b7c87,flat,5,.001);
-    for(let i=0;i<6;i++)beam(.072+.019*i,.201+i*.044,-.017,.205+i*.004,.247+i*.042,-.022,.017,0x72cfbe,flat,5,.007)
-   });
-   paper=joint(person,'書頁',0,2.066,0,()=>{
-    for(let i=0;i<9;i++)at(0,0,0,i*TAU/9,()=>{
-     const h=.29*Math.sin(i*2.117);
-     box(0,h,1.03,.228,.323,.011,cream,base,0,.318,-.284);
-     for(let j=-2;j<=2;j++)box(.017*j,h+.046*j,1.041+.015*j,.154,.008,.006,brassColor,base,0,.317,-.284);
-    })
-   });
-  }else{
-   paper=joint(person,'祝福紙燕',0,2.144,0,()=>{
-    for(let i=0;i<7;i++)at(0,0,0,i*TAU/7,()=>at(.857,.31*Math.sin(i*2.517),0,PI,paperBird,.453))
+  eyelids(head,.114,-.015,.26,.049,0x448b93);
+  const book=joint(hips,'辨字書',0,.329,.578,()=>openBook(0,0,0,.78,0));
+  const quill=joint(hips,'羽毛筆',.127,.36,.603,()=>{
+   beam(0,0,0,.194,.443,-.045,.011,golden);
+   beam(.081,.189,-.019,.221,.508,-.037,.043,0x2b7c87,flat,5,.001);
+   for(let i=0;i<6;i++)beam(.072+.019*i,.201+i*.044,-.017,.205+i*.004,.247+i*.042,-.022,.017,0x72cfbe,flat,5,.007)
+  });
+  const paper=joint(person,'書頁',0,2.066,0,()=>{
+   for(let i=0;i<9;i++)at(0,0,0,i*TAU/9,()=>{
+    const h=.29*Math.sin(i*2.117);
+    box(0,h,1.03,.228,.323,.011,cream,base,0,.318,-.284);
+    for(let j=-2;j<=2;j++)box(.017*j,h+.046*j,1.041+.015*j,.154,.008,.006,brassColor,base,0,.317,-.284);
    })
-  }
-  api.tick((t,dt,p)=>{
-   look(person,p,dt,a0,2.371);
-   const f=job.t,cast=Math.sin(clamp(f/3.898,0,1)*PI);
+  });
+  perform(paper,(t,cast)=>{
    hips.position.y=.876+.015*Math.cos(t*2.764);
-   head.rotation.x=.079*Math.sin(t*1.272)+(isKeeper?.211:0)-cast*.277;
+   head.rotation.x=.079*Math.sin(t*1.272)+.211-cast*.277;
    head.rotation.z=.11*Math.sin(t*.971);
    for(const [arm,s] of arms){
     arm.rotation.z=s*(.079+.101*Math.sin(t*1.863)+cast*.171);
-    arm.rotation.x=.112+cast*((!isKeeper&&s===1)?-.969:-.441)+.076*Math.sin(2.839*t)
+    arm.rotation.x=.112-cast*.441+.076*Math.sin(2.839*t)
    }
-   if(book){
-    book.position.y=.356+.037*Math.sin(t*2.62)+cast*.187;book.rotation.x=.362;
-    quill.position.set(.147+.061*Math.sin(t*4.67),book.position.y+.149+.017*Math.sin(t*7.291),.558+.079*Math.cos(t*3.162))
-   }
-   paper.visible=f<3.921;
-   paper.rotation.y=t*1.867;
-   paper.scale.setScalar(.23+.891*cast);paper.position.y=1.389+f*.573
+   book.position.y=.356+.037*Math.sin(t*2.62)+cast*.187;book.rotation.x=.362;
+   quill.position.set(.147+.061*Math.sin(t*4.67),book.position.y+.149+.017*Math.sin(t*7.291),.558+.079*Math.cos(t*3.162))
   })
  }
 

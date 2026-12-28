@@ -50,7 +50,7 @@ function followInkFox(t,dt){
  if(far){
   p.set(x,terrain(x,z),z);
   o.rotation.y=Math.atan2(camera.position.x-x,camera.position.z-z);
-  pet.zone=active;pet.joined=t;pet.walk=0;o.visible=true
+  pet.zone=active;pet.joined=t;pet.walk=0;pet.leapt=-1;pet.airborne=false;o.visible=true
  }
  const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz),amount=Math.min(1-Math.exp(-dt*6.6),10.24*dt/(d||1));
  const px=p.x,pz=p.z;
@@ -72,11 +72,20 @@ function followInkFox(t,dt){
  const angle=face-o.rotation.y;
  const turn=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*7.63));
  o.rotation.y+=turn;
- const appear=clamp((t-pet.joined)/.47,0,1);
- const landing=Math.sin(appear*PI);
- o.scale.setScalar(Math.max(.001,.796*(1-(1-appear)**3)+.094*landing));
- p.y+=.417*landing;
- pet.footprint.position.y=-.417*landing/o.scale.y+.019;
- pet.animate(t,landing,tx-px,tz-pz,turn,dt)
+ // Watch for takeoff once. The fox crouches for a beat before copying the
+ // reader, so its short arc still fits between consecutive player jumps.
+ const age=t-pet.joined,appear=clamp(age/.47,0,1),airborne=playerJump.height>0;
+ if(airborne&&!pet.airborne&&age>=.47)pet.leapt=t;
+ pet.airborne=airborne;
+ const joining=appear<1,elapsed=t-pet.leapt;
+ const phase=joining?appear:clamp((elapsed-.075)/.523,0,1);
+ const jump=4*phase*(1-phase),height=(joining?.417:.683)*jump;
+ const dip=joining?0:Math.sin(PI*clamp(elapsed/.075,0,1));
+ const settle=Math.sin(PI*clamp(Math.min(age-.47,elapsed-.598)/.131,0,1));
+ o.scale.setScalar(Math.max(.001,.796*(1-(1-appear)**3)+(joining?.094*jump:0)));
+ p.y+=height;
+ pet.footprint.position.y=-height/o.scale.y+.019;
+ pet.footprint.scale.setScalar(1-.38*jump);
+ pet.animate(t,jump,tx-px,tz-pz,turn,dt,phase,dip+.85*settle)
 }
 

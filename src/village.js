@@ -1230,37 +1230,8 @@ registerZone({
   function villageWatch(){
     let launch=-100,now=0;
     function owl(x,y,z,look,plumage,accent,scale=1,mill=false){
-      const figure=batch('燈市夜梟',()=>{
-        orb(0,.356,0,.369,.398,.294,plumage,flat,1);
-        orb(0,.339,.13,.279,.281,.19,milk,flat,1);
-        for(const s of sides){
-          orb(.145*s,.054,.138,.097,.062,.137,brass,flat,1);
-          orb(s*.291,.365,-.041,.119,.319,.198,plumage,flat,1);
-          for(let i=0;i<3;i++)box(s*(.076+i*.037),.432-i*.065,.321-i*.013,.042,.047,.018,accent,base,0,0,.785)
-        }
-        cyl(0,.594,0,.341,.371,.104,accent,base,12);
-        orb(0,.598,.364,.072,.073,.048,lightGold,unlit,1)
-      },scene,false);
-      const head=batch('望燈人',()=>{
-        orb(0,0,0,.467,.353,.376,plumage,flat,1);
-        for(const s of sides){
-          beam(s*.234,.146,-.047,s*.419,.419,-.057,.135,plumage,base,6,.011);
-          orb(.188*s,-.017,.233,.228,.228,.123,milk,flat,1);
-          ring(s*.193,-.017,.357,.153,.024,brass,base,0,0,0,18)
-        }
-        cyl(0,-.136,.372,.076,.002,.154,brass,base,5);
-        cyl(0,.267,0,.333,.332,.047,accent,base,12);
-        beam(.023,.27,0,-.071,.536,-.041,.232,accent,flat,10,.126);
-        beam(-.071,.532,-.041,-.266,.64,-.02,.132,accent,flat,8,.006);
-        cyl(0,.36,0,.208,.225,.038,brass,base,10);
-        orb(-.262,.618,.004,.046,.067,.047,lightGold,unlit)
-      },figure,false);
-      const eyes=batch('眨眼',()=>{
-        for(const s of sides){
-          orb(.186*s,-.008,.356,.081,.098,.049,ink,flat,1);
-          orb(.166*s,.034,.394,.036,.039,.02,0xfff9d4,unlit)
-        }
-      },head,false);
+      const figure=new T.Group(),bird=storyResidents.night(figure,plumage,accent,x);
+      scene.add(figure);
       figure.scale.setScalar(scale);figure.rotation.y=look;
       animated.push((t,dt,p)=>{
         const age=t-launch;
@@ -1268,10 +1239,7 @@ registerZone({
         figure.position.set(x,y+bob,z);
         const glance=Math.atan2(p.x-x,p.z-z)-look;
         const angle=Math.hypot(p.x-x,p.z-z)<5?clamp(Math.atan2(Math.sin(glance),Math.cos(glance)),-1.1,1.1):.45*Math.sin(t*.83+x);
-        head.position.y=.845+.024*Math.sin(t*3.13+z);
-        head.rotation.y+=(angle-head.rotation.y)*Math.min(1,dt*8);
-        head.rotation.z=.112*Math.cos(t*2.1+z)+bob*.627;
-        eyes.scale.y=.118+.882*clamp((1-Math.cos(t*1.64+z))*69,0,1)
+        bird.pose(t,bob,angle,dt)
       });
     }
     batch('燈匠棲木',()=>{

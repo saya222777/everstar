@@ -318,7 +318,7 @@ function buildMoonBook(api){
    fox.root.position.set(x,.152+jump*.53,.69);
    pawShadow.position.set(x,.144,.69);pawShadow.scale.setScalar(companion*(1-.92*jump));
    fox.root.rotation.y=.964-1.072*easing(.88,1,hop);
-   fox.root.scale.setScalar(.67*companion);fox.animate(t,jump)
+   fox.root.scale.setScalar(.67*companion);fox.animate(t,jump,0,0,0,0,f)
   }
   waterMark.position.set(.091*Math.cos(t*1.22),.056,.037*Math.sin(t*1.669));
   waterMark.visible=water>.879;

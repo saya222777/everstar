@@ -7,6 +7,26 @@ const locations=[
  ['楓葉花園',-16,0,-PI/2,-.035],['觀星露臺',16,0,PI/2,-.062],
  ['白鷺船塢',-48.2,-4,-PI/2,-.064],['時漏庭園',0,-64,0,-.193],['曦羽獸舍',48.2,-4,PI/2,-.064],
 ];
+// Named encounters use the normal first-person camera and movement path.
+// Each row gives the resident's position, their height of interest above the
+// ground, then the heading and two viewing distances (landscape, portrait).
+for(const [id,key,x,z,h,angle,wide,tall] of [
+ ['campus','lideng',2.666,31.011,1.91,.73,2.04,2.73],
+ ['campus','liyin',22.794,5.854,1.16,2.21,2.89,3],
+ ['loft','banban',-6.908,-3.474,2.45,-1.12,2.45,3.23],
+ ['village','owls',-4.38,12.616,1.68,-2.03,1.63,2.13],
+ ['elixir','cauldron',0,0,1.71,-.35,3.89,7.58],
+ ['jade','agui',-18.12,2.53,.84,-1.96,2.11,2.68],
+ ['jade','baoyue',-18.6,-2.64,.84,-1.09,2.11,2.68]
+]){
+ const zone=zones.get(id);
+ Object.defineProperty(zone.viewpoints??={},key,{enumerable:true,get(){
+  const d=camera.aspect<.88?tall:wide;
+  const px=x-d*Math.sin(angle),pz=z+d*Math.cos(angle);
+  const eye=zone.terrain(px,pz)+(elixirClass.shifting()?.852:1.676);
+  return [px,pz,angle,Math.atan2(eye-zone.terrain(x,z)-h,d)]
+ }})
+}
 const keys=new Set(),player=V(),speed=V();
 let yaw=0,pitch=.025,thirdDistance=5.4,first=false,drag=null,phase=0,run=0,camDist=5.4;
 let time=0,last=performance.now(),lastMap=-1;

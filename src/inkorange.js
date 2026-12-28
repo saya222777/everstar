@@ -23,7 +23,7 @@ function buildInkFox(parent){
   return {paw,rest}
  });
  let cycle=0;
- function animate(t,leap=0,dx=0,dz=0,turn=0,dt=0){
+ function animate(t,leap=0,dx=0,dz=0,turn=0,dt=0,phase=0,dip=0){
   const jump=clamp(leap,0,1),scale=size*max(.55,root.scale.x);
   const heading=root.rotation.y-.5*turn,c=cos(heading),s=sin(heading);
   const x=(dx*c-dz*s)/scale,z=(dz*c+dx*s)/scale;
@@ -32,27 +32,29 @@ function buildInkFox(parent){
   // Lengthen the airborne part of each bound when catching up on a sprint.
   const stride=max(.55,speed/min(3.58,2.35+.22*speed));
   cycle=(cycle+travel/stride)%1;
-  const gait=smoothstep(speed,0,.64)*(1-jump),run=smoothstep(speed,1.55,3.18);
+  const gait=smoothstep(speed,0,.64)*(1-jump)*(1-.62*dip),run=smoothstep(speed,1.55,3.18);
   const pace=gait*(1-run),bound=gait*run,angle=cycle*TAU;
   const air=bound*max(0,cos(angle-TAU*.65))**2;
   Root.position.y=.119*air;
   const breath=sin(t*2.32+.18*sin(t*.897)),rock=sin(angle)*pace;
-  Chest.position.y=restY+.006*breath+.014*pace*sin(angle*2)-.014*bound*cos(angle-1.1);
-  Chest.scale.set(1-.004*breath,1+.013*breath,1);
-  Chest.rotation.set(.012*breath-.116*jump+.079*bound*sin(angle-.903),0,.045*rock);
-  Head.rotation.set(.029*cos(t*1.73)-.051*jump-.043*bound*cos(angle),
+  // Carry the shoulders up first and let the head, ears and brush tip follow.
+  const beat=TAU*phase,nod=sin(beat)*jump,trail=sin(beat-.73)*jump;
+  Chest.position.y=restY+.006*breath+.014*pace*sin(angle*2)-.014*bound*cos(angle-1.1)+.018*jump-.042*dip;
+  Chest.scale.set(1-.004*breath+.031*dip,1+.013*breath-.059*dip,1+.019*dip);
+  Chest.rotation.set(.012*breath-.206*nod+.079*bound*sin(angle-.903)+.045*dip,0,.045*rock+.038*trail);
+  Head.rotation.set(.029*cos(t*1.73)-.092*trail-.043*bound*cos(angle)+.05*dip,
    .124*sin(t*1.26)*(1-gait),.061*sin(t*1.41)+.052*cos(t*.73)-.032*rock,'YXZ');
   const blink=max(0,cos(t*1.83+.46+.26*sin(t*.8)))**103;
   for(let i=0;i<2;i++){
    const twitch=max(0,cos(t*(i?1.42:1.08)+i*1.85))**33;
-   sides[i].ear.rotation.set(-.196*jump-.176*twitch+.046*bound*sin(angle-.51),0,
+   sides[i].ear.rotation.set(-.196*jump-.146*trail-.176*twitch+.046*bound*sin(angle-.51)+.143*dip,0,
     (i?1:-1)*(.129*twitch+.068*jump+.028*sin(t*2.63+i)));
    sides[i].eye.scale.y=1-.867*blink
   }
-  Scarf.rotation.set(.119*jump+.074*bound*cos(angle),.087*sin(t*2.63),.074*rock);
-  Tail.rotation.set(.047*sin(t*1.86)+.048*jump,.106*sin(t*2.07)+.069*rock,.037*breath);
-  Brush.rotation.set(.062*sin(t*1.86-.57)-.068*bound*sin(angle-.76),.127*sin(t*2.07-.64),.062*jump);
-  Tip.rotation.set(.047*sin(t*1.86-1.15),.086*sin(t*2.07-1.11),.081*cos(t*1.641));
+  Scarf.rotation.set(.135*jump+.174*trail+.074*bound*cos(angle),.087*sin(t*2.63),.074*rock);
+  Tail.rotation.set(.047*sin(t*1.86)-.136*trail,.106*sin(t*2.07)+.069*rock,.037*breath);
+  Brush.rotation.set(.062*sin(t*1.86-.57)-.068*bound*sin(angle-.76)-.114*jump*sin(beat-1.33),.127*sin(t*2.07-.64),.062*jump);
+  Tip.rotation.set(.047*sin(t*1.86-1.15)-.118*jump*sin(beat-1.96),.086*sin(t*2.07-1.11),.081*cos(t*1.641));
   const ink=.5+.5*sin(t*2.37);
   Drop.position.y=dropY-.016*ink;
   Drop.scale.setScalar(.66+.34*ink);
@@ -64,9 +66,16 @@ function buildInkFox(parent){
    const f=(cycle-offset+1.5)%1-.5,flight=smoothstep(abs(f),.096/stride,.5);
    const drag=-clamp(f*stride,-.096,.096)*(1-flight)*gait/max(travel,1e-6);
    const lift=.076*flight*gait;
-   paw.position.set(rest.x+drag*(x+turn*rest.z),lift+.035*jump,
-    rest.z+drag*(z-turn*rest.x)+(front?.069:-.051)*jump);
-   paw.rotation.x=jump*(front?-.47:.36)+.28*flight*gait*sin(TAU*f)
+   // The rig pivots at the soles. Sweep those pivots in arcs around virtual
+   // shoulders and hips. Hind feet kick back, then tuck as the forefeet reach
+   // for the ground. The left paw leads its partner by a fraction of a beat.
+   const side=i%2?1:-1,legBeat=beat-side*.31;
+   const swing=jump*(front?.34+.66*cos(legBeat):-.16-.86*sin(legBeat))+(front?.42:-.47)*air;
+   const reach=front?.156:.14;
+   const tuck=jump*(front?.048+.048*sin(legBeat):.011-.028*sin(legBeat));
+   paw.position.set(rest.x+drag*(x+turn*rest.z)+side*.023*jump,
+    lift+tuck+reach*(1-cos(swing)),rest.z+drag*(z-turn*rest.x)+reach*sin(swing));
+   paw.rotation.set(.28*flight*gait*sin(TAU*f)-.71*swing+.21*tuck,0,side*.114*jump)
   }
  }
  animate(0);
