@@ -22,7 +22,8 @@ const touchTravel=(()=>{
    tree.traverse(o=>{
     if(o.geometry?.isBufferGeometry&&!o.isInstancedMesh)collect(o.geometry);
     const map=o.material?.map;
-    if(map?.isCanvasTexture)collect(map)
+    if(map?.isCanvasTexture||map?.userData.companion)collect(map);
+    if(o.isSkinnedMesh&&o.skeleton?.boneTexture)collect(o.skeleton.boneTexture)
    })
   }
   visit(root,item=>buffers.add(item));

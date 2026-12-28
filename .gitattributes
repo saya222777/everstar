@@ -8,3 +8,4 @@ src/*.js -text
 *.png binary
 *.mp3 binary
 *.zip binary
+*.glb binary

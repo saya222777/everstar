@@ -469,7 +469,7 @@ const jadeCourt=(()=>{
  }
  return registerZone({id:'jade',name:'螢海龍庭',spawn:[0,23.419,0,-.128],paths,terrain:height,
   viewpoints:{
-   get dragon(){return innerHeight>innerWidth?[-1.764,-15.604,.183,-.192]:[-2.927,-19.37,.467,-.222]},
+   get dragon(){return innerHeight>innerWidth?[-1.764,-12.2,.115,-.155]:[-2.927,-19.37,.467,-.222]},
    azure:[-2.093,25.367,-.636,.044],peach:[1.62,24.94,.82,.018]},
   light:[0xc1eaff,2.46,0xb785e3,0x8fdaff,1.48],fog:[0x273065,.0126],build})
 })();

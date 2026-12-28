@@ -6,7 +6,7 @@ const assert=require('node:assert/strict'),{execFileSync}=require('node:child_pr
 const root=path.resolve(__dirname,'..'),dir=path.join(root,'checks','pages');
 const out=path.join(dir,'index.html');
 fs.mkdirSync(dir,{recursive:true});
-assert.ok(fs.readdirSync(dir).every(f=>['index.html','cover.jpg','jinling.html'].includes(f)),'Unexpected files in checks/pages');
+assert.ok(fs.readdirSync(dir).every(f=>['index.html','cover.jpg','jinling.html','src','vendor'].includes(f)),'Unexpected files in checks/pages');
 const temp=fs.mkdtempSync(path.join(root,'checks','web-build-'));
 let html;
 try{
@@ -51,5 +51,23 @@ assert.ok(html.includes('<script id="keepsake" type="application/json">""</scrip
 assert.ok(!/<(?:script|audio|img)\b[^>]*\ssrc="(?!data:)|url\(\.\.\/art\/|file:\/\/\//i.test(html));
 fs.writeFileSync(out,html);
 fs.copyFileSync(path.join(root,'art/好友同行.jpg'),path.join(dir,'cover.jpg'));
+// Keep the optional rigs outside the entry page. Only ship the files named
+// in the in-game registry and verify each browser cache key against its GLB.
+const versions=vm.runInNewContext(fs.readFileSync(path.join(root,'src/companions.js'),'utf8')+'\ncompanionVersions',
+ {document:{baseURI:base},URL});
+const {createHash}=require('node:crypto');
+function publishAsset(rel){
+ const dest=path.join(dir,rel);
+ fs.mkdirSync(path.dirname(dest),{recursive:true});
+ fs.copyFileSync(path.join(root,rel),dest)
+}
+for(const [key,tag] of Object.entries(versions)){
+ assert.match(key,/^[A-Za-z]+$/);
+ const rel='src/companions/'+key+'.glb',bytes=fs.readFileSync(path.join(root,rel));
+ assert.equal(bytes.toString('ascii',0,4),'glTF');
+ assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0,10),tag,rel+' changed, update companionVersions');
+ publishAsset(rel)
+}
+for(const file of ['LICENSE','gltf/GLTFLoader.js','gltf/BufferGeometryUtils.js'])publishAsset('vendor/'+file);
 console.log('GitHub Pages:',fs.statSync(out).size,'bytes and cover.jpg');
 require('./build-falcon.cjs')(dir);

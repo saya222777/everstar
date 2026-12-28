@@ -72,11 +72,25 @@ function robin(parent,small){
  });
  const scale=small?.74:1;
  pivot.scale.setScalar(scale);
+ const button=mountCompanion('Button',pivot,[belly,head,...wings]);
+ button.root.scale.setScalar(.788);
  return (t,near,turn)=>{
   const bounce=(t*.185)%1;
   const jump=bounce<.124?sin(PI*bounce/.124):0;
   const flight=.055*sin(2*t)+jump*.21;
   pivot.position.y=jump*.185;
+  if(button.ready){
+   button.pose(t);
+   // The sealed letter is already held by the bill. Let the whole bird
+   // follow the player, keeping the letter and the two feet attached.
+   button.root.rotation.y=.178*near*turn;
+   button.rig.Head.rotateX(-.064*near);
+   if(jump>0){
+    const beat=jump*(.135+.118*sin(33*t));
+    button.rig['Wing.L'].rotateZ(beat);button.rig['Wing.R'].rotateZ(-beat)
+   }
+   return
+  }
   head.rotation.set(.055+.103*cos(t*2.4)-.13*near,turn*.51+.16*sin(t*1.7),.18*cos(t*1.88)-.14*near);
   belly.scale.y=1+.02*sin(t*3.17)-.046*jump;
   for(const [i,w] of wings.entries()){
@@ -170,7 +184,7 @@ function setTable(api,dorm){
  });
  const spread=base.clone();jam.children[0].material=spread;
  const perch=new T.Group();table.add(perch);
- perch.position.set(dorm?-.37:-.412,dorm?.24:.004,dorm?-.271:-.243);
+ perch.position.set(dorm?-.37:-.51,dorm?.24:.004,dorm?-.271:-.307);
  const flutter=robin(perch,!dorm);
  const cover=dorm?null:group(table,'保溫銀蓋',()=>{
   const silver=0x729a99;

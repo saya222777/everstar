@@ -2,6 +2,7 @@
 // PARTY_URL selects the bundled web build. Otherwise use the local PARTY_GAME file.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..'),manual=!process.argv.includes('--online');
+const companionRequest=require('./companion-request.cjs');
 const web=process.env.PARTY_URL?.trim()?new URL(process.env.PARTY_URL.trim()):null;
 if(web){
  assert.ok(['http:','https:'].includes(web.protocol),'PARTY_URL must be an HTTP(S) page');
@@ -23,15 +24,14 @@ const click=(p,s)=>p.locator(s).click({timeout:10000});
    const p=await b.newPage({viewport:{width:1280,height:800}});pages.push(p);
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
    p.on('console',e=>{if(e.type()==='error'){console.error(e.text().slice(0,115));errors.push(e.text().slice(0,80))}});
-   // Each isolated page may fetch its own initial document once. Any subresource,
-   // redirect, second navigation or HTTP fetch still violates the bundled build.
+   // Only the hosted page can request the versioned local companion assets.
    let initial=!!web;
    p.on('request',r=>{
     if(!/^https?:/i.test(r.url()))return;
     if(initial&&r.url()===target.split('#')[0]&&r.method()==='GET'&&r.isNavigationRequest()&&r.frame()===p.mainFrame()){
      initial=false;return
     }
-    errors.push('Unexpected HTTP resource')
+    if(!web||!companionRequest(r,target))errors.push('Unexpected HTTP resource')
    });
    let ws=0;p.on('websocket',()=>ws++);
    await p.addInitScript(()=>{

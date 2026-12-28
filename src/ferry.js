@@ -190,8 +190,44 @@ function buildFerry(api){
    },ship,false);
    return {arm,side}
  });
+ const yuzu=mountCompanion('Yuzu',ship,[skipper,paddle,...arms.map(o=>o.arm)]);
+ yuzu.root.scale.setScalar(1.584);
+ // The toy oar reaches the bench when moored. Extend just the shaft
+ // below the grip for deep water, keeping the knob clear of the face.
+ const shaft=[];
+ function fitOar(){
+   yuzu.model.traverse(mesh=>{
+     if(!mesh.isSkinnedMesh||mesh.material.map)return;
+     const geo=mesh.geometry.clone(),pos=geo.attributes.position,extended=pos.clone();
+     for(let i=0;i<pos.count;i++){
+       const y=pos.getY(i),f=1-T.MathUtils.smoothstep(y,.232,.357);
+       extended.setY(i,y-.574*f)
+     }
+     geo.morphAttributes.position=[extended];mesh.geometry=geo;
+     mesh.updateMorphTargets();shaft.push(mesh)
+   })
+ }
  function steer(t,power,open){
    const a=t*2.797,b=1.575*(1-open)+.597*power*s(a)*open,lift=.18*(1-open)+(.458+.111*power*c(a))*open;
+   if(yuzu.ready){
+     if(!shaft.length)fitOar();
+     yuzu.pose(t);
+     yuzu.root.position.set(.049,.575,1.458);
+     // At the quay the captain turns towards the passenger, then faces
+     // the bow as the boat picks up speed.
+     yuzu.root.rotation.y=PI-.093+.884*(1-power);
+     yuzu.rig['船長帽'].rotateY(.173*(1-power));
+     yuzu.rig['船長帽'].rotateX(-.141*(1-power));
+     const stroke=power*open;
+     yuzu.rig['水手服'].rotateX(.053*stroke*s(a));
+     yuzu.rig['持槳・肩'].rotateY(.091*stroke*s(a));
+     const blade=yuzu.rig['木槳'];
+     blade.rotateZ(-.089-.538*open+.147*stroke*c(a));
+     blade.rotateX(.265*stroke*s(a));
+     blade.scale.set(1+.296*open,1,1+.146*open);
+     for(const mesh of shaft)mesh.morphTargetInfluences[0]=T.MathUtils.smoothstep(open,.35,1);
+     return
+   }
    skipper.position.set(.09,.579,1.46+.134*power*s(a));
    skipper.rotation.set(-.09*power*s(a),-.133-.184*power*c(a),.03+.033*s(t*1.938),'YXZ');
    paddle.position.set(.752,.812,1.283+.196*open+.059*power*s(a));

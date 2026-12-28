@@ -367,23 +367,48 @@ function buildResidents(api){
    crystal(0,.583,-.073,.133,.389,iris)
   });
   eyelids(head,.291,.002,.517,.167,0x1e9b92);
+  const night=mountCompanion('NightDragon',beast,[chest,tail,head]);
+  // Turn the asymmetrical tail just past the flower bed, leaving both
+  // the muzzle and the star at its tip in a portrait camera's field.
+  night.root.scale.setScalar(2.018);
+  night.root.position.set(-.077,.028,-.096);
+  night.root.rotation.y=.192;
+  const origin=V(0,1.28,1.067);
   const sneeze=sparkRing(beast,'星墨',0xc3ffe2,18,.743);
   const spark=glow(x,1.499,z,2.817,0x7af7ff,.597);
   api.tick((t,dt,p)=>{
    look(beast,p,dt,-2.735,2.741);
    const f=act.t,respire=.037*Math.cos(t*2.373),puff=Math.max(0,1-Math.abs(f-.69)*3.12);
-   chest.position.y=.65+respire;head.position.y=1.455+respire;
-   tail.rotation.y=.349*Math.sin(t*1.381);tail.rotation.x=.211*Math.sin(t*1.612);
-   for(const [o,s] of wings)o.rotation.z=s*(.232*Math.sin(t*2.51)+.714*puff);
-   head.rotation.x=-.052+.078*Math.sin(t*1.192)+puff*.501-Math.max(0,1-f*1.661)*.618;
-   head.rotation.z=.108*Math.cos(t*1.776);
+   if(night.ready){
+    night.pose(t);
+    const rig=night.rig;
+    rig.Head.rotateY(-.116);
+    if(f<1.36){
+     // Take a breath, sneeze, then let the wings settle behind the nod.
+     const inhale=Math.sin(PI*clamp(f/.59,0,1)),nod=.221*puff-.146*inhale;
+     rig.Head.rotateX(nod*.62);rig.Neck.rotateX(nod*.38);
+     const spread=.23*puff+.145*Math.sin(PI*clamp((f-.61)/.75,0,1));
+     rig['Wing.L'].rotateZ(spread);rig['Wing.R'].rotateZ(-spread)
+    }
+   }else{
+    chest.position.y=.65+respire;head.position.y=1.455+respire;
+    tail.rotation.y=.349*Math.sin(t*1.381);tail.rotation.x=.211*Math.sin(t*1.612);
+    for(const [o,s] of wings)o.rotation.z=s*(.232*Math.sin(t*2.51)+.714*puff);
+    head.rotation.x=-.052+.078*Math.sin(t*1.192)+puff*.501-Math.max(0,1-f*1.661)*.618;
+    head.rotation.z=.108*Math.cos(t*1.776)
+   }
    const elapsed=f-.57;
+   // Capture the moving nose at emission. The ink then rises independently.
+   if(elapsed>0&&elapsed<2.793&&!sneeze.visible&&night.ready){
+    beast.worldToLocal(night.rig.Head.localToWorld(origin.set(-.005,.188,.317)))
+   }
    spark.visible=sneeze.visible=elapsed>0&&elapsed<2.793;
    if(sneeze.visible){
-    sneeze.position.set(0,1.28+elapsed*1.676,1.067+elapsed*.163);
+    sneeze.position.copy(origin);sneeze.position.y+=elapsed*1.676;sneeze.position.z+=elapsed*.163;
     sneeze.rotation.set(elapsed*.765,elapsed*3.86,.428);
     sneeze.scale.setScalar(Math.min(1,elapsed*3.409,2.793-elapsed)*(1.118+elapsed));
-    spark.position.copy(beast.position);spark.position.y=sneeze.position.y;spark.material.opacity=.869/(1+elapsed*elapsed)
+    spark.position.copy(sneeze.position).applyQuaternion(beast.quaternion).add(beast.position);
+    spark.material.opacity=(night.ready?.437:.869)/(1+elapsed*elapsed)
    }
   })
  }

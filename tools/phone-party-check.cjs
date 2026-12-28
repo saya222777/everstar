@@ -2,6 +2,7 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
+const companionRequest=require('./companion-request.cjs');
 const dir=path.resolve(__dirname,'../checks/mobile-party');
 let step='checking PARTY_URL and --online';
 const wait=(page,test,arg,timeout=45000)=>page.waitForFunction(test,arg,{timeout});
@@ -21,7 +22,7 @@ async function load(page,url,errors){
   if(!/^https?:/i.test(req.url()))return;
   if(initial&&req.url().split('#')[0]===url.split('#')[0]&&req.method()==='GET'&&
      req.isNavigationRequest()&&req.frame()===page.mainFrame()){initial=false;return}
-  errors.push('extra HTTP request')
+  if(!companionRequest(req,url))errors.push('extra HTTP request')
  });
  await page.addInitScript(()=>{
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedInvite=text}}});

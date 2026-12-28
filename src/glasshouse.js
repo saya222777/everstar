@@ -687,6 +687,7 @@ function moonFace(phase){
 }
 function wakeSpirit(){
  const spirit=new T.Group();scene.add(spirit);spirit.name='月露蛾';
+ const original=new T.Group();spirit.add(original);
  const darkInk=0x181937;
  batch('月露蛾的絨毛與觸鬚',()=>{
   orb(0,.146,0,.572,.537,.466,0xffc36c,unlit,1);
@@ -706,7 +707,7 @@ function wakeSpirit(){
   }
   pin(0,.429,.414,.094,0xff864b);
   filament([[-.081,.037,.559],[.005,.011,.56],[.083,.042,.556]],.012,darkInk,base,5,5)
- },spirit,false);
+ },original,false);
  const wings=sides.map(s=>batch('流金尾翼',()=>{
   const rim=0x2e4162;
   // Each wing tapers from a broad eye to a long ribbon, with two nested colour fields.
@@ -723,8 +724,29 @@ function wakeSpirit(){
    for(const [k,r] of [.231,.171,.129].entries())orb(tx,ty,.091+.013*k-.11*j,r,r,.022,[pearl,rim,j?0xffcc88:0xff9da5][k],unlit,1);
    pin(tx,ty,.148-.11*j,.051,0xffffff)
   }
- },spirit,false));
- return {spirit,wings}
+ },original,false));
+ // Both skins inherit the same emergence and figure-eight path. Place the
+ // new thorax at the old wing hinge; do not apply the legacy flap twice.
+ const dew=mountCompanion('DewMoth',spirit,original);
+ dew.root.scale.setScalar(2.78);
+ dew.root.position.y=-1.29;
+ function fly(t,dance,phase){
+  if(!spirit.visible)return;
+  if(!dew.ready){
+   const flap=.599*sin(8.861*t);
+   wings[0].rotation.y=-.225+flap;
+   wings[1].rotation.y=.225-flap;
+   return
+  }
+  // The GLB carries seven strokes per five seconds, with a delayed
+  // flutter in both dew drops. Bank gently into each turn.
+  dew.pose(t*8.861/(TAU*1.4));
+  const eye=camera.position,p=spirit.position;
+  const pitch=Math.atan2(p.y-eye.y,Math.hypot(p.x-eye.x,p.z-eye.z));
+  dew.root.rotation.x=clamp(pitch,-.16,.44)+.071*dance*cos(2*phase);
+  dew.root.rotation.z=-.135*dance*cos(phase)
+ }
+ return {spirit,fly}
 }
 function moonLily(plants){
  const layers=[];
@@ -770,6 +792,7 @@ function moonLily(plants){
 }
 
 registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths:steps,terrain,
+ viewpoints:{get moth(){return camera.aspect<.88?[2.98,14.63,-.201,-.203]:[2.39,9.78,-.24,-.317]}},
  outdoor:false,fog:[0x373259,.0124],light:[0xbcf5ff,1.787,0xaf9adb,0xffdba6,1.34],
  build(api){
   const plants=botany();moonGarden();
@@ -916,19 +939,18 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
     g.position.y=1.291+.091*j+.076*cos(t*1.622+j*.254)
    }
    lily.heart.position.y=2.094+.099*sin(2.212*t);
-   chest.material.opacity=.419+.195*cos(1.313*t);
+   chest.material.opacity=(.419+.195*cos(1.313*t))*(1-.61*opening);
    waterLight.intensity=17.139-9.216*opening+4*sin(t*1.637);
    dance=Math.max(0,dance-dt);
    const emerged=ease(clamp((opening-.386)*1.628,0,1));
-   const fly=TAU*clamp((8-dance)/6.33,0,1),r=clamp(Math.min(8-dance,dance)*1.684,0,1),phaseWing=sin(8.861*t);
+   const fly=TAU*clamp((8-dance)/6.33,0,1),r=clamp(Math.min(8-dance,dance)*1.684,0,1);
    const spirit=moth.spirit;
    spirit.visible=emerged>.002;spirit.scale.setScalar(emerged*(.965+.032*cos(t*1.54)));
    spirit.position.set(1.481*(1-r)*sin(t*.728)+5.493*r*sin(fly),3.414+2.573*emerged+.336*sin(t*2.513)-.752*r,
     .834*(1-r)*cos(t*.728)+2.615*r*sin(fly*2));
    spirit.rotation.y=Math.atan2(player.x-spirit.position.x,player.z-spirit.position.z);
    spirit.rotation.z=.104*sin(t*1.18);
-   moth.wings[0].rotation.y=-.225+.599*phaseWing;
-   moth.wings[1].rotation.y=.225-.599*phaseWing;
+   moth.fly(t,r,fly);
    for(let i=0;i<dust.points.count;i++){
     const a=1.96*i+t*.456,y=(.82719*i+.844*t)%6.419,r=1.43+1.891*sin(i*42.7)+y*.389;
     dust.points.setXYZ(i,r*sin(a),.744+y,r*cos(a))

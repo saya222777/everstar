@@ -2,7 +2,7 @@
 // 錦鱗水鎮 · a floating harvest festival in the village beyond the school.
 registerZone({
  id:'village',name:'錦鱗水鎮',outdoor:true,spawn:[0,12.15,0,-.049],
- viewpoints:{get jinju(){return camera.aspect<.88?[-2.874,-8.07,-.27,-.091]:[-3.02,-8.56,-.267,-.098]}},
+ viewpoints:{koi:[0,8.42,0,-.37],get jinju(){return camera.aspect<.88?[-2.874,-8.07,-.27,-.091]:[-3.02,-8.56,-.267,-.098]}},
  paths:[[-1,-18,66,24],[-1,16.5,66,21],[0,0,6.5,12],[-20,0,5.2,12],[16,3,5,6]],
  fog:[0xd6a4a8,.0123],light:[0xf4f5ff,1.78,0xd3b5f3,0xffd697,2.35],
  build(api){
@@ -436,8 +436,8 @@ registerZone({
     fishTower();
     windmill();
   }
-  // The Lantern Koi. Long paired tail lobes and fins are generated as
-  // curved membranes. Their phase lags behind the movement of the spine.
+  // Keep the lightweight festival fish for the first swim while the
+  // skinned brocade, curved silk fins and paired gold barbels arrive.
   function lanternKoi() {
     const skin=paint(1024,512,(c,w,h)=>{
       const g=c.createLinearGradient(0,0,0,h);
@@ -454,7 +454,7 @@ registerZone({
       }
       for(let i=0;i<49;i++)compassStar(c,rand(2,967),rand(81,425),rand(3,14),4,'#ffffb9');
     });
-    const fish=new T.Group();scene.add(fish);
+    const fish=new T.Group();fish.name='潮鈴舊影';
     const membrane=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
     // Batch every membrane into one flexible mesh per fish.
     const fins={p:[],idx:[],cols:[]};
@@ -536,9 +536,18 @@ registerZone({
     trail.setAttribute('position',new T.BufferAttribute(dots,3));
     const glints=new T.Points(trail,new T.PointsMaterial({map:halo,color:0xffc45c,blending:T.AdditiveBlending,size:.518,depthWrite:false,transparent:true}));
     glints.frustumCulled=false;scene.add(glints);
-    const fry=[-.48,.22,.84].map((v,i)=>{
-      const f=fish.clone();f.scale.setScalar(.184+i*.047);scene.add(f);return f
-    });
+    // The path points down +X. Put the new model's nose at the old nose,
+    // keeping the bell, lantern glints and the three followers on that path.
+    function swimmer(legacy,i){
+      const pivot=new T.Group();pivot.name=i?'雲錦鯉・幼魚'+i:'雲錦鯉';
+      pivot.add(legacy);scene.add(pivot);
+      const actor=mountCompanion('CloudKoi',pivot,legacy);
+      actor.root.rotation.y=PI;actor.root.scale.setScalar(4.38);
+      actor.root.position.set(2.32,.08,0);
+      return {pivot,actor}
+    }
+    const {pivot:leader,actor:brocade}=swimmer(fish,0);
+    const fry=[1,2,3].map(i=>swimmer(fish.clone(),i));
     const glowSpot=glow(0,5,0,10.4,0xff762c,.62);
     let ringing=-99,now=0;
     const chimes=batch('潮聲鈴',()=>{
@@ -562,13 +571,30 @@ registerZone({
       api.say('雲錦鯉聽見了鈴聲，正帶著魚群逆流而上。')
     }});
     function orbit(t){
-      const a=t*.221;
-      return [Math.sin(a)*7.37-1.18,6+.81*Math.sin(.82*t),-4.61+3.41*Math.cos(a)]
+      const a=(t+1.36)*.221;
+      return [Math.sin(a)*7.37-1.18,6+.81*Math.sin(.82*t+.97),-5.31+2.71*Math.cos(a)]
+    }
+    // Keep the tangent continuous through the ends of each ellipse.
+    const tangent=(a,x,z)=>a+Math.atan2((z-x)*Math.sin(a)*Math.cos(a),x*Math.cos(a)**2+z*Math.sin(a)**2);
+    const heading=t=>-tangent((t+1.36)*.221,7.37,2.71);
+    const lapStart=3.94;
+    const returning=11.26;
+    const lapAngle=age=>1.15*(age-lapStart);
+    function ceremony(age){
+      const wave=lapAngle(age);
+      return [Math.sin(wave)*4.72,4.01+.74*Math.cos((age-lapStart)*1.08),.14-2.88*Math.cos(wave)]
+    }
+    function approach(age){
+      const greet=1-T.MathUtils.smoothstep(age,2.42,lapStart);
+      const bow=.28*Math.exp(-(((age-2.07)/.4)**2));
+      const [x,y,z]=ceremony(age);
+      return [x*(1-greet),T.MathUtils.lerp(y,4.56-bow,greet),T.MathUtils.lerp(z,-.95,greet)]
     }
     animated.push(t=>{
       now=t;
       const age=Math.max(0,t-ringing),pulse=age<14?Math.sin(Math.min(1,age/1.55,(14-age)/2.74)*PI*.5):0;
-      for(const [attr,orig] of flex){
+      brocade.pose(t);
+      if(!brocade.ready)for(const [attr,orig] of flex){
         const p=attr.array;
         for(let k=0;k<orig.length;k+=3){
           const x=orig[k],y=orig[k+1],z=orig[k+2],a=2.71*t+x*.896;
@@ -577,27 +603,41 @@ registerZone({
         }
         attr.needsUpdate=true
       }
-      const [x,y,z]=orbit(t),a=t*.221;
-      const ceremony=s=>[Math.sin(s*1.15)*4.72,4.01+.74*Math.cos(s*1.08),.14-2.88*Math.cos(s*1.15)];
-      const [cx,cy,cz]=ceremony(age);
-      fish.position.set(x+(cx-x)*pulse,y+(cy-y)*pulse,z+(cz-z)*pulse);
-      const dy=Math.atan2(-3.41*Math.sin(a),7.37*Math.cos(a)),sy=Math.atan2(2.88*Math.sin(1.15*age),4.72*Math.cos(1.15*age));
-      fish.rotation.set(.1*Math.sin(t*2.17),-(dy+pulse*Math.atan2(Math.sin(sy-dy),Math.cos(sy-dy))),.198*Math.cos(t*.82),'YXZ');
-      glowSpot.position.copy(fish.position);
+      const [x,y,z]=orbit(t);
+      // Face the bell for a beat before sweeping across the bridge.
+      // This gives the paired barbels a clear silhouette even in portrait.
+      const greet=1-T.MathUtils.smoothstep(age,2.42,lapStart);
+      let yaw=heading(t),pitch=.198*Math.cos(t*.82);
+      leader.position.set(x,y,z);
+      if(pulse>0){
+        const [cx,cy,cz]=approach(age),lap=Math.max(0,age-lapStart);
+        leader.position.lerp(V(cx,cy,cz),pulse);
+        const aim=T.MathUtils.lerp(tangent(lap*1.15,4.72,2.88),PI*.5,greet);
+        const turn=age<returning?PI*.5-heading(ringing):tangent(lapAngle(12.63),4.72,2.88)-heading(ringing+12.63);
+        yaw+=pulse*(aim-yaw-TAU*Math.round(turn/TAU));
+        const nod=-.24-.15*Math.exp(-(((age-2.07)/.4)**2));
+        pitch=T.MathUtils.lerp(pitch,T.MathUtils.lerp(.16*Math.cos(lap*1.08),nod,greet),pulse)
+      }
+      leader.rotation.set(.1*Math.sin(t*2.17),-yaw,pitch,'YXZ');
+      glowSpot.position.copy(leader.position);
       chimes.rotation.z=Math.sin(12*age)*.017*Math.exp(-age);
       for(let i=0;i<3;i++){
-        const f=fry[i];
+        const {pivot:f,actor}=fry[i];
         f.visible=pulse>.025;
         if(!f.visible)continue;
         const a=age-.52*(i+1),[px,py,pz]=ceremony(a);
+        actor.pose(a*(1.34+.083*i));
+        // Leave the adult's face clear until the little ones fall in line.
+        const flanking=1-T.MathUtils.smoothstep(age,2.55,4.15);
         f.position.set(px+.23*i,py+.388+i*.57,pz-i*.44);
-        f.rotation.set(0,-Math.atan2(2.88*Math.sin(1.15*a),4.72*Math.cos(1.15*a)),.146*Math.cos(2.42*a),'YXZ');
+        f.position.lerp(V(i===1?3.12:-3.1-i*.61,5.63+i*.84+.24*Math.sin(a*2.7),-3.2-i*.4),flanking);
+        f.rotation.set(0,-tangent(lapAngle(a),4.72,2.88),.146*Math.cos(2.42*a),'YXZ');
         f.scale.setScalar(pulse*(.183+i*.062))
       }
       for(let i=0;i<126;i++){
         const f=(i/126+t*.399)%1;
         const [xx,yy,zz]=orbit(t-f*2.29);
-        const [ax,ay,az]=ceremony(age-f*1.45);
+        const [ax,ay,az]=pulse?approach(age-f*1.45):[xx,yy,zz];
         dots[3*i]=xx+(ax-xx)*pulse+Math.cos(228*i)*.85*f;
         dots[3*i+1]=yy+(ay-yy)*pulse+Math.sin(187*i)*f-.84-f*1.38;
         dots[3*i+2]=zz+(az-zz)*pulse+Math.cos(77*i)*.92*f

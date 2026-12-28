@@ -674,7 +674,8 @@ function forest(api){
  const haze=glow(.08,7.85,-6.48,5,glowGold,.4);
  api.tick((t,dt,p)=>{
   dipped=Math.min(1,dipped+dt/3.58);
-  deer.pose(t,p,dipped,dt,fed&&!nibble);
+  if(fed)blessing=Math.max(blessing,T.MathUtils.smoothstep(dipped,.517,.959));
+  deer.pose(t,p,dipped,dt,fed&&!nibble,blessing);
   leaf.visible=nibble&&dipped<.737;
   if(leaf.visible){
    const progress=T.MathUtils.smoothstep(dipped,.013,.464);
@@ -683,7 +684,6 @@ function forest(api){
    leaf.rotation.set(-.34+.244*cos(9*dipped),.42*sin(dipped*12),.28+.7*sin(6*dipped));
    leaf.scale.setScalar(1-T.MathUtils.smoothstep(dipped,.582,.737))
   }
-  if(fed)blessing=Math.max(blessing,T.MathUtils.smoothstep(dipped,.517,.959));
   lunar.visible=blessing>.01;lunar.position.set(.08,7.85+.109*sin(t*1.3)-.64*(1-blessing),-6.48);
   lunar.rotation.z=.108*sin(t*.66);lunar.scale.setScalar(.69*blessing);
   haze.material.opacity=.54*blessing*T.MathUtils.smoothstep(camera.position.z,-9.7,-5.5);
@@ -695,6 +695,7 @@ function forest(api){
   offering.position.set(1.26,.058,-2.96);offering.rotation.y=.31*t
  })
 }
-registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.026,-.144],viewpoints:{stag:[1.4,5.58,-.106,-.129]},
+registerZone({id:'forest',name:'霧鹿森庭',spawn:[1.69,8.46,.026,-.144],
+ viewpoints:{get stag(){return camera.aspect<.88?[1.4,7.46,-.104,-.117]:[1.4,5.58,-.106,-.129]}},
  paths:[[0,0,43,43]],terrain:groundAt,outdoor:false,fog:[0x28606b,.031],light:[0xb5e6ff,2.45,0xc796ac,0xffda83,1.96],build:forest});
 })();
