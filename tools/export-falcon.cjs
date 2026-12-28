@@ -150,6 +150,15 @@ function surfaces(parts, {doc, append, view}) {
   for (const {source, name, mesh, ids, transform} of parts) {
     if (source && !sources.has(source)) {
       const data = readPart(source), {material, texture, mimeType} = data;
+      // The centred fan is cut and rejoined by rig-falcon.py. Use the
+      // resulting bind mesh and its UV cuts with the original 2K atlas.
+      if (source === 'SolarBody') {
+        const {position,normal,uv} = mesh.geometry.attributes;
+        data.positions = position.array;
+        data.normals = Float32Array.from(normal.array, x => Math.max(-1,x/127));
+        data.uv = Float32Array.from(uv.array, x => x/65535);
+        data.indices = mesh.geometry.index.array;
+      }
       const image = doc.images.push({name: source, mimeType, bufferView: view(texture)}) - 1;
       const index = doc.textures.push({source: image}) - 1;
       material.name = source;

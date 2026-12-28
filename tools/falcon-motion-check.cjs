@@ -73,3 +73,30 @@ for (let step = 0; step <= 24; step++) {
 }
 assert(floor > -.005, 'A talon passed through the perch');
 console.log({chest: span(breast), eyes: span(eyes), stroke: span(tip), delay, floor});
+
+// Evaluate the whole layered train in body space, from perch through
+// launch to gliding. Both edges must track the keel without locking the tips.
+const bands = [.26,.34,.45,.54,.61].map(z=>{
+  const ids=[];
+  for(let j=0;j<p.count;j++) if(Math.abs(p.getZ(j)+z)<.022) ids.push(j);
+  assert(ids.length>20,'Missing tail section');
+  return ids;
+});
+let maxDrift=0, minClearance=Infinity;
+for(let i=0;i<240;i++) {
+  const f=[0,.5,1,1][i%4], t=(i>>2)*.443;
+  bird.pose(t,f,0,0,i%4===3?1:0);
+  bird.root.updateMatrixWorld(true);
+  for(const ids of bands) {
+    let lo=Infinity,hi=-Infinity;
+    for(const j of ids) {
+      mesh.getVertexPosition(j,sample).applyMatrix4(mesh.matrixWorld);
+      lo=Math.min(lo,sample.x); hi=Math.max(hi,sample.x);
+      minClearance=Math.min(minClearance,sample.y);
+    }
+    maxDrift=Math.max(maxDrift,Math.abs((lo+hi)/2));
+  }
+}
+assert(maxDrift < .15, 'Tail shifted off the centre of the back');
+assert(minClearance > .1, 'Feather tip touches the perch');
+console.log({maxDrift,minClearance});

@@ -67,7 +67,6 @@ function makeSolarFalcon(){
  sun.name='日冕';sun.position.set(.013,.226,-.035);rig.Head.add(sun);
  const legs=['L','R'].map((side,k)=>({sign:k?1:-1,hip:rig['Leg.'+side],
   ankle:rig['Ankle.'+side],foot:rig['Foot.'+side],claw:rig['Claw.'+side]}));
- const twist=new T.Quaternion(),spindle=V(.86,-.415,-.398).normalize();
  function pose(t,flight=0,gaze=0,nod=0,glide=0,dialTime=t){
   const f=smoothstep(flight,0,1),beat=t*4.451,breath=sin(t*1.716);
   // Short power stroke, longer recovery. The chest carries through each
@@ -102,16 +101,12 @@ function makeSolarFalcon(){
    foot.rotation.x=.237*f+.082*airborne;
    claw.rotation.x=f*.67+.067*effort*sin(beat-1.39)
   }
-  const wind=.048-.02*f,swish=2.673*t;
-  rig.Train.rotation.set(.034*sin(swish)-.199*f-.76*trim,.174+.661*f+.038*sin(t*1.57),.032);
-  rig.Fan.rotation.set(.028+wind*cos(swish-.71)+.062*effort*sin(beat-.83),.098+.283*f,.061*f);
-  rig.Plume.rotation.set(wind*cos(swish-1.32)+.082*effort*sin(beat-1.42),.061+.121*f+.044*sin(swish-.73),.037*f);
-  rig.Filaments.rotation.set(wind*cos(swish-2.22)+.112*effort*sin(beat-2.05),.041*sin(swish-1.37),0);
-  // As the tail comes around from its side-swept pose, roll the fan open
-  // along its own shaft, distributed over the three rows of feathers.
-  twist.setFromAxisAngle(spindle,-.412*f);
-  rig.Train.quaternion.multiply(twist);rig.Fan.quaternion.multiply(twist);
-  rig.Plume.quaternion.multiply(twist);
+  const wind=.037-.017*f,swish=2.673*t;
+  // Lift from the centreline. Let the wave arrive at the tips last.
+  rig.Train.rotation.set(.021*sin(swish)-.222*f-.76*trim,.017*sin(t*1.57),0);
+  rig.Fan.rotation.set(.014+wind*cos(swish-.71)+.062*effort*sin(beat-.83),.018*sin(swish),0);
+  rig.Plume.rotation.set(wind*cos(swish-1.32)+.082*effort*sin(beat-1.42),.022*sin(swish-.73),0);
+  rig.Filaments.rotation.set(wind*cos(swish-2.22)+.112*effort*sin(beat-2.05),.026*sin(swish-1.37),0);
   for(const wing of wings)wing.move(phase,f,drive,breath,amplitude,soar)
  }
  function tip(sign){
