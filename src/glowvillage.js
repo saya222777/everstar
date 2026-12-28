@@ -632,7 +632,7 @@ function buildGlowVillage(api){
    const height=tea?1.708:1.583;
    pivot.add(doll);doll.scale.setScalar(height);
    const {body,head,cap,sprout,footL,footR,gift,waveHand,eyeL,eyeR}=j;
-   const baseY=body.position.y,giftY=gift.position.y;
+   const baseY=body.position.y,rest=gift.position.clone();
    const petals=batch('回禮 • 星屑',()=>{
      for(let i=0;i<9;i++){
        const a=2.4*i;
@@ -664,9 +664,12 @@ function buildGlowVillage(api){
      sprout.rotation.z=.093*s(3.124*t+phase)+.19*reach*s(9.77*elapsed);
      footL.rotation.x=bob*.35;
      footR.rotation.x=-bob*.38;
-     gift.position.y=giftY+.024*reach;
+     // Present the cup outside the cheek. Pass the bottle forward before
+     // lifting it so the stopper stays clear when Bao-Yue bows.
+     gift.position.set(rest.x+(tea?.019*reach:0),rest.y+.024*reach,
+       rest.z+(tea?.022*reach:.024+.035*(1-(1-reach)**2)));
      gift.rotation.z=-body.rotation.z;
-     gift.rotation.x=-body.rotation.x-.081*bow;
+     gift.rotation.x=-body.rotation.x+(tea?-.044:.052)*bow;
      if(tea)waveHand.rotation.z=.07*breath+reach*(.05+.313*s(14.8*elapsed));
      const blink=Math.max(0,s(t*1.995+phase))**120;
      eyeL.scale.y=eyeR.scale.y=1-.88*blink;

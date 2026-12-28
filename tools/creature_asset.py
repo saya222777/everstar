@@ -42,8 +42,8 @@ def load(name):
     return _asset(name)[:2]
 
 
-def pack(name,bones,ids,weights):
-    pos,faces,normal,uv,jpeg = _asset(name)
+def pack(name,bones,ids,weights,*,mesh=None):
+    pos,faces,normal,uv,jpeg = _asset(name) if mesh is None else mesh
     bones = [[str(label),int(parent),*[round(float(a),7) for a in xyz]] for label,parent,*xyz in bones]
     ids,weights = np.asarray(ids),np.asarray(weights,dtype=np.float64)
     assert len(bones)<256 and len({b[0] for b in bones})==len(bones)
