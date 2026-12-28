@@ -84,7 +84,7 @@ const storyResidents=(()=>{
  }
  // A pair of curved eye patches follows the cheeks. Each frame repaints the
  // upper lid and clips the whole iris, so no highlights survive a closed eye.
- function gaze(parent,x,y,z,w,h,yaw,amber,seed){
+ function gaze(parent,x,y,z,w,h,yaw,amber,seed,cheeks){
   const frames=8,map=paint(768,384,ctx=>{
    for(let i=0;i<frames;i++){
     ctx.save();ctx.translate((i%4)*192+96,Math.floor(i/4)*192+96);
@@ -111,6 +111,17 @@ const storyResidents=(()=>{
   map.repeat.set(.25,.5);map.anisotropy=1;
   const ink=new T.MeshBasicMaterial({map,alphaTest:.45,side:T.DoubleSide});
   batch('會眨的琥珀眼',()=>{
+   if(cheeks){
+    // Reuse the front hemisphere of each cheek. Each eye follows the exact
+    // triangles beneath it, with just enough separation for the depth buffer.
+    const [rx,ry,rz]=cheeks,g=new T.SphereGeometry(1,32,16,0,PI);
+    const {position:p,uv}=g.attributes;
+    for(let i=0;i<p.count;i++)uv.setXY(i,
+     clamp(.5+p.getX(i)*rx/(2*w),.02,.98),
+     clamp(.5+(p.getY(i)*ry-.004)/(2*h),.02,.98));
+    for(const s of sides)b.emit(g,matrix(s*x,y,z,rx+.001,ry+.001,rz+.001,0,s*yaw,0),0xffffff,ink);
+    g.dispose();return
+   }
    const g=new T.PlaneGeometry(2,2,8,6),p=g.attributes.position;
    for(let i=0;i<p.count;i++)p.setZ(i,1-p.getX(i)**2-p.getY(i)**2);
    for(const s of sides)b.emit(g,matrix(s*x,y,z,w,h,w*.235,0,s*yaw,0),0xffffff,ink);
@@ -148,6 +159,7 @@ const storyResidents=(()=>{
      grad(shade,plumage,russet),16,2)
    })])
   }
+  const cheeks=[.224,.207,.15];
   const head=part(body,'彎尖帽、羽面與金絲眼鏡',0,.599,0,()=>{
    rings([[-.103,0,0],[-.032,.395,.318],[.061,.459,.363],[.21,.449,.354],
     [.331,.39,.308],[.429,.268,.216],[.485,.053,.041],[.486,0,0]],
@@ -156,7 +168,7 @@ const storyResidents=(()=>{
     rings([[.216,.119,.094,.007,s*.304],[.315,.105,.086,-.015,s*.318],
      [.399,.059,.058,-.025,s*.379],[.472,.003,.003,-.034,s*.405]],
      grad(plumage,russet,plumage),16);
-    oval(s*.165,.17,.238,.224,.207,.15,cream,0,0,s*.282,32);
+    oval(s*.165,.17,.238,...cheeks,cream,0,0,s*.282,32);
     oval(s*.303,.096,.339,.044,.025,.013,0xff966f,0,0,s*.565);
     at(s*.178,.161,.421,s*.299,()=>{
      // Keep the rims round on both desktop and narrow screens.
@@ -184,7 +196,7 @@ const storyResidents=(()=>{
    oval(0,-.066,.372,.061,.064,.026,brass);
    star(0,-.061,.402,.046,butter)
   });
-  const blink=gaze(head,.17,.174,.397,.161,.139,.33,'#d88437',phase);
+  const blink=gaze(head,.165,.17,.238,.157,.138,.282,'#d88437',phase,cheeks);
   return {root,head,pose(t,hop,angle,dt){
    const breath=sin(2.87*t+phase),turn=1-Math.exp(-7*dt);
    body.scale.y=1+.012*breath;

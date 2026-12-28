@@ -13,7 +13,7 @@ function buildMoonBook(api){
  const page=(name,fn)=>batch(name,fn,stage,false);
  const ink=[0x88f8ff,0xa7f593,0xffde83];
  const titles=['雨','芽','月'],coords=[[5.31,-18.32],[-5.31,-18.32],[-5.82,-26.92]];
- const hint=['一滴水從雲裡落下。試試門邊右手的藍色印章。','雨停後，土裡冒出了什麼？去門邊左手找找。','樹梢掛起了夜裡的彎鉤。到司書身後的書桌看看。','三枚印章都亮了。到東側兩張書桌之間，翻開《借月小城》。'];
+ const hint=['一滴水從雲裡落下。試試門邊右手的藍色印章。','雨停後，土裡冒出了什麼？去門邊左手找找。','樹梢掛起了夜裡的彎鉤。到司書身後的書桌看看。','三枚印章都亮了。走近東側兩張書桌之間，讓《借月小城》從書架上醒來。'];
  const grade=()=>api.get('moonprint',0),finished=()=>api.get('moonstory',false);
  function star(x,y,z,r,c=honey){
   at(x,y,z,0,()=>face([[0,1],[.19,.18],[.74,0],[.19,-.18],[0,-1],[-.19,-.18],[-.74,0],[-.19,.18]],0,c,unlit,.057),r)
@@ -97,11 +97,11 @@ function buildMoonBook(api){
   ctx.beginPath();ctx.arc(w/2,512,511,PI,TAU);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill()
  });
  const skyMat=new T.MeshBasicMaterial({map:backdrop,vertexColors:true,alphaTest:.4});
- const titlePanel=brassSign('借月小城');
+ const titlePanel=brassSign('書中劇場');
  page('金線舞臺與漆木書架',()=>{
   shadow(0,-1.169,0,6.36,3.44);
   for(const s of [-1,1]){
-   box(1.73*s,-.695,0,.293,.917,1.59,redwood);
+   box(1.73*s,-.695,0,.293,.821,1.59,redwood);
    box(1.73*s,-1.069,0,.447,.144,1.75,indigo);
    box(1.73*s,-.996,0,.453,.043,1.765,gold);
    box(1.73*s,-.666,.8,.085,.621,.025,gold);
@@ -111,23 +111,9 @@ function buildMoonBook(api){
   box(0,-.335,0,4.63,.149,1.853,indigo);
   box(0,-.267,0,4.69,.04,1.91,gold);
   for(const s of [-1,1]){
-   box(s*1.147,-.194,0,2.289,.126,2.024,0x813441);
-   for(let j=0;j<5;j++)box(1.142*s,-.127+j*.028,0,2.205-j*.01,.025,1.95-j*.013,j%2?0xf4b875:ivory);
-   box(s*1.128,.007,0,2.217,.018,1.90,0xffedcb);
-   for(const u of [-1,1]){
-    box(s*1.194,.02,.883*u,2.011,.012,.021,gold);
-    box(s*(1.13+.96*u),.021,0,.018,.014,1.76,gold);
-    box(s*2.174,-.174,.967*u,.202,.145,.12,gold);
-    orb(s*2.178,-.17,1.038*u,.048,.054,.02,0x72f4fa,unlit,1)
-   }
    box(s*2.253,.57,-1.018,.156,1.268,.16,indigo);
    box(s*2.253,.57,-.933,.055,1.268,.017,gold);
    for(const y of [.135,.997,1.126])cyl(s*2.253,y,-1.018,.176,.174,.07,gold,base,8)
-  }
-  for(let i=0;i<3;i++){
-   const x=(i-1)*.527;
-   cyl(x,-.216,1.034,.219,.219,.07,gold,base,24,PI/2);
-   cyl(x,-.216,1.078,.183,.183,.05,navy,base,24,PI/2)
   }
   box(0,-.775,.837,2.12,.511,.118,indigo);
   for(const s of [-1,1])beam(.86*s,-.548,.837,.86*s,-.34,.837,.027,gold);
@@ -150,7 +136,135 @@ function buildMoonBook(api){
   }
   star(0,3.476,-.95,.252)
  });
- wall(X,Z,1.86,4.63,2.035);
+ // The neighbouring volumes retreat into the recess behind the painted
+ // arch. The folio has two hinged boards, each with its own block of pages.
+ const sockets=page('書頁下的印槽',()=>{
+  for(let i=0;i<3;i++){
+   const x=(i-1)*.527;
+   cyl(x,-.216,1.034,.219,.219,.07,gold,base,24,PI/2);
+   cyl(x,-.216,1.078,.183,.183,.05,navy,base,24,PI/2)
+  }
+ });
+ const stacks=page('櫃裡的對開本',()=>{
+  for(const s of [-1,1]){
+   let cursor=1.233;
+   for(const [w,h,col,d] of [[.363,s<0?2.82:2.43,0x87354b,.132],
+                             [.327,s<0?2.55:2.72,0x206362,.004],
+                             [.289,s<0?2.19:2.29,0x58324d,.078]]){
+    const x=s*(cursor+w/2);
+    cursor+=w+.019;
+    at(x,-.245,d,0,()=>{
+     box(0,h*.5,-.521,w-.046,h-.042,.9,ivory);
+     for(const edge of [-1,1])box(edge*(w-.023)/2,h*.5,-.517,.025,h,.935,col);
+     box(0,h*.5,-.047,w,h,.107,col);
+     for(const y of [.121,.257,h-.123,h-.435,h-.989])
+      box(0,y,.008,w+.008,.036,.035,gold);
+     box(0,h-.714,.018,w*.843,.41,.025,indigo);
+     star(0,h-.714,.038,.121);
+     box(0,.555,.014,.031,.248,.013,gold)
+    })
+   }
+   box(2.418*s,1.243,-.391,.181,3.056,1.041,redwood);
+   box(2.418*s,1.303,.134,.052,2.873,.04,gold);
+   for(const y of [-.164,2.667])box(2.418*s,y,-.391,.228,.093,1.083,gold)
+  }
+ });
+ const folio=new T.Group();folio.name='鎏金巨書';stage.add(folio);
+ const boards=[-1,1].map(s=>batch(s<0?'前封與扉頁':'後封與書頁',()=>{
+  box(s*1.147,-.194,0,2.289,.126,2.024,0x752b49);
+  for(let j=0;j<5;j++)box(1.142*s,-.127+j*.028,0,2.205-j*.01,.025,1.95-j*.013,j%2?0xf4b875:ivory);
+  box(s*1.128,.007,0,2.217,.018,1.90,0xffedcb);
+  for(const u of [-1,1]){
+   box(s*1.194,.02,.883*u,2.011,.012,.021,gold);
+   box(s*(1.13+.96*u),.021,0,.018,.014,1.76,gold);
+   box(s*2.174,-.174,.967*u,.202,.145,.12,gold);
+   orb(s*2.178,-.17,1.038*u,.048,.054,.02,0x72f4fa,unlit,1)
+  }
+ },folio,false));
+ // The upright cover lies on the underside of the left board when open.
+ const binding=new T.Group();binding.name='月下燙金書衣';boards[0].add(binding);
+ binding.position.set(-1.147,-.261,0);
+ binding.rotation.set(PI/2,0,PI);binding.scale.y=1/1.617;
+ const cover=new T.MeshBasicMaterial({vertexColors:true,map:paint(512,736,(c,w,h)=>{
+  const g=c.createLinearGradient(0,0,0,h),leaf='#ffdf8f';
+  ['#182540','#194969','#227079','#162647','#231f3e'].forEach((color,i)=>g.addColorStop(i/4,color));
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+  function rule(x,y,r,line){
+   c.beginPath();c.roundRect(x,y,w-2*x,h-2*y,r);c.strokeStyle='#edb45e';c.lineWidth=line;c.stroke()
+  }
+  rule(11,12,16,6);rule(24,24,45,3);
+  for(const u of [49,463])for(const v of [49,h-49])compassStar(c,u,v,19,4,leaf);
+  // A foil moon and a line of rooftop silhouettes, like the town inside.
+  strokeCircle(c,256,169,99,'#ecaa69',2);
+  strokeCircle(c,256,169,91,'#ffc575',1.5);
+  c.fillStyle=leaf;c.beginPath();
+  c.arc(259,170,77,-1.46,1.25,true);c.bezierCurveTo(192,216,188,149,267,93);c.fill();
+  compassStar(c,286,141,25,4,'#fff2bd');
+  c.fillStyle='#0e2a47';c.strokeStyle=leaf;c.lineWidth=2.4;
+  for(const [x,y,r] of [[261,181,11],[282,163,10],[297,178,8],[241,203,11],[311,202,10]]){
+   c.beginPath();c.moveTo(x-r,y+29);c.lineTo(x,y);c.lineTo(x+r,y+29);
+   c.lineTo(x+r-2,y+29);c.lineTo(x+r-2,242);c.lineTo(x-r+2,242);c.lineTo(x-r+2,y+29);
+   c.closePath();c.fill();c.stroke();c.fillStyle=leaf;c.fillRect(x-2,y+31,4,8);c.fillStyle='#0e2a47'
+  }
+  for(const s of [-1,1]){
+   for(const [x,y,len] of [[82,82,105],[125,56,66],[395,56,99],[440,94,123]]){
+    if((x-256)*s<0)continue;
+    c.beginPath();c.moveTo(x,y);c.lineTo(x,y+len);c.strokeStyle='#efb365';c.lineWidth=2;c.stroke();
+    compassStar(c,x,y+len,14,4,leaf)
+   }
+   for(let j=0;j<13;j++){
+    const a=256+s*(111+76*(j*.63%1)),b=89+(j*.416%1)*167;
+    compassStar(c,a,b,3+(j%3),4,'#fff0b5')
+   }
+   c.beginPath();c.moveTo(256+s*42,268);c.lineTo(256+s*156,268);c.stroke();
+   compassStar(c,256+s*166,268,8,4,leaf)
+  }
+  c.font='bold 69px "PMingLiU","Microsoft JhengHei",serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle='#fff0b9';c.fillText('借 月 小 城',256,320,352);
+  c.fillStyle='#101d35';c.fillRect(34,481,444,75);
+  for(const y of [485,550]){c.fillStyle='#edbd74';c.fillRect(34,y,444,4)}
+  for(const x of [62,450])compassStar(c,x,517,16,4,leaf)
+ })});
+ batch('月下鎏金',()=>{
+  plane(0,0,0,2.225,3.183,0xffffff,cover);
+  cyl(-1.086,0,0,.112,.112,3.203,0x872f4a,base,14);
+  for(const y of [-1.45,-1.267,-.51,.51,1.267,1.45])
+   cyl(-1.086,y,0,.119,.119,.046,gold,base,14);
+  for(const s of [-1,1]){
+   box(s*.703,-.643,.034,.828,.203,.072,0x783441);
+   for(const v of [-1,1])box(s*.703,-.643+v*.088,.081,.828,.021,.021,gold);
+   for(const x of [.443,.974])orb(s*x,-.643,.084,.043,.043,.031,lightGold)
+  }
+  for(let i=0;i<3;i++){
+   const x=(i-1)*.527;
+   cyl(x,-1.194,.026,.201,.201,.041,gold,base,24,PI/2);
+   cyl(x,-1.194,.052,.174,.174,.036,indigo,base,24,PI/2);
+   at(x,-1.194,.073,0,()=>stamp(i,.137,0x685066))
+  }
+ },binding,false);
+ const marks=ink.map((col,i)=>batch('鎖上的'+titles[i]+'印',()=>{
+  at((i-1)*.527,-1.194,.085,0,()=>stamp(i,.137,col))
+ },binding,false));
+ const lock=batch('黃銅月鎖',()=>{
+  const plate=[[-.311,.169],[-.274,.22],[.274,.22],[.311,.169],[.311,-.112],[.21,-.242],[0,-.297],[-.21,-.242],[-.311,-.112]];
+  face(plate,0,0xad5c27,base,.116);
+  face(plate.map(([x,y])=>[.947*x,.947*y]),.116,lightGold,base,.035);
+  ring(0,-.031,.175,.178,.023,gold,base,0,0,0,32);
+  cyl(0,.008,.167,.068,.068,.038,indigo,base,24,PI/2);
+  face([[-.029,-.024],[.029,-.024],[.061,-.14],[-.061,-.14]],.178,indigo,base,.012);
+  for(const s of [-1,1])orb(s*.241,.126,.154,.021,.021,.018,ivory)
+ },binding,false);
+ const bail=batch('金鎖弓',()=>{
+  for(let i=0;i<16;i++){
+   const a=PI*i/16,b=PI*(i+1)/16;
+   beam(.192*Math.cos(a)-.192,.192*Math.sin(a),0,.192*Math.cos(b)-.192,.192*Math.sin(b),0,.042,gold,base,7)
+  }
+  for(const x of [0,-.384])beam(x,0,0,x,x?-.2:-.39,0,.043,lightGold)
+ },lock,false);
+ const gleam=batch('鎖上星芒',()=>{
+  star(0,0,0,.163,0xfff8cf);plane(0,0,.004,1.22,1.22,0xffcf68,litMat)
+ },binding,false);
+ wall(X,Z,1.86,4.63,5.36);
  wall(X+1.03,Z,.14,4.67,5.36);
  const back=page('第一幕・紙上川流',()=>{
   for(let i=0;i<12;i++){
@@ -292,6 +406,41 @@ function buildMoonBook(api){
  });
  const easing=(a,b,t)=>{const f=clamp((t-a)/(b-a),0,1);return f*f*(3-2*f)};
  const rise=(part,p)=>{part.visible=p>.001;part.scale.y=Math.max(.001,p)};
+ const theatre=new T.Group();theatre.name='書頁上的小城';stage.add(theatre);
+ theatre.add(back,woods,castle,moon,train,splashes,fox.root,pawShadow,waterMark,stepping);
+ const opening=3.18;
+ let progress=finished()?opening:0;
+ function unfold(t,u){
+  const freed=easing(.09,.54,u),release=easing(.49,.948,u);
+  const slide=easing(.62,1.529,u),lower=easing(1.275,2.061,u),turn=easing(1.805,2.956,u);
+  const rx=(1-lower)*PI/2,length=1+.617*(1-slide);
+  folio.scale.z=length;
+  folio.rotation.x=rx;
+  folio.position.set(-1.147*(1-lower),
+   1.012*length*Math.sin(rx)+.257*Math.cos(rx)-.253+.287*slide*(1-lower)+.232*Math.sin(lower*PI),
+   -.168+.898*slide-.73*lower);
+  boards[0].rotation.z=-PI*(1-turn);
+  boards[0].position.y=.047*(1-turn);
+  stacks.visible=slide<1;stacks.position.z=-1.312*slide;
+  binding.visible=turn<.864;
+  lock.visible=release<1;lock.scale.setScalar(Math.max(.001,1-release));
+  lock.position.set(.081*Math.sin(PI*freed),-.645-.217*release,.092+.24*release);
+  lock.rotation.z=-.096*Math.sin(freed*TAU)-.844*release;
+  bail.position.set(.192,.361+.147*freed,.056);
+  bail.rotation.y=.904*easing(.28,.527,u);
+  gleam.visible=release<1;
+  gleam.position.set(-.214,-.499,.268);
+  gleam.scale.setScalar(.586+.29*Math.cos(t*2.67)+2.34*Math.sin(PI*release));
+  sockets.visible=turn>.625;
+  sockets.position.y=-.247*(1-easing(.625,1,turn));
+  for(let i=0;i<3;i++){
+   marks[i].visible=grade()>i;
+   tokens[i].visible=sockets.visible&&marks[i].visible;
+   tokens[i].position.y=sockets.position.y
+  }
+  theatre.visible=u>2.91;
+  theatre.scale.y=.001+.999*easing(2.91,opening,u)
+ }
  let movie=false;
  function pose(t,age){
   const screening=age!==null,u=screening?age:t;
@@ -370,9 +519,25 @@ function buildMoonBook(api){
    [16.83,1.044,.858,2.548,1.163,.653,.617,49,'明晚，換你來寫下一頁。'],
    [19.65,-.288,1.742,4.914,.107,1.441,-.035,46,'明晚，換你來寫下一頁。']
   ];
+  const lead=opening-progress;
   movie=true;
-  api.ride({name:'借月小城',indoors:true,title:'借月小城',duration:19.65,controls:'Q 製作明信片　·　Esc 闔上故事書',farewell:'墨尾把最後一頁留給了你。按 O，讓牠跳出書來陪你散步。',
-   frame(s,dt,ride){
+  api.ride({name:'借月小城',indoors:true,title:'借月小城',duration:19.65+lead,controls:'Q 製作明信片　·　Esc 回到書架前',farewell:'墨尾把最後一頁留給了你。按 O，讓牠跳出書來陪你散步。',
+   frame(age,dt,ride){
+    const s=age-lead;
+    if(lead){
+     progress=clamp(opening+s,0,opening);
+     unfold(campus.elapsed,progress);
+     if(s<0){
+      const f=easing(0,lead,age);
+      actor.visible=contact.visible=false;
+      el('rideNote').textContent='鎖扣一鬆，有本書悄悄探出了頭。';
+      camera.position.copy(inWorld(-.73*(1-f),1.543+.737*f,5.1+.68*Math.sin(f*PI)+clamp(.84-camera.aspect,0,.5)*3.2));
+      camera.lookAt(inWorld(0,1.309-.164*f,0));
+      camera.fov=52+clamp(1.58-camera.aspect,0,.8)*36;
+      camera.updateProjectionMatrix();sky.position.copy(camera.position);
+      return
+     }
+    }
     const j=Math.max(0,frames.findIndex(v=>v[0]>s)-1);
     if(j!==ride.line){el('rideNote').textContent=frames[j][8];ride.line=j}
     const f=(s-frames[j][0])/(frames[j+1][0]-frames[j][0]);
@@ -381,24 +546,24 @@ function buildMoonBook(api){
      return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
     };
     actor.visible=contact.visible=false;
-    camera.position.copy(inWorld(smooth(1),smooth(2),smooth(3)));
+    camera.position.copy(inWorld(smooth(1),smooth(2),smooth(3)+clamp(.84-camera.aspect,0,.5)*3.2));
     camera.lookAt(inWorld(smooth(4),smooth(5),smooth(6)));
     camera.fov=smooth(7)+clamp(1.58-camera.aspect,0,.8)*36;
     camera.updateProjectionMatrix();sky.position.copy(camera.position);
     pose(campus.elapsed,s)
    },
-   end(){movie=false;pose(campus.elapsed,null)}
+   end(){movie=false;progress=opening;unfold(campus.elapsed,opening);pose(campus.elapsed,null)}
   })
  }
  api.action({x:7.047,z:Z,y:4.889,r:3.157,moonbook:3,done:finished,
-  label:()=>finished()?'再讀一次《借月小城》':grade()===3?'翻開《借月小城》':'查看《借月小城》　·　'+grade()+' / 3',
+  label:()=>finished()?'再讀一次《借月小城》':grade()===3?'走進《借月小城》':'查看書鎖　·　'+grade()+' / 3',
   run(){
-   if(grade()<3){api.say('書城的三枚印章落在閱覽桌上。'+hint[grade()],6100);return}
+   if(grade()<3){api.say('書鎖上有三個凹印。'+hint[grade()],6100);return}
    if(!finished())api.set('moonstory',true);
    story()
   }
  });
- api.tick(t=>{
+ api.tick((t,dt)=>{
   root.visible=visibleHere();if(!root.visible)return;
   beacons.forEach(({disc,tick,heading,strike},i)=>{
    const age=t-strike,pressed=grade()>i;
@@ -408,9 +573,15 @@ function buildMoonBook(api){
    const aim=Math.atan2(player.x-coords[i][0],player.z-coords[i][1]);
    disc.rotation.y=(Math.hypot(player.x-coords[i][0],player.z-coords[i][1])<3.7?aim:heading)+Math.sin(t*1.28+i)*.269;
    disc.rotation.x=lift*PI/2;
-   tokens[i].visible=pressed
   });
-  if(!movie)pose(t,null)
+  if(!movie){
+   // The third desk is across the hall. Wait for the reader to come
+   // back before drawing the book, so the reveal isn't lost off screen.
+   if(grade()===3&&(progress>0||Math.hypot(player.x-X,player.z-Z)<5.763))
+    progress=Math.min(opening,progress+dt);
+   unfold(t,progress);
+   if(theatre.visible)pose(t,null)
+  }
  })
 }
 

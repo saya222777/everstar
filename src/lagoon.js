@@ -2,6 +2,7 @@
 // 沉星海庭 • Each wing keeps half of the pearl that once lit the palace.
 registerZone({
  id:'lagoon',name:'沉星海庭',spawn:[0,16.6,0,-.139],
+ viewpoints:{get palace(){return camera.aspect<.88?[0,-12.196,0,-.268]:[0,-2.74,0,-.379]}},
  paths:[[0,20,9.2,26],[0,-4,26,22],[0,-23,22,16],[-19,-3,12,7],[19,-3,12,7],[-33,-3,16,18],[33,-3,16,18]],
  fog:[0x082e59,.0217],light:[0x9bddff,2.046,0xb09aee,0xa4e7ff,1.572],
  build(api){
@@ -150,7 +151,7 @@ registerZone({
     const foam=new T.Points(bubblesGeo,bubblesMat);foam.frustumCulled=false;scene.add(foam);
   }
   // Helpers for swept petals, glass vaults and tendrils.
-  function patch(nx,ny,sample,colour,material=columnMat){
+  function patch(nx,ny,sample,colour,material=columnMat,closed=false){
     const g=new T.BufferGeometry(),p=[],u=[],idx=[];
     for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++){
       const a=i/nx,v=j/ny;
@@ -160,7 +161,22 @@ registerZone({
       }
     }
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(idx);g.computeVertexNormals();
-    b.emit(g,matrix(0,0,0,1,1,1,0,0,0),colour,material);
+    if(closed){
+      const normal=g.attributes.normal,a=V(),b=V();
+      for(let j=0;j<=ny;j++){
+        const k=nx*(ny+1)+j;
+        a.fromBufferAttribute(normal,j).add(b.fromBufferAttribute(normal,k)).normalize();
+        normal.setXYZ(j,a.x,a.y,a.z);normal.setXYZ(k,a.x,a.y,a.z)
+      }
+    }
+    // Bake nacre gradients into the existing batch. All the colour
+    // transitions move with the shell without another texture lookup.
+    const shade=typeof colour==='function';
+    b.emit(g,matrix(0,0,0,1,1,1,0,0,0),shade?0xffffff:colour,material);
+    if(shade){
+      const colors=b.parts.get(material).color,offset=colors.length-p.length;
+      for(let j=0;j<u.length;j+=2)colour(u[j],u[j+1]).toArray(colors,offset+j*1.5)
+    }
     g.dispose()
   }
   function curve(n,fn,r,col,m=base,r2=r){
@@ -299,76 +315,146 @@ registerZone({
       box(d*4.334*c(a),1.14+7.731*s(a),19.57,.055,.055,24.852,brass)
     }
   }
-  function tower(x,z,r,h) {
+  const blend=(a,b,t)=>tint(a).clone().lerp(tint(b),t);
+  // Run one smooth, hollow moulding for each length of metalwork.
+  function mould(n,fn,r,tone,m=base,sides=5){
+    const spine=Array.from({length:n+1},(_,i)=>V(...fn(i/n)));
+    const strip=new T.TubeGeometry(new T.CatmullRomCurve3(spine),n,r,sides,false);
+    b.emit(strip,matrix(0,0,0,1,1,1,0,0,0),tone,m);strip.dispose()
+  }
+  function lathe(n,rows){
+    patch(n,rows.length-1,(u,v)=>{
+      const [y,r]=rows[Math.round(v*(rows.length-1))];
+      return [s(TAU*u)*r,y,c(TAU*u)*r]
+    },(u,v)=>tint(rows[Math.round(v*(rows.length-1))][2]),columnMat,true)
+  }
+  function tower(x,z,r,h){
     at(x,0,z,0,()=>{
-      cyl(0,(h-8)/2,0,r,r*1.33,h+8,green,columnMat,12);
+      lathe(20,[[-8,1.33*r,ink],[0,1.19*r,0x134975],[.462*h,r*1.088,0x237887],[h,r,0x204875]]);
       for(let j=0;j<10;j++)at(0,0,0,j*TAU/10,()=>{
-        box(0,h*.777,1.067*r,.28*r,h*.316,.179*r,0x6fb2ca,unlit);
-        orb(0,h*.921,r*1.067,.141*r,.44,.092*r,0x80c7d3,unlit);
-        beam(.321*r,0,1.125*r,.321*r,h,1.028*r,.113,brass);
+        // Recessed, round-topped windows. A warmer pane in the lower
+        // third reads as lamplight behind the cold water.
+        const pane=(u,v)=>{
+          const a=(u-.5)*.297,y=h*(.625+.237*v)+.185*r*s(PI*u)*v;
+          const rad=r*(1.086-.032*v);
+          return [rad*s(a),y,rad*c(a)]
+        };
+        patch(6,2,pane,(u,v)=>blend(0xffdcaa,0x80cddb,v).lerp(tint(0x3967a5),.18+.47*v),unlit);
+        mould(6,u=>pane(u,1),.043,brass,base,4);
+        beam(0,0,1.196*r,0,h*.603,1.086*r,.073,brass,base,4,.039,true);
+        box(0,h*.631,1.093*r,.321*r,.094,.109,brass)
       });
-      for(const y of [h*.602,h*.95,h+.25])cyl(0,y,0,1.22*r,1.23*r,.284,brass,base,12);
-      cyl(0,h,0,r*1.264,r*1.211,.439,sea,columnMat);
-      orb(0,h+.412,0,r*1.199,r*1.41,r*1.199,0x3489a3,columnMat,1);
-      for(let j=0;j<10;j++)at(0,0,0,j*TAU/10,()=>{
-        curve(8,t=>[0,h+.43+r*1.419*s(t*PI*.5),1.224*r*c(t*PI*.5)],.066,brass)
-      });
+      cyl(0,h*.603,0,1.151*r,1.093*r,.197,brass,base,20);
+      // Rolled eave below a lapis dome, with the metal rim catching light.
+      lathe(24,[[h-.761,r,green],[h-.302,1.248*r,0x4598a1],[h-.154,1.273*r,cobalt],
+        [h+.145,1.263*r,0x297e95],[h+.422,1.164*r,0x8acab8]]);
+      for(const [y,a] of [[h-.307,1.25],[h+.15,1.266]])
+        cyl(0,y,0,a*r,a*r,.103,amber,base,24);
+      const dome=(u,v)=>{
+        const a=PI*v*.485,rad=r*1.207*c(a)*(1+.031*s(TAU*u*5)**2);
+        return [rad*s(TAU*u),h+.329+1.419*r*s(a),rad*c(TAU*u)]
+      };
+      patch(30,7,dome,(u,v)=>blend(0x23548c,0x58b6b7,v).lerp(tint(0x827bba),.217*s(TAU*u*5)**2),columnMat,true);
+      for(let j=0;j<10;j++)mould(7,t=>dome(j/10,t),.052,brass,base,4);
       cyl(0,h+1.79*r,0,.06,.392,.93*r,brass);
       orb(0,h+2.25*r,0,.241,.412,.241,peach,unlit,1);
       glow(0,h+2.25*r,0,3.19,peach,.68)
     })
   }
+  function seaColumn(x,z){
+    at(x,0,z,0,()=>{
+      lathe(16,[[.014,.811,ink],[.19,.811,green],[.282,.669,sea],[.403,.648,0x579993],
+        [.56,.53,0x82acae],[1.011,.496,0xb9d8c9],[4.581,.393,0xffefcf],[5.498,.438,0x96bece],
+        [5.693,.465,sea],[6.344,.496,0x175d82],[6.82,.741,0x48a6b0]]);
+      for(const [y,r,h] of [[.19,.81,.072],[.48,.588,.081],[5.479,.519,.077],[6.26,.55,.102]])
+        cyl(0,y,0,r,r*1.01,h,brass,base,16);
+      // Eight sea-lily petals, narrow at the neck and curled toward the light.
+      patch(32,4,(u,v)=>{
+        const lobe=s(u*TAU*4)**2,rad=.499+v*v*.439+.091*s(v*PI)*lobe;
+        return [s(TAU*u)*rad,6.31+v*(.962+.466*lobe),c(TAU*u)*rad]
+      },(u,v)=>blend(0x1b587b,0xb9f0da,v).lerp(tint(0x2b7989),.436*c(u*TAU*4)**2),columnMat,true);
+      mould(32,u=>[.944*s(TAU*u),7.274+.466*s(TAU*u*4)**2,.944*c(TAU*u)],.048,amber,base,5);
+      orb(0,7.624,0,.618,.809,.618,amber,unlit,1);
+      glow(0,7.61,.61,4.38,amber,.81);
+      shadow(0,.029,0,3.92)
+    });
+    obstacle(x,z,.676,7.21)
+  }
   function palace(){
-    for(const d of both) {
+    for(const d of both){
       tower(12.496*d,-20,2.844,d===1?14:11.056);
       tower(8.842*d,-29.813,2.153,d===1?12.65:16.4);
       obstacle(12.496*d,-20,3.518,19);obstacle(8.842*d,-29.813,2.485,19);
-      for(const z of [-27.32,-21.85,-16.25]) {
-        const u=8.733*d;
-        column(u,0,z,7,.497);
-        obstacle(u,z,.676,7.21);
-        cyl(u,6.962,z,1.078,.544,.944,brass);
-        orb(u,7.624,z,.64,.761,.65,amber,unlit,1);
-        glow(u,7.61,z+.61,4.38,amber,.81);
-        shadow(u,.029,z,3.92)
-      }
+      for(const z of [-27.32,-21.85,-16.25])seaColumn(8.733*d,z);
       for(let i=0;i<2;i++){
         const z=-24.59+5.49*i;
-        for(const r of [2.639,2.753])curve(18,t=>[8.733*d,5.614+2.45*s(t*PI),z+r*c(t*PI)],r<2.7?.047:.179,r<2.7?glowMint:brass,r<2.7?unlit:base)
+        for(const r of [2.639,2.753])
+          mould(20,t=>[8.733*d,5.614+2.45*s(t*PI),z+r*c(t*PI)],r<2.7?.047:.179,r<2.7?glowMint:brass,r<2.7?unlit:base)
       }
     }
-    // A fan of curved, fluted nacre ribs encloses the rear of the hall.
-    const cols=[0x1f6c90,0x30629a,0x40749b,0x21788e];
-    const edge=(a,u)=>{
-      const angle=a*1.128;
-      return [s(angle)*(1.6+10.37*u),1.39+16.231*u*c(angle),-29.997-Math.sin(u*PI)*2.061+1.633*u**4]
+    // Each fluted valve has its own pearl-blue highlight and shares both
+    // side edges with its neighbours. Trace the true scallops at the crest.
+    const fan=(i,f,u)=>{
+      const a=((i+f)/8-1)*1.128,k=.548*s(f*PI)*u;
+      return [s(a)*(1.6+10.37*u),1.39+(16.231*u+k)*c(a),-29.997-s(u*PI)*2.061+1.633*u**4+k*.747]
     };
     for(let i=0;i<16;i++){
-      const a=i/8-1;
-      patch(4,12,(f,u)=>{
-        const [x,y,z]=edge(a+f/8,u);
-        const k=.426*s(f*PI)*u;
-        return [x,y+k*c(a),z+k*.747]
-      },cols[i%4],columnMat);
-      curve(12,u=>edge(a,u),.113,brass);
-      curve(6,v=>edge(a+v*.125,1),.176,amber);
-      const p=edge(a+.065,.816);
-      orb(...p,.214,.317,.229,glowMint,unlit,1)
+      patch(6,12,(f,u)=>fan(i,f,u),(f,u)=>{
+        const nacre=blend(0x2b235c,0x385898,s(u*PI*.687)).lerp(tint(0x65d6ce),u**4*.73);
+        return nacre.lerp(tint(0x939ee3),.216*s(f*PI)**2).multiplyScalar(.56+.467*s(f*PI))
+      });
+      mould(12,u=>fan(i,0,u),.077,brass,base,4);
+      mould(6,f=>fan(i,f,1),.111,amber);
+      const p=fan(i,.5,.944);
+      orb(p[0],p[1],p[2]+.066,.128,.201,.114,opal,unlit,1)
     }
-    curve(12,u=>edge(1,u),.113,brass);
-    for(const r of [7.56,8.43,8.759]){
-      curve(30,v=>[r*c(v*PI),5.094+r*.819*s(v*PI),-16.19+.486*s(v*PI)],r<8?.071:.205,r<8?opal:brass,r<8?unlit:base)
-    }
-    for(const d of both){
-      for(const z of [-16.19,-21.86,-27.24]){
-        curve(24,v=>[8.692*d*c(v*PI/2),6.91+5.767*s(v*PI/2),z],.14,green,columnMat)
+    mould(12,u=>fan(15,1,u),.077,brass,base,4);
+    // A deep, scallop-edged fascia joins the vault to the entrance piers.
+    const arch=(u,v)=>{
+      const a=u*PI;
+      return [(8.683-.32*v)*c(a),5.52+(6.898-.49*v)*s(a),-16.115+.536*s(a)+.161*s(v*PI)]
+    };
+    patch(40,4,arch,(u,v)=>blend(0x0e3759,0x36a4a8,s(v*PI)));
+    for(const v of [0,1])mould(40,u=>arch(u,v),v?.094:.137,v?amber:brass);
+    mould(40,u=>[8.418*c(u*PI),5.52+6.183*s(u*PI),-16.085+.54*s(u*PI)],.048,opal,unlit);
+    // One pendant at the keystone. Its colour recalls the pearl below.
+    at(0,12.03,-15.41,0,()=>{
+      for(const d of both){
+        const wing=u=>[d*(.296+u*1.432),-.19+.34*s(PI*u)-.11*u,.063-.129*u];
+        mould(12,wing,.049,amber);
+        patch(12,1,(u,v)=>{
+          const p=wing(u);p[1]-=.347*s(PI*u)*v;return p
+        },(u,v)=>blend(0x8ababd,0x5c719f,v))
       }
-    }
-    patch(24,8,(u,v)=>[8.69*c(u*PI),6.815+5.841*s(u*PI),-27.242+11.075*v],0x629fd6,crystalGlass);
+      const gem=[[0,.934],[.586,.031],[0,-.952],[-.586,.031]];
+      face(gem,0,amber,base,.126);
+      face(gem.map(([x,y])=>[x*.812,y*.826]),.134,ink,base,.047);
+      face([[0,.72],[.11,.156],[.391,.013],[.097,-.143],[0,-.723],[-.097,-.143],[-.391,.013],[-.11,.156]],.195,opal,unlit,.035);
+      orb(0,.023,.261,.138,.187,.112,cream,unlit,1)
+    });
+    const vault=(u,v)=>[8.69*c(u*PI),6.815+5.841*s(u*PI),-27.242+11.075*v];
+    for(const v of [0,.486,1])mould(32,u=>vault(u,v),.136,green,columnMat);
+    // Single-pass, two-sided light on the glass. Reuse the sea clock
+    // without a refraction target or a second render of the ocean.
+    const current=new T.ShaderMaterial({
+      uniforms:{seaTime:timeValue},vertexShader:simpleVertex,side:T.DoubleSide,
+      transparent:true,forceSinglePass:true,depthWrite:false,blending:T.AdditiveBlending,
+      fragmentShader:`
+       uniform float seaTime;
+       varying vec2 st;
+       void main(){
+        float q=st.x*8.,v=st.y,t=seaTime*.24;
+        float wave=sin(q*2.1+t+sin(v*5.6-t)*.54);
+        float crest=1.-smoothstep(.02,.24,abs(wave-.21));
+        float edge=1.-smoothstep(.04,.19,abs(fract(q+.5)-.5));
+        vec3 hue=mix(vec3(.29,.43,.95),vec3(.18,1.,.88),.48+.45*wave);
+        gl_FragColor=vec4(hue,.078+.11*crest+.104*edge);
+       }`
+    });
+    patch(32,8,vault,0xffffff,current);
     for(let j=0;j<=8;j++){
-      const a=j*PI/8;
-      beam(8.689*c(a),6.815+5.841*s(a),-27.247,8.689*c(a),6.815+5.841*s(a),-16.226,.096,brass);
-      orb(8.689*c(a),6.815+5.841*s(a),-16.107,.216,.344,.203,glowMint,unlit,1)
+      beam(...vault(j/8,0),...vault(j/8,1),.087,brass,base,6);
+      if(j!==4)orb(...vault(j/8,1),.153,.226,.138,glowMint,unlit,1)
     }
   }
   function moonJellies(){

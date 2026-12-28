@@ -30,7 +30,7 @@ function buildElixirCat(parent){
  }
  const root=joint('星釀貓',parent),skin=creatureSkin(sugarcatData,'變身貓','plush');
  root.add(skin.root);
- const {Body:body,Head:head,Tail:tail,Bend:bend,Tip:tip}=skin.rig,eyes=[],ears=[],feet=[];
+ const {Body:body,Head:head,Tail:tail,Bend:bend,Tip:tip}=skin.rig,ears=[],feet=[];
  const bodyY=body.position.y;
  const maskZ=elixirDepth(sugarcatData.face);
  const coatTone={value:0};
@@ -66,6 +66,12 @@ function buildElixirCat(parent){
    if(coatTone<.5) diffuseColor.rgb=mix(paint,plum,midnight*(1.-max(tip,ear)));
    else if(coatTone<1.5) diffuseColor.rgb=mix(paint,apricot,max(coatArea,.695*band*paws*(1.-tip)));
    else diffuseColor.rgb=mix(paint,paint*vec3(.762,.793,.865),coatArea*.71);
+   // A soft flush belongs to the fur, including at grazing angles.
+   vec2 cheek=vec2((abs(p.x)-.227)/.062,(p.y-.49)/.032);
+   float blush=(1.-smoothstep(.37,1.07,length(cheek)))*smoothstep(.516,.575,-p.z);
+   float bib=smoothstep(.432,.565,-p.z)*(1.-smoothstep(.443,.612,p.y));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.823,.676),.47*bib);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.339,.197),.78*blush);
   `)
  };
  function egg(x,y,z,w,h,d,c,m=soft,roll=0,pitch=0,yaw=0){
@@ -127,70 +133,85 @@ function buildElixirCat(parent){
   },material)
  }
  function line(points,width,hue,m=gilt,n=7){strand(points,width,hue,m,n,5)}
+ // Form the blush in the fur shader. The nose, smile and crystal star
+ // follow the surface in head space, leaving no straight edges to clip.
  batch('杏仁臉',()=>{
-  const z0=maskZ(0,-.04);
+  const z0=maskZ(0,-.025);
+  surface(24,8,(u,v)=>{
+   const a=u*TAU;
+   const x=.025*v*cos(a)*(1+.271*v*sin(a)),y=-.026+.015*v*sin(a);
+   const tone=blend(0xe87556,0xffae93,.54+.46*v*sin(a));
+   return [x,y,z0-.004-.014*(1-v*v),tone]
+  },glass);
+  egg(.006,-.021,z0-.018,.005,.0026,.0014,0xffebca,glass);
+  line([-.037,-.043,-.052].map(y=>[0,y,maskZ(0,y)-.007]),.0027,0xa55130,glass);
   for(const s of sides){
-   surface(14,5,(u,v)=>{
-    const a=u*TAU,x=s*(.259+.049*v*cos(a)),y=-.082+.027*v*sin(a)+.004*v*cos(a);
-    return [x,y,maskZ(x,y)-.003,blend(0xffa486,0xffc9af,v*v)]
-   },glass)
-  }
-  egg(0,-.04,z0-.003,.032,.019,.022,0xec7861,soft);
-  egg(.008,-.034,z0-.025,.009,.0044,.002,0xffedda,glass);
-  line([-.056,-.064,-.071].map(y=>[0,y,maskZ(0,y)-.011]),.004,0x8f402b,glass);
-  for(const s of sides){
-   const pts=[[0,-.07],[.022,-.087],[.043,-.089],[.064,-.082],[.073,-.069]];
-   line(pts.map(([a,y])=>[s*a,y,maskZ(s*a,y)-.005]),.004,0x9e472c,glass,10)
+   const pts=[[0,-.051],[.012,-.062],[.029,-.067],[.052,-.066],[.066,-.057]];
+   strand(pts.map(([a,y])=>[s*a,y,maskZ(s*a,y)-.007]),
+    [.0032,.0031,.0027,.0024,.001],0x9a482a,glass,18,7)
   }
  },head,false);
- const blaze=batch('夜莓的額星',()=>at(0,.128,maskZ(0,.128)-.003,PI,()=>star(0,0,0,.061,snow),1,-.405),head,false);
- const tongue=batch('杏糖的笑容',()=>{
-  surface(16,10,(u,v)=>{
-   const x=.058*(u*2-1),a=x/.058;
-   const top=-.069-.019*sin(2.19*abs(a));
-   const bottom=-.085-.071*sqrt(1-a*a),y=top+(bottom-top)*v;
-   return [x,y,maskZ(x,y)-.0035,0x782b22]
-  },glass);
-  surface(16,6,(u,v)=>{
-   const x=.049*(u*2-1),a=x/.049;
-   const top=-.123+.02*sqrt(1-a*a),bottom=-.122-.032*sqrt(1-a*a),y=top+(bottom-top)*v;
-   return [x,y,maskZ(x,y)-.005,0xff9883]
+ const blaze=batch('夜莓的額星',()=>{
+  surface(10,6,(u,v,i)=>{
+   const a=u*TAU,r=(i%2?.026:.051)*v;
+   const x=r*sin(a),y=.108+1.12*r*cos(a);
+   return [x,y,maskZ(x,y)-.005-.003*(1-v*v),blend(0xfff8eb,0xffdcbe,v*v)]
   },glass)
  },head,false);
- // These are the enamel inserts only. One texture per coat, independent
- // of the lighting of the fur. A moving lid masks the glints during a blink.
- const maps=[];
+ const tongue=batch('杏糖的笑容',()=>{
+  surface(24,12,(u,v)=>{
+   const a=u*2-1,x=.051*a;
+   const top=-.051-.016*sin(1.86*abs(a)),bottom=-.066-.075*sqrt(1-a*a);
+   const y=top+(bottom-top)*v;
+   return [x,y,maskZ(x,y)-.004,blend(0x762717,0xd44e2c,v)]
+  },glass);
+  surface(24,8,(u,v)=>{
+   const a=u*2-1,x=.041*a;
+   const top=-.107+.019*sqrt(1-a*a),bottom=-.107-.033*sqrt(1-a*a);
+   const y=top+(bottom-top)*v;
+   return [x,y,maskZ(x,y)-.006,blend(0xf46b54,0xffb493,v*v)]
+  },glass)
+ },head,false);
+
+ for(const s of sides)ears.push({s,flake:skin.rig[s<0?'Ear.L':'Ear.R']});
+ // The two eyes share one painted iris map per coat. The eyelids and the
+ // pupil look direction are independent of this atlas.
+ const maps=[],span=1.36;
  function irises(index){
-  const tex=paint(768,384,(ctx,w,h)=>{
-   ctx.translate(w/2,h/2);ctx.scale(w/.594,h/.297);
+  const night=index===0,apricot=index===1;
+  const tex=paint(640,320,(ctx,w,h)=>{
+   function oval(x,y,rx,ry,c){
+    ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()
+   }
    for(const s of sides){
-    ctx.save();ctx.translate(s*.15,-.019);ctx.scale(s*.875,.868);
-    const night=index===0,apricot=index===1;
-    const shape=new Path2D(night?
-     'M-.09 -.002 Q-.005 .005 .095 -.054 C.116 .075 -.047 .12 -.09 -.002Z':
-     'M-.085 .007 C-.085 -.127 .091 -.128 .091 .001 C.091 .122 -.085 .115 -.085 .007Z');
-    ctx.save();ctx.clip(shape);
-    ctx.fillStyle='#fff3db';ctx.fillRect(-.12,-.11,.24,.25);
-    ctx.translate(night?-.016:index===1?-.007:-.018,night?.009:-.009);
-    ctx.scale(1,1.19);
-    const grad=ctx.createLinearGradient(0,-.06,0,.082);
-    for(const [v,c] of [[0,'#301422'],[.39,'#592221'],[.78,'#df7016'],[1,'#ffdb5e']])grad.addColorStop(v,c);
-    function oval(x,y,rx,ry,c){
-     ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()
-    }
-    oval(0,0,.074,.081,grad);oval(0,-.016,.052,.058,'#391a18');
-    const cx=-.017*s;
+    ctx.save();ctx.translate(s<0?w*.25:w*.75,h*.5);ctx.scale(h/(2*span),h/(2*span));
+    const shade=ctx.createRadialGradient(0,.18,.15,0,.16,1.21);
+    shade.addColorStop(0,'#fffbec');shade.addColorStop(.68,'#ffeace');shade.addColorStop(1,'#d59772');
+    ctx.fillStyle=shade;ctx.fillRect(-span,-span,span*2,span*2);
+    // Highlights share the same light direction even in the mirrored eye.
+    ctx.translate(night?-.187:apricot?-.106:-.171,night?.026:-.106);
+    const grad=ctx.createLinearGradient(0,-.55,0,.81);
+    for(const [v,c] of [[0,'#251416'],[.38,'#632d12'],[.66,'#c8630d'],[.88,'#ffa918'],[1,'#ffdf64']])grad.addColorStop(v,c);
+    oval(0,0,.712,.822,'#7e4117');oval(0,0,.693,.809,grad);
+    const pool=ctx.createRadialGradient(0,.611,0,0,.611,.392);
+    pool.addColorStop(0,'#ffef8dd9');pool.addColorStop(.44,'#ffca576e');pool.addColorStop(1,'#ffd35900');
+    oval(0,.585,.4,.253,pool);
+    const pupil=ctx.createLinearGradient(0,-.41,0,.32);
+    pupil.addColorStop(0,'#21120e');pupil.addColorStop(1,'#522116');
+    oval(0,-.139,.497,.567,pupil);
+    const cx=.084*s,cy=night?.034:-.087;
     if(apricot){
-     ctx.fillStyle='#fffce8';ctx.beginPath();
-     for(let k=0;k<8;k++){const a=k*PI/4,r=k%2?.011:.033;ctx.lineTo(cx+r*sin(a),-.018+r*cos(a))}
-     ctx.closePath();ctx.fill();oval(.032*s,-.017,.006,.005,'#fffde9')
-    }else oval(cx,night?.008:-.021,.014,.012,'#fff8e1');
-    ctx.restore();
-    ctx.strokeStyle='#43201b';ctx.lineCap='round';ctx.lineWidth=night?.014:.011;
-    ctx.stroke(new Path2D(night?'M-.089 -.002 Q-.001 .005 .106 -.062':'M-.085 .009 C-.083 -.107 .067 -.121 .09 -.018 Q.098 -.008 .104 -.012'));
-    if(!night){
-     ctx.strokeStyle=apricot?'#954326':'#9ea0bf';ctx.lineWidth=.014;
-     ctx.beginPath();ctx.moveTo(-.034,-.108);ctx.quadraticCurveTo(.006,-.144,.039,-.117+.007*s);ctx.stroke()
+     ctx.save();ctx.translate(cx,cy);ctx.rotate(s*.11);
+     ctx.fillStyle='#fffbe5';ctx.beginPath();
+     for(let k=0;k<8;k++){
+      const a=k*PI/4,r=k%2?.141:.369;
+      ctx.lineTo(r*sin(a),1.04*r*cos(a))
+     }
+     ctx.closePath();ctx.fill();ctx.restore();
+     oval(-.341*s,-.012,.052,.052,'#fffff0')
+    }else{
+     oval(cx,cy,night?.098:.113,night?.103:.121,night?'#ffedd2ce':'#fff3deb8');
+     if(!night)oval(-.18*s,.017,.048,.051,'#ffefde70')
     }
     ctx.restore()
    }
@@ -198,37 +219,79 @@ function buildElixirCat(parent){
   tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
   return tex
  }
- const eyeMat=new T.MeshBasicMaterial({transparent:true,alphaTest:.018,depthWrite:false,side:T.FrontSide,map:maps[0]=irises(0)});
- const lids={value:new T.Vector2(1,1)};
- eyeMat.onBeforeCompile=shader=>{
-  shader.uniforms.kittenLids=lids;
-  shader.fragmentShader='uniform vec2 kittenLids;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-   #include <map_fragment>
-   float lid=mix(kittenLids.x,kittenLids.y,step(.5,vMapUv.x));
-   float radius=(abs(vMapUv.x-.5)*.594-.15)/.092;
-   float arc=radius*radius, localY=(vMapUv.y-.5)*.297-.019;
-   float upper=mix(.029,.116,lid)-.041*arc;
-   float lower=mix(.029,-.118,lid)-.031*arc;
-   if (localY<.102 && (localY>upper || localY<lower)) discard;
-   if (localY<.102 && upper-localY<.008 && lid<.95) diffuseColor.rgb=vec3(.081,.024,.012);
+ const lids={value:new T.Vector2(1,1)},glance={value:new T.Vector2()},iris={value:null};
+ const applyFur=dress.onBeforeCompile;
+ dress.addEventListener('dispose',()=>maps.forEach(tex=>tex.dispose()));
+ dress.onBeforeCompile=shader=>{
+  applyFur(shader);
+  Object.assign(shader.uniforms,{kittenLids:lids,kittenLook:glance,kittenMap:iris});
+  // This is drawn directly on the posed skin. The far eye follows the
+  // silhouette all the way into profile, without a hovering decal.
+  const enamel=`
+   uniform vec2 kittenLids,kittenLook;
+   uniform sampler2D kittenMap;
+   vec4 amberEye(vec3 bindPos){
+    float side=step(0.,bindPos.x);
+    vec2 uv=vec2(abs(bindPos.x)-.143,bindPos.y-.571);
+    vec2 p=uv/vec2(.087,.083);
+    // Invert the shallow curvature in each tangent frame separately.
+    for(int i=0;i<2;i++){
+     p=vec2(uv.x+.003*p.x*p.x+.004*p.y,uv.y+.004*p.y*p.y+.002*p.x)/vec2(.087,.083);
+    }
+    float opening=mix(kittenLids.x,kittenLids.y,side);
+    bool night=coatTone<.5;
+    bool apricot=coatTone>.5&&coatTone<1.5;
+    vec2 localUv=vec2((p.x+1.36)/5.44+side*.5,(p.y+1.36)/2.72);
+    vec2 look=kittenLook*vec2((2.*side-1.)/5.44,1./2.72);
+    vec3 eye=texture2D(kittenMap,localUv-look).rgb;
+    // Both lids meet on one shared arc. The iris stays round and all
+    // reflections disappear behind the upper lid as it shuts.
+    float x=p.x/(night?1.016:apricot?.986:.901);
+    float x2=x*x, edge=abs(x)-1.;
+    float curve=sqrt(max(0.,1.-x2));
+    float smile=.25-.311*x2;
+    float top=night?.123+.054*x+.045*x2:(apricot?.873:.853)*curve;
+    float bottom=night?.138-.776*curve:-(apricot?.896:.846)*curve;
+    float upper=mix(smile,top,opening),lower=mix(smile,bottom,opening);
+    float rim=max(edge,max(p.y-upper,lower-p.y));
+    float aa=clamp(fwidth(rim)*.67,.008,.089);
+    float iris=(1.-smoothstep(-aa,aa,rim))*smoothstep(.01,.08,opening);
+    float lineWidth=mix(.061,.064,opening)*max(.42,1.-.29*x2);
+    if(!night)lineWidth*=1.+.72*opening*smoothstep(.41,.93,x2);
+    float lash=abs(p.y-upper)-lineWidth;
+    // The upper lash tapers to a flick at the outer corner. The quiet
+    // silver kitten has a gentler, slightly smaller eye.
+    float flick=clamp((x-.971)/.212,0.,1.);
+    if(x>.971 && apricot){
+     float y=mix(.2,-.013,flick)+.077*flick*flick-.086*sin(flick*3.14159);
+     lash=abs(p.y-mix(smile,y,opening))-lineWidth*(1.-flick*flick);
+    }
+    float outer=(apricot?.186:night?.043:0.)*opening;
+    lash=max(lash,max(-x-1.,x-1.-outer));
+    float soft=clamp(fwidth(lash)*.62,.009,.074);
+    float ink=1.-smoothstep(-soft,soft,lash);
+    vec3 trim=night?vec3(.032,.009,.009):vec3(.056,.019,.011);
+    eye*=.69+.31*smoothstep(0.,.29,upper-p.y);
+    eye=mix(eye,vec3(.301,.121,.036),.41*(1.-smoothstep(0.,.033,p.y-lower)));
+    return vec4(mix(eye,trim,ink),max(ink,iris));
+   }
+  `;
+  shader.fragmentShader=shader.fragmentShader.replace('void main() {',enamel+'\nvoid main() {').replace('#include <opaque_fragment>',`
+   if(restPosition.z<-.563 && abs(restPosition.x)<.266 && restPosition.y<.671 && restPosition.y>.462){
+    vec4 pupil=amberEye(restPosition);
+    outgoingLight=mix(outgoingLight,pupil.rgb,pupil.a);
+   }
+   #include <opaque_fragment>
   `)
  };
- const patch=new T.PlaneGeometry(.594,.297,36,18),points=patch.attributes.position;
- for(let j=0;j<points.count;j++){
-  const x=points.getX(j),y=points.getY(j)+.008;
-  const dist=((abs(x)-.165)**2+(y-.008)**2)/.015;
-  points.setXYZ(j,-x,y,maskZ(-x,y)-.005-.005*max(0,1-dist))
- }
- const irisPatch=new T.Mesh(patch,eyeMat);irisPatch.name='琥珀眼';head.add(irisPatch);
- for(const s of sides){
-  const closed=batch('彎月眼',()=>{
-   const pts=[[-.073,-.004],[-.034,.028],[.008,.035],[.046,.023],[.076,.002]];
-   line(pts.map(([d,y])=>[(.15+d)*s,y+.019,maskZ((.15+d)*s,y+.019)-.007]),.008,0x502719,glass,14)
-  },head,false);
-  eyes.push({s,closed});
-  const side=s<0?'L':'R';
-  ears.push({s,flake:skin.rig['Ear.'+side]})
- }
+ const browMat=new T.MeshBasicMaterial({side:T.DoubleSide});
+ const brows=batch('杏仁眉',()=>{
+  for(const s of sides){
+   const brow=[[.092,.11],[.112,.125],[.135,.132],[.159,.131],[.181,.12]];
+   strand(brow.map(([x,y])=>[x*s,y,maskZ(x*s,y)-.007]),
+    [.002,.007,.008,.006,.001],snow,browMat,18,8)
+  }
+ },head,false);
  // A softened, bent cap. The bell turns independently with every step.
  const hat=joint('月鉤巫帽',head,0,.247,-.047);
  hat.scale.set(.861,.839,.931);
@@ -290,7 +353,9 @@ function buildElixirCat(parent){
   palette=index;
   velvet.color.set(outfit[index][0]);ribbon.color.set(outfit[index][1]);
   if(!maps[index])maps[index]=irises(index);
-  eyeMat.map=maps[index];blaze.visible=index===0;tongue.visible=index===1;
+  iris.value=maps[index];blaze.visible=index===0;tongue.visible=index===1;
+  brows.visible=index!==0;
+  browMat.color.set(index===1?0x8c4724:0x9da0c3);
   coatTone.value=index
  }
  setCoat(0);
@@ -315,14 +380,16 @@ function buildElixirCat(parent){
   body.rotation.x=.033*run*cos(2*step)+.056*wave+.14*air;
   head.rotation.set(.036*sin(t*2.114)+.024*run*cos(2*step)+.074*wave,
    .153*sin(1.557*t)*(1-run)+.027*sin(step)*run,.049*cos(1.887*t)+.124*wave);
+  // A slightly faster closing stroke, a short hold, and a softer return.
   const blinkT=(t+1.071)%5.691;
-  const shut=max(0,1-abs(blinkT-1.94)*8.78,1-abs(blinkT-4.063)*8.31,1-abs(blinkT-4.393)*9.46);
-  for(const {s,closed} of eyes){
-   const wink=s===1&&palette===0?wave:0;
-   const open=1-fade(max(shut,wink));
-   closed.visible=open<.235;
-   lids.value.setComponent(s>0?0:1,closed.visible?0:open)
+  function blink(when,width){
+   const dt=(blinkT-when)/width;
+   return 1-fade((abs(dt)-.022)/(dt<0?.078:.126))
   }
+  const shut=max(blink(1.94,1),blink(4.063,.92),blink(4.393,.84));
+  lids.value.set(1-shut,1-max(shut,palette===0?wave:0));
+  glance.value.set(.069*sin(t*1.939)*(1-run),.031*cos(t*2.13)+.033*wave);
+  brows.position.y=.003*shut+.004*wave;
   for(const {s,flake} of ears){
    const twitch=pow(.5+.5*sin(2.483*t+s),18);
    flake.rotation.set(-.083*run-.154*wave,.086*s+.286*s*twitch,-s*(.086+.104*twitch+.029*run*cos(2*step)))

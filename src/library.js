@@ -272,8 +272,45 @@ function windowSeat(){
  });
  wall(6.3,-35.71,3.351,1.247,2.33)
 }
+// Seven bent oak frames below the celestial vault. Both edges of the
+// brass inlay, the ribs and the lamp chains follow the same spring line.
+const hallRibs=[-13,-17.1,-21.3,-25.47,-29.64,-33.8,-37.94];
+const ribY=x=>10.958+8.828*Math.sqrt(Math.max(0,1-(x/9.41)**2));
+const crownY=x=>14.97+6.39*Math.sqrt(Math.max(0,1-(x/10.46)**2));
+function hallRoof(){
+ const arch=(z,w,h,y,r,c,n=8)=>{
+  const line=Array.from({length:25},(_,i)=>{
+   const a=i*PI/24;
+   return V(w*Math.cos(a),y+h*Math.sin(a),z)
+  });
+  const geo=new T.TubeGeometry(new T.CatmullRomCurve3(line),36,r,n,false);
+  b.emit(geo,matrix(0,0,0,1,1,1,0,0,0),c,base);geo.dispose()
+ };
+ for(const z of hallRibs){
+  arch(z,10.292,6.238,14.955,.268,wood);
+  arch(z,9.41,8.828,10.958,.321,wood);
+  arch(z,9.145,8.563,10.958,.112,0xb56740,6);
+  arch(z,9.051,8.468,10.958,.048,golden,5);
+  for(const s of [-1,1]){
+   for(const x of [3.49,6.451,8.178]){
+    const lo=ribY(x),hi=crownY(x);
+    box(s*x,(lo+hi)*.5,z,.215,hi-lo,.247,redwood);
+    box(s*x,lo+.383,z,.26,.09,.29,golden);
+    beam(s*x,lo,z,s*(x-1.29),crownY(x-1.29)-.17,z,.083,wood)
+   }
+   box(9.41*s,11.009,z,.849,.171,.862,redwood);
+   box(9.41*s,11.116,z,.777,.081,.771,golden)
+  }
+  box(0,20.52,z,.269,1.52,.293,wood);
+  box(0,19.768,z,.617,.617,.723,redwood,base,0,0,PI/4);
+  box(0,19.768,z,.341,.341,.76,golden,base,0,0,PI/4)
+ }
+ for(const x of [-8.178,-6.451,-3.49,0,3.49,6.451,8.178])
+  box(x,crownY(x)-.124,-25.437,.161,.212,25.78,wood)
+}
 function hallLantern(x,z,s){
- beam(x,16.31,z,x,8.19+3.44*s,z,.042,iron);
+ beam(x,ribY(x),z,x,8.19+3.44*s,z,.042,iron);
+ cyl(x,ribY(x)-.42,z,.149,.096,.232,golden,base,8);
  at(x,8.191,z,0,()=>{
   const r=1.48;
   ring(0,0,0,r,.077,redwood,base,PI/2);
@@ -313,7 +350,7 @@ function hallDetails(){
  }
  for(const d of [-1,1]){
   // Gold book corners, curving masonry and slim carved upright mouldings.
-  for(const z of [-13,-17.1,-21.3,-25.47,-29.64,-33.8,-37.94]){
+  for(const z of hallRibs){
    const x=d*9.41;
    box(x,13.536,z,.302,5.83,.367,wood);
    box(x-.155*d,13.531,z,.052,5.631,.088,golden);
@@ -331,11 +368,12 @@ function library(){
   }
   wall(9.9*s,-25.5,1.13,25.8,6.55);
   for(const y of [6.71,7.19,15.02])box(9.91*s,y,-25.41,1.35,.27,25.77,wood);
-  for(const z of [-13,-17.1,-21.3,-25.47,-29.64,-33.8,-37.94]){
+  for(const z of hallRibs){
    if(s===1&&z===-25.47){
     // Recessed pier behind the book theatre. The usual sconce crosses its sky.
     column(9.914,.75,z,10.26,.386);
-    beam(9.91,8.67,z,9.41,10.6,z,.182,golden);
+    beam(9.91,8.67,z,9.41,10.88,z,.182,golden);
+    box(9.68,10.912,z,1.063,.213,.727,edge);
     continue
    }
    column(s*9.41,.75,z,10.26,.386);
@@ -352,16 +390,7 @@ function library(){
  }
  rosette(0,10.78,-38.07,4.16);
  at(0,12.68,-12.86,PI,()=>rosette(0,0,0,2.83));
- for(const z of [-13,-17.1,-21.3,-25.47,-29.64,-33.8,-37.94]){
-  box(0,16.42,z,21,.7,.73,wood);
-  for(const s of [-1,1]){
-   beam(s*9.51,9.8,z,s*7,13.42,z,.28,wood);
-   beam(s*7,13.42,z,s*1.8,16.58,z,.28,wood);
-   beam(s*9.51,11.7,z,s*4.49,16.59,z,.18,golden);
-   beam(s*7,13.42,z,s*7,16.58,z,.16,redwood);
-   beam(s*4.5,14.85,z,s*4.5,16.58,z,.13,golden)
-  }
- }
+ hallRoof();
  hallDetails();
  for(const s of [-1,1]){
   for(const z of [-35.31,-14.25]){

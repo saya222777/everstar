@@ -55,22 +55,50 @@ function makeYue(){
  const {root,mesh,rig}=creatureSkin(yueData,'棉月','plush');
  const {Chest,Head,Hug,Tail}=rig,{sin,cos}=Math;
  root.name='逐月兔・棉月';
- // Catchlights are painted into the atlas. Fade them under the lids in
- // bind space, before the eye joints bow into the crescent smile.
+ // The head is tipped slightly in the original portrait. Measure a single
+ // pair of lids along its own eye line, independent of the atlas islands.
  const mat=mesh.material,plush=mat.onBeforeCompile,closed={value:0};
  mat.customProgramCacheKey=()=>'plush-yue';
  mat.onBeforeCompile=(shader,renderer)=>{
   plush.call(mat,shader,renderer);
   shader.uniforms.yueClosed=closed;
-  shader.vertexShader='varying vec3 yueBind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
-   yueBind=position;`);
-  shader.fragmentShader='varying vec3 yueBind;\nuniform float yueClosed;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  const leg=mesh.skeleton.bones.map((bone,i)=>/^(Foot|Hip)\./.test(bone.name)?'skinIndex.x=='+i+'.0':'').filter(Boolean).join('||');
+  const bindings='varying vec3 yueEye;varying vec2 yueCream;uniform float yueClosed;\n';
+  shader.vertexShader=bindings+shader.vertexShader.replace('#include <beginnormal_vertex>',`
+   #include <beginnormal_vertex>
+   vec3 p=position-vec3(-.036,.5575,.1555);
+   vec3 axis=normalize(vec3(.214,.027,-.019)),up=normalize(vec3(-.027,.214,0.));
+   vec3 front=cross(axis,up);
+   float side=dot(axis,p);
+   yueEye=vec3(abs(side)-.108,dot(up,p),dot(front,p));
+   // The new heel has no baked shadow. Blend it into the painted toes,
+   // and smooth the former contact shadow on the rounded underside.
+   bool paw=${leg};
+   float furMix=paw?1.-smoothstep(.173,.214,position.z):
+    (1.-smoothstep(.114,.163,position.y))*smoothstep(.014,.082,position.z);
+   float shadow=paw?.73+.27*smoothstep(.087,.174,position.z):1.;
+   yueCream=vec2(furMix,shadow*(.46+.54*smoothstep(.004,.125,position.y)));
+   if(yueEye.z>-.05){
+    float cover=yueClosed*(1.-smoothstep(.043,.066,length(yueEye.xy)));
+    vec3 cheek=normalize(front+axis*side*3.1+up*yueEye.y*4.);
+    objectNormal=mix(objectNormal,cheek,cover);
+   }`);
+  shader.fragmentShader=bindings+shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
-   if(yueClosed>0.){
-    vec3 eye=yueBind-(yueBind.x<-.04?vec3(-.143,.544,.165):vec3(.071,.571,.146));
-    float mask=1.-smoothstep(.029,.037,length(eye));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.088,.024,.012),mask*yueClosed);
+   vec3 cream=mix(vec3(.536,.293,.119),vec3(1.,.736,.468),yueCream.y);
+   diffuseColor.rgb=mix(diffuseColor.rgb,cream,yueCream.x);
+   if(yueClosed>.001 && yueEye.z>-.05){
+    vec2 eye=yueEye.xy;
+    float area=length(eye/vec2(.046,.047));
+    area=min(area,length((eye-vec2(.042,.015))/vec2(.02,.014)));
+    float mask=1.-smoothstep(.93,1.26,area);
+    float aperture=.051*(1.-yueClosed);
+    float arc=.009-14.*eye.x*eye.x;
+    float edge=eye.y-arc*yueClosed;
+    float lid=smoothstep(-.004,0.,abs(edge)-aperture)*smoothstep(0.,.13,yueClosed);
+    float lash=(1.-smoothstep(.0026,.005,abs(edge-aperture)))*(1.-smoothstep(.028,.037,abs(eye.x)));
+    vec3 fur=vec3(1.,.763,.513);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(fur,vec3(.093,.028,.016),lash),mask*lid);
    }`)
  };
  const sides=fluffSides(rig);
@@ -85,15 +113,15 @@ function makeYue(){
   // Peek between every other bite, then close into the next chew.
   const peek=Math.max(0,sin(motion*4.92))**4;
   const blink=chew*(1-.59*peek)+(1-chew)*Math.max(0,cos(t*1.75+.38*sin(t*.81)))**69;
-  closed.value=T.MathUtils.smoothstep(blink,.38,.7);
-  const dangle=T.MathUtils.smoothstep(flight,.02,.59);
+  closed.value=T.MathUtils.smoothstep(blink,.32,.852);
+  const dangle=T.MathUtils.smoothstep(flight,.029,.68);
   Chest.scale.set(1+.012*breath,1+.019*breath+.026*nibble,1+.008*breath);
   Chest.rotation.x=.14*flight-.058*look;
   Head.rotation.set(-.027+.024*sin(t*2.1)+.095*nibble-.131*flight-.16*look,
    .061*sin(t*1.135),.064*sin(t*1.8)+.029*cos(t*1.355),'YXZ');
   Hug.rotation.x=-.258*chew+.049*nibble;
   Tail.rotation.x=.135*sin(t*3.69)+.17*nibble;
-  for(const {s,i,ear,tip,foot,hip,socket,blink:close,beat} of sides){
+  for(const {s,i,ear,tip,foot,hip,socket,beat} of sides){
    const twitch=Math.max(0,cos(t*(i?1.63:1.21)+i*2.61))**19;
    ear.rotation.set(-.23*flight+.13*twitch+.083*nibble,0,
     -s*(.084*sin(t*2.24+i)+.093*chew*cos(motion*9.84+i*.54)));
@@ -101,12 +129,11 @@ function makeYue(){
    // Let the hind paws leave the sitting pose once clear of the cushion.
    // Each ankle trails the upstroke, then swings gently under the hip.
    const pendulum=sin(phase-.96+s*.24);
-   hip.position.set(socket.x-s*.009*dangle,socket.y-dangle*(.049+.01*pendulum),
-    socket.z-dangle*(.078+.013*pendulum+.01*s));
-   hip.rotation.set(dangle*(.493+.111*pendulum+.064*s),0,s*.071*dangle);
-   foot.rotation.x=dangle*(.432+.107*sin(phase-1.56+s*.24));
-   beat(phase,flight,breath);
-   close(blink*.93,.023)
+   hip.position.set(socket.x-s*.011*dangle,socket.y-dangle*(.021+.004*pendulum),
+    socket.z-dangle*(.014+.006*pendulum));
+   hip.rotation.set(dangle*(.798+.108*pendulum+.057*s),0,s*.091*dangle);
+   foot.rotation.x=dangle*(.261+.088*sin(phase-1.56+s*.24));
+   beat(phase,flight,breath)
   }
  }
  return {root,mesh,pose,head:Head}

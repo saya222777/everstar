@@ -15,7 +15,12 @@ for(const [id,key,x,z,h,angle,wide,tall,portraitWidth] of [
  ['campus','lideng',2.666,31.011,1.91,.73,2.04,2.73],
  ['campus','liyin',22.794,5.854,1.16,2.21,2.89,3],
  ['campus','peach',9.218,45.243,2.23,PI/2,2.51,3.598],
+ ['campus','dawnmother',62.614,-18.219,3.244,PI/2,4.86,5.405,.615],
+ ['campus','cloudcandy',49.219,-18.219,2.103,-PI/2,2.911,3.31,.58],
  ['station','peach',-9.18,-5.948,2.23,-PI/2,2.51,3.598],
+ ['express','bluefox',1.755,-6.386,1.153,.791,1.86,2.332,.68],
+ ['feast','icingbear',-7.14,-16.538,2.59,-.132,2.94,3.44,.78],
+ ['station','bluefox',-8.326,16.002,3.321,-.852,2.106,2.572,.69],
  ['sugar','caramel',-5.234,-5.565,1.77,-.344,2.89,3.12,.83],
  ['elixir','chestnut',0,-9.472,3.31,-.09,3.79,4.56,.84],
  ['campus','nightdragon',-24.401,5.74,1.212,1.821,2.83,3.12],
@@ -29,7 +34,10 @@ for(const [id,key,x,z,h,angle,wide,tall,portraitWidth] of [
  ['jade','baoyue',-18.6,-2.64,.84,-1.09,2.11,2.68]
 ]){
  const zone=zones.get(id);
- if(portraitWidth)portraitCounters.set(zone,{x,z,angle,tall,portraitWidth});
+ if(portraitWidth){
+  if(!portraitCounters.has(zone))portraitCounters.set(zone,[]);
+  portraitCounters.get(zone).push({x,z,angle,tall,portraitWidth})
+ }
  Object.defineProperty(zone.viewpoints??={},key,{enumerable:true,get(){
   const d=camera.aspect<.88?tall:wide;
   const px=x-d*Math.sin(angle),pz=z+d*Math.cos(angle);
@@ -81,7 +89,8 @@ function step(dt){
  const f=riding?0:input('KeyW','KeyS'),s=riding?0:input('KeyD','KeyA'),sy=Math.sin(yaw),cy=Math.cos(yaw);
  if(bridgeRest.seated&&(f||s||elixirClass.isCat()))bridgeRest.stand();
  const skating=!riding&&active.skating?.(player.x,player.z);
- const amount=(skating?(keys.has('ShiftLeft')||keys.has('ShiftRight')?10.7:6.52):(keys.has('ShiftLeft')||keys.has('ShiftRight')?7.8:4.1))/Math.max(1,Math.hypot(f,s));
+ const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight');
+ const amount=(skating?(sprint?10.7:6.52):(sprint?7.8:5.2))/Math.max(1,Math.hypot(f,s));
  const blend=1-Math.exp(-dt*(skating?(f||s?4.17:2.76):15));
  speed.x+=((sy*f+cy*s)*amount-speed.x)*blend;
  speed.z+=((-cy*f+sy*s)*amount-speed.z)*blend;
@@ -224,12 +233,12 @@ window.addEventListener('resize',resize);
 // back to the normal lens as the visitor leaves the counter or turns away.
 function frameCounter(){
  let zoom=1;
- const counter=first&&!riding&&portraitCounters.get(active);
- if(counter&&camera.aspect<counter.portraitWidth){
-  const {x,z,angle,tall,portraitWidth}=counter;
+ const counters=first&&!riding&&portraitCounters.get(active);
+ if(counters)for(const {x,z,angle,tall,portraitWidth} of counters){
+  if(camera.aspect>=portraitWidth)continue;
   const near=1-T.MathUtils.smoothstep(Math.hypot(player.x-x,player.z-z),tall+.1,tall+2.4);
   const facing=T.MathUtils.smoothstep(Math.cos(yaw-angle),.42,.92);
-  zoom=T.MathUtils.lerp(1,Math.max(.54,camera.aspect/portraitWidth),near*facing)
+  zoom=Math.min(zoom,T.MathUtils.lerp(1,Math.max(.54,camera.aspect/portraitWidth),near*facing))
  }
  if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
 }

@@ -30,7 +30,9 @@
 - [月露蛾](https://saya222777.github.io/everstar/#visit=glasshouse&view=moth)　在溫室讀配方、採集材料並催開眠月芙蕖。邀牠共舞時，跟著水面的光點找出一個 ∞。
 
 - [晶潮鰩與潮汐琴](https://saya222777.github.io/everstar/#visit=cave&view=manta)　撥一下琴弦，等牠從瀑布前游過來向你點頭。看金色星光從雙翼內側一路亮到鰭尖。再按一次就能放飛。
-- [藍圍巾小狐狸](https://saya222777.github.io/everstar/#visit=express&view=tea)　趁熱和小乘客分享下午茶。也能去[暮星驛站的行李堆](https://saya222777.github.io/everstar/#visit=station&view=luggage)看看牠睡覺時把鼻尖藏在哪裡。
+- [藍圍巾小狐狸](https://saya222777.github.io/everstar/#visit=express&view=bluefox)　趁熱和小乘客分享下午茶。也能去[暮星驛站的行李堆](https://saya222777.github.io/everstar/#visit=station&view=bluefox)看看牠睡覺時把鼻尖藏在哪裡。
+- [羽龍媽媽](https://saya222777.github.io/everstar/#visit=campus&view=dawnmother)　在曦羽獸舍的[果園](https://saya222777.github.io/everstar/#visit=campus&view=sunfruit)摘一顆落日果，餵給媽媽。帶著牠送你的絨羽去[育幼棚](https://saya222777.github.io/everstar/#visit=campus&view=cloudcandy)孵蛋，等雲糖站穩了，再陪牠練習飛翔。
+- [糖霜熊](https://saya222777.github.io/everstar/#visit=feast&view=icingbear)　到燭宴餐廳的花樹後面，問問糖霜熊，今天的春釀千層塔還缺哪兩種材料？
 - [玉龍澄霄](https://saya222777.github.io/everstar/#visit=jade&view=dragon)　靠近喚龍臺，輕輕摸一摸龍鬚。想和牠一起飛，記得先找齊桂露、星孢和龍心蓮。
 - [太陽神鳥金翎](https://saya222777.github.io/everstar/#visit=solarium&view=bird)　先解開沉鐘地牢的機關，再啟動時砂遺庭的雙生天秤。橋通了以後，這個連結就能帶你到金翎身旁。也可以直接打開[金翎 3D 展示](https://saya222777.github.io/everstar/jinling.html)，旋轉看尾羽、拆開翅膀，或切換 TRIPO 和原版比較飛行動作。展示頁不需要遊戲進度。
 
@@ -41,7 +43,8 @@
 **從映月長橋回家**　走到[橋上看星窗](https://saya222777.github.io/everstar/#visit=campus&view=rose)。西邊的鐘樓跟著你的當地時間走，在本校開著配樂，整點會聽到一聲鐘響。往東看，偶爾會有學生提燈穿過高處的迴廊。
 
 - [西側長椅](https://saya222777.github.io/everstar/#visit=campus&view=quay)　面向湖畔的兩座觀景台各有三個位子。電腦按 **E**，手機點互動鍵，就能和朋友並肩坐下。再按一次、走動或跳躍就能起身。
-- [藏書大廳](https://saya222777.github.io/everstar/#visit=campus&view=stacks)　沿著紅毯往裡走，看看桌上攤開的筆記。走到右後方，放輕腳步，[沙發上的橘貓](https://saya222777.github.io/everstar/#visit=campus&view=nook)已經睡著了。
+- [藏書大廳](https://saya222777.github.io/everstar/#visit=campus&view=vault)　從拱樑下沿著紅毯往裡走，在右側書架找一本[上了鎖的大書](https://saya222777.github.io/everstar/#visit=campus&view=moonbook)。走到右後方，放輕腳步，[沙發上的橘貓](https://saya222777.github.io/everstar/#visit=campus&view=nook)已經睡著了。
+- [沉星海庭的海宮](https://saya222777.github.io/everstar/#visit=lagoon&view=palace)　從廊橋抬頭看拱窗，順著金邊走進大殿。帶回兩半珍珠，等海宮再次亮起來。
 - [沉鐘地牢的月印](https://saya222777.github.io/everstar/#visit=dungeon&view=moon)　靠近發亮的月牙，抬頭看看沉鐘下的銘文。
 
 在螢海龍庭和晶潮洞窟，試著左右走幾步，看看水晶裡的菇屋和燈光怎麼隨切面移動。電腦預設開啟水晶折射，點右上小地圖下方的鑽石按鈕可切換。手機預設保留半透明晶面，可在「選單」點「開啟水晶折射」。若畫面不夠流暢，隨時可以關閉。瀏覽器會記住你的選擇，不影響同房的朋友。
@@ -234,7 +237,7 @@
 <details>
 <summary>三枚印章的順序與立體書位置</summary>
 
-面向金色相框，先在入口右桌蓋「雨」，再到入口左桌蓋「芽」。最後走到司書霧紗後方的左桌蓋「月」。穿過走道，到東牆兩張長桌中間按 **E**，會看見小城的屋頂、列車和墨尾一一從書裡冒出來。
+面向金色相框，先在入口右桌蓋「雨」，再到入口左桌蓋「芽」。最後走到司書霧紗後方的左桌蓋「月」。穿過走道，到東牆書架前對著《借月小城》按 **E**。等金鎖打開，大書從架上滑出，小城的屋頂、列車和墨尾就會一一從書裡冒出來。
 
 </details>
 

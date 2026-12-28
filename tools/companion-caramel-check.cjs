@@ -30,10 +30,12 @@ async function visit(browser,mode){
   });
   fs.writeFileSync(path.join(dir,mode+'-'+label+'.jpg'),Buffer.from(jpg,'base64'))
  };
- const press=async()=>phone&&await page.locator('#touchInteract').count()?page.tap('#touchInteract'):page.keyboard.press('e');
  try{
   await page.goto(site+'#visit=sugar&view=caramel',{timeout:120000});
   await page.evaluate(()=>frame(last+20));
+  const touch=await page.evaluate(()=>typeof touchTravel==='undefined'?null:touchTravel.enabled);
+  if(touch!==null)assert.equal(touch,phone);
+  const press=()=>touch?page.locator('#touchInteract').tap():page.keyboard.press('e');
   if(!fallback)await page.waitForFunction(()=>active.root.getObjectByName('Companion:Caramel')?.userData.ready,null,{timeout:40000});
   const data=await page.evaluate(()=>{
    const chef=active.root.getObjectByName('焦糖'),model=chef.getObjectByName('Companion:Caramel');
@@ -59,7 +61,7 @@ async function visit(browser,mode){
     bones:Object.keys(rig).length,near:nearby()?.chef||false,
     blocked:blocked(player.x,player.z,player.y+.42,.34)}
   });
-  console.log(mode,data);await photo('arrival');
+  console.log(mode,touch?'#touchInteract':'keyboard',data);await photo('arrival');
   assert(data.id==='sugar'&&data.first&&!data.blocked);
   assert(data.model===!fallback&&data.old===fallback);
   if(!fallback)assert(data.bones>=12&&data.maps[0]>=1024&&data.tri<75000);
@@ -79,6 +81,7 @@ async function visit(browser,mode){
    check(nearby().label().includes('0 / 3'),'Unexpected order')
   });
   await photo('greeting');
+  if(touch)await page.screenshot({path:path.join(dir,'phone-controls.jpg'),quality:91});
   await page.evaluate(()=>{
    const {advance,check,stars}=qa;
    advance(3.65);check(stars.every(s=>!s.visible),'Stars did not settle');

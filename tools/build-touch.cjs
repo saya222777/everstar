@@ -28,7 +28,8 @@ module.exports=function addTouch(temp){
   ['function stop(){keys.clear();','function stop(){touchTravel.reset();keys.clear();'],
   ["const f=riding?0:input('KeyW','KeyS'),s=riding?0:input('KeyD','KeyA')",
    "const f=riding?0:input('KeyW','KeyS')+touchTravel.forward,s=riding?0:input('KeyD','KeyA')+touchTravel.side"],
-  ['const amount=(skating?', 'const amount=touchTravel.stride*(skating?'],
+  // The joystick adds 50% on foot (5.2 -> 7.8). Keep the old 90% ice boost.
+  ['const amount=(skating?', 'const amount=(skating?1+(touchTravel.stride-1)*1.8:touchTravel.stride)*(skating?'],
   ['function home(){thirdDistance=5.4;', 'function home(){thirdDistance=touchTravel.distance();'],
   ['let drawBudget=2160000','const minDraw=touchTravel.enabled?425000:854000,maxDraw=touchTravel.enabled?1250000:2160000;\nlet drawBudget=touchTravel.enabled?820000:maxDraw'],
   ['dt>=.076','(!touchTravel.enabled&&dt>=.076)'],

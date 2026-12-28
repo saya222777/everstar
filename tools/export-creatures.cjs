@@ -1,8 +1,8 @@
 // node tools/export-creatures.cjs <output-directory> [path-to-gltf-validator] [names...]
 // Names: Hart Whale Fox Manta Mian Yue Mowei Jinju Cotton
 // Omit names for the original Hart + Whale pair. Run the corresponding
-// tools/rig-*.py scripts first. Preserve the artist's original
-// floating-point mesh and JPEG. Only weights and motion come from the game.
+// tools/rig-*.py scripts first. Preserve the artist's original mesh and
+// JPEG, except Yue's rebuilt belly and two independently skinned paws.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -213,6 +213,17 @@ function asset(file) {
   let offset = bin.length;
   assert.equal(doc.nodes.length, 1);
   assert.equal(doc.buffers[0].byteLength, offset);
+  function keepAtlas() {
+    assert.equal(doc.images.length, 1);
+    const im = doc.images[0], view = doc.bufferViews[im.bufferView];
+    const bytes = bin.subarray(view.byteOffset, view.byteOffset + view.byteLength);
+    const pad = Buffer.alloc((4 - bytes.length % 4) % 4);
+    doc.accessors = [];
+    doc.bufferViews = [{buffer: 0, byteOffset: 0, byteLength: bytes.length}];
+    im.bufferView = 0;
+    chunks.splice(0, chunks.length, bytes, pad);
+    offset = bytes.length + pad.length;
+  }
   function append(array, type, options = {}) {
     const bytes = Buffer.from(array.buffer, array.byteOffset, array.byteLength);
     assert.equal(bytes.length % 4, 0);
@@ -222,7 +233,7 @@ function asset(file) {
     }) - 1;
     offset += bytes.length;
     chunks.push(bytes);
-    const width = {SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16}[type];
+    const width = {SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16}[type];
     return doc.accessors.push({bufferView, componentType: vertex ? 5121 : 5126,
       type, count: array.length / width, ...options}) - 1;
   }
@@ -238,19 +249,37 @@ function asset(file) {
     chunk.writeUInt32LE(offset); chunk.write('BIN\0', 4);
     return Buffer.concat([header, json, pad, chunk, ...chunks]);
   }
-  return {doc, bin, append, finish};
+  return {doc, bin, append, finish, keepAtlas};
 }
 
 function bake(name) {
   const kind = name.toLowerCase();
   const script = companionScripts[name], rig = creature(kind, script);
   const {mesh, data, bones} = rig;
-  const {doc, bin, append, finish} = asset(path.join(project, 'art/creatures', name + '.glb'));
+  const {doc, bin, append, finish, keepAtlas} = asset(path.join(project, 'art/creatures', name + '.glb'));
   const primitive = doc.meshes[0].primitives[0], attr = primitive.attributes;
   const indices = doc.bufferViews[doc.accessors[primitive.indices].bufferView];
-  assert.equal(doc.accessors[attr.POSITION].count, data.count);
-  assert(bin.subarray(indices.byteOffset, indices.byteOffset + indices.byteLength)
-    .equals(Buffer.from(data.triangles, 'base64')), 'Rebuild the skin for this mesh');
+  const source = bin.subarray(indices.byteOffset, indices.byteOffset + indices.byteLength);
+  const packed = Buffer.from(data.triangles, 'base64');
+  assert((kind === 'yue' ? packed.subarray(0, source.length) : packed)
+    .equals(source), 'Rebuild the skin for this mesh');
+  if (kind === 'yue') {
+    // The new paws have their own positions and UV islands. Keep the
+    // source atlas but export the topology bound in rig-fluff.py.
+    keepAtlas();
+    const geo = mesh.geometry, {position, uv, normal} = geo.attributes;
+    geo.computeBoundingBox();
+    const {min, max} = geo.boundingBox;
+    attr.POSITION = append(position.array, 'VEC3', {min: min.toArray(), max: max.toArray()});
+    const normals = new Float32Array(normal.count * 3);
+    for (let i = 0; i < normal.count; i++)
+      V().fromBufferAttribute(normal, i).normalize().toArray(normals, i * 3);
+    attr.NORMAL = append(normals, 'VEC3');
+    attr.TEXCOORD_0 = append(uv.array, 'VEC2', {componentType: 5123, normalized: true});
+    primitive.indices = append(geo.index.array, 'SCALAR', {componentType: 5123});
+    for (const i of Object.values(attr)) doc.bufferViews[doc.accessors[i].bufferView].target = 34962;
+    doc.bufferViews[doc.accessors[primitive.indices].bufferView].target = 34963;
+  } else assert.equal(doc.accessors[attr.POSITION].count, data.count);
   const weights = Uint8Array.from(mesh.geometry.attributes.skinWeight.array);
   const ids = Uint8Array.from(mesh.geometry.attributes.skinIndex.array, (v, i) => weights[i] ? v : 0);
   attr.JOINTS_0 = append(ids, 'VEC4');

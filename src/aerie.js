@@ -466,7 +466,61 @@ function buildAerie(api){
    }
    for(let j=-1;j<=1;j++)beam(...path.at(-1),-1.122+j*.16,-.097,1.428,.107,fur,base,7,.017)
   },0,.596,-.674);
-  return {group,name,animate(t,mood,look=0,flight=0){
+  // Only the mother and hatchling need the new rigs. Keep the little
+  // residents and all original meshes for visits without network access.
+  let portrait;
+  function approach(){
+   if(portrait||little||typeof mountCompanion!=='function')return;
+   portrait=mountCompanion(index?'CloudCandy':'DawnMother',group,group.children.slice());
+   portrait.root.scale.setScalar(index?2.46:2.734)
+  }
+  function animatePlumes(t,mood,look,flight){
+   const r=portrait.rig,v=t*9.871;
+   portrait.pose(t);
+   group.scale.setScalar(size);
+   // Spread a bow over both joints. The bell and plumage follow the chest.
+   const nod=mood*(.88+.12*cos(6.313*t));
+   r.Neck.rotateX((index?.056:.141)*nod);
+   r.Head.rotateX((index?.087:.173)*nod);
+   r.Head.rotateY(look+(index?.043:.108));
+   r.Head.rotateZ(.039*mood);
+   if(!index)r.Chime.rotateZ(.132*mood*sin(6.4*t));
+   if(index){
+    r.Breath.position.y+=flight*(.018+.029*sin(v-1.1));
+    r.Breath.rotateX(-flight*(.081+.038*sin(v-.54)));
+    r.Tail.rotateX(flight*(.154+.111*sin(v-2.16)));
+    r.Curl.rotateY(.22*flight*cos(t*2.393));
+    for(const s of sides){
+     const key=s<0?'L':'R';
+     r['Paw'+key].rotateX(flight*(-.274+s*.11*sin(v-.92)));
+     r['Heel'+key].rotateX(flight*(.491+.072*s*sin(v-.29)))
+    }
+   }
+   for(const s of sides){
+    const k=s<0?'Port':'Starboard';
+    const amount=index?flight:mood*.52;
+    const arm=r[k+'Arm'],bend=r[k+'Bend'],tip=r[k+'Quills'];
+    if(index&&flight){
+     // The downstroke leads, then bends through the elbow and feather tips.
+     // Blend out the little idle flutter instead of doubling its amplitude.
+     const z=arm.rotation.z;
+     arm.rotation.z=z+(s*(.052+.523*sin(v))-z)*flight;
+     arm.rotation.y+=(.109*s-arm.rotation.y)*flight
+    }else{
+     arm.rotateY(-s*.52*amount);
+     arm.rotateZ(s*amount*(.27+.167*sin(4.436*t)))
+    }
+    bend.rotateZ(.163*s*amount*sin(v-.81));
+    tip.rotateZ(.146*s*amount*sin(v-1.45))
+   }
+  }
+  return {group,name,approach,snout(out){
+   if(!portrait?.ready)return false;
+   const head=portrait.rig.Head;
+   out.set(-.064,-.057,.325);head.localToWorld(out);court.worldToLocal(out);
+   return true
+  },animate(t,mood,look=0,flight=0){
+   if(portrait?.ready){animatePlumes(t,mood,look,flight);return}
    const v=t*1.417+index*2.661;
    head.rotation.y=.152*sin(v*.71)+look;
    head.rotation.x=.126+.073*cos(v)+mood*.156*cos(t*6.313);
@@ -525,6 +579,7 @@ function buildAerie(api){
  }});
  api.action({x:60.131,z:-18.219,y:4.351,r:3.089,label:()=>state===1?'餵羽龍媽媽吃果子':'摸摸羽龍媽媽',done:()=>state>=2,run(){
   eat=3.627;
+  if(state===1&&!snack){follow.set(player.x,player.y+1.17,player.z);snack=true}
   if(state===1){advance(2);api.say('羽龍媽媽把最暖的絨羽放進你掌心。'+clue(),5800)}
   else api.say(state===3?'羽龍媽媽用鼻尖蹭了蹭你。兩隻小龍也跟著點頭。':'羽龍媽媽朝你眨了眨眼。'+clue(),4700);
   api.burst(60.723,3.984,-18.219,0x8bffe3)
@@ -542,6 +597,10 @@ function buildAerie(api){
   gift.visible=feather.visible=false;
   const carried=inside&&!first&&!showScene&&!riding;
   if(player.x<0||player.z>36)return;
+  if(player.x>30&&player.z<10&&player.z>-45){
+   mother.approach();
+   if(state>=2)baby.approach()
+  }
   eat=Math.max(0,eat-dt);play=Math.max(0,play-dt);wobble=Math.max(0,wobble-dt);
   const progress=clamp((3.627-eat)*.574,0,1),mood=clamp(Math.min(3.627-eat,eat)*1.823,0,1);
   mother.animate(t,mood,clamp((player.z+18.219)*.043,-.358,.358));
@@ -551,7 +610,7 @@ function buildAerie(api){
    gift.position.set(player.x+.724*cos(yaw),player.y+1.421+sin(3*t)*.139,player.z+.724*sin(yaw));
    follow.copy(gift.position);snack=true
   }else if(snack&&eat>1.841){
-   target.set(60.719,4.512,-18.219);
+   if(!mother.snout(target))target.set(60.719,4.512,-18.219);
    gift.position.lerpVectors(follow,target,progress);
    gift.position.y+=sin(progress*PI)*.631
   }else snack=false;
@@ -575,14 +634,17 @@ function buildAerie(api){
    f.scale.setScalar(1-s*s)
   }
   baby.group.visible=grow>.114;
-  const airborne=clamp(Math.min(8.118-play,play)*.673,0,1),theta=(8.118-play)*1.349;
+  const airborne=T.MathUtils.smoothstep(Math.min(8.118-play,play),0,1.486),theta=(8.118-play)*1.349;
   baby.animate(t,.244*sin(2.516*t)+.232,0,airborne);
   baby.group.scale.multiplyScalar(clamp((grow-.114)*1.231,.01,1));
   start.set(49.257,2.576+.077*sin(2.977*t),-18.219);
   target.set(clamp(player.x,51.747,55.679)+1.951*sin(theta),4.798+.546*cos(theta*1.936),
     clamp(player.z,-20.25,-16.286)+2.136*cos(theta));
   baby.group.position.lerpVectors(start,target,airborne);
-  baby.group.rotation.y=PI/2-.217*cos(.849*t)+airborne*theta;
+  // End on the closest full turn so the hatchling doesn't spin in reverse.
+  const heading=play<1.486?TAU*2+(theta-TAU*2)*airborne:theta*airborne;
+  baby.group.rotation.y=PI/2-.217*cos(.849*t)+heading;
+  baby.group.rotation.z=airborne*(-.206+.071*cos(2*theta));
   shimmer.material.opacity=.611-.191*(state===3);
   const focus=state===0?[60.627,2.574,-4.114]:state===1?[60.631,3.511,-18.219]:[49.281,2.464,-18.219];
   for(let j=0;j<p.count;j++){

@@ -31,7 +31,8 @@ function buildAtlas(){
  for(const entry of chapters){
   const [id,name,x,y,glyph]=entry,earned=journal.stamps[id];
   const pin=document.createElement('button'),icon=document.createElement('button');
-  pin.textContent=name;pin.dataset.zone=id;pin.setAttribute('aria-current',String(id===active.id));
+  const label=document.createElement('span');label.textContent=name;pin.append(label);
+  pin.dataset.zone=id;pin.setAttribute('aria-current',String(id===active.id));
   pin.style.left=x+'%';pin.style.top=y+'%';
   icon.textContent=glyph;icon.title=name+' · '+(earned||'查看線索');icon.setAttribute('aria-label',icon.title);
   for(const btn of [pin,icon]){

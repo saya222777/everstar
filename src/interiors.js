@@ -2018,6 +2018,8 @@ function recipeHint(api){
 }
 function pastryBear(x,z,api){
  const cocoa=0x995436,bun=0xd58c52,chalk=0xffe6be;
+ const counter=new T.Group();
+ counter.name='第一口留給你';counter.position.set(x,1.367,z);scene.add(counter);
  const bear=batch('糖霜熊',()=>{
   orb(0,.426,0,.449,.466,.344,chalk,flat,1);
   for(let i=0;i<3;i++)for(const s of sides)orb(.106*s,.202+i*.144,.322,.029,.029,.026,ink);
@@ -2027,7 +2029,7 @@ function pastryBear(x,z,api){
   }
   cyl(0,.728,0,.391,.371,.152,claret);
   quartz(0,.562,.394,.089,.422,claret)
- },scene,false);bear.position.set(x,1.362,z);
+ },counter,false);
  const head=batch('糖霜熊的廚師帽',()=>{
   orb(0,0,0,.614,.513,.504,bun,flat,1);
   orb(0,-.159,.438,.237,.169,.124,chalk,flat,1);
@@ -2043,10 +2045,31 @@ function pastryBear(x,z,api){
   cyl(0,.403,-.054,.338,.324,.066,claret);
   for(let i=-1;i<=1;i++)orb(.257*i,.749-Math.abs(i)*.074,-.02,.268,.247,.297,0xfff6d8,flat,1)
  },bear,false);head.position.set(0,1.048,.091);
+ const chef=typeof mountCompanion==='function'?mountCompanion('IcingBear',counter,bear):null;
+ if(chef){chef.root.scale.setScalar(2.423);chef.root.position.x=-.076}
+ let age=5,offering=false;
  api.tick((t,dt,p)=>{
-  head.rotation.set(.092*Math.cos(t*2.6),clamp(Math.atan2(p.x-x,p.z-z),-.845,.845),.114*Math.sin(t*1.383));
-  bear.scale.y=1+.036*Math.sin(t*3.614);
- })
+  age+=dt;
+  const direction=clamp(Math.atan2(p.x-x,p.z-z),-.845,.845);
+  if(!chef?.ready){
+   head.rotation.set(.092*Math.cos(t*2.6),direction,.114*Math.sin(t*1.383));
+   bear.scale.y=1+.036*Math.sin(t*3.614);
+   return
+  }
+  chef.pose(t);
+  const r=chef.rig,show=T.MathUtils.smoothstep(age,0,.49)*(1-T.MathUtils.smoothstep(age,1.34,2.27));
+  const nod=Math.sin(age*6.1)*show;
+  r.Head.rotateY(.41*direction);
+  r.Head.rotateZ(show*(offering?-.122:.093));
+  r.Head.rotateX(.054*nod);
+  r.Toque.rotateZ(.072*show*Math.sin(age*6.1-.81));
+  // The small serving stays on the left of the counter while the full
+  // tower rises on its own stand. Both paws follow this serving bone.
+  r.Offer.position.y+=show*(offering?.022:.009)+.004*nod;
+  r.Offer.position.z+=show*(offering?.028:.011);
+  r.Bloom.rotateX(.145*show*Math.sin(age*7.1-.53))
+ });
+ return ready=>{age=0;offering=ready}
 }
 function bakery(api){
  const x=-6.51,z=-16.623;
@@ -2121,7 +2144,7 @@ function bakery(api){
   });
   foliage(-x,0,z-1.386,1.473,true);obstacle(-x,z-1.386,.681,2.054)
  });
- pastryBear(x-.967,z+.085,api);
+ const present=pastryBear(x-.967,z+.085,api);
  const winner=batch('春釀千層塔',()=>{
   cake(0,0,0,1.062,0xf47890);
   ring(0,1.658,0,.464,.025,0xffdb96,unlit,PI/2);
@@ -2143,6 +2166,7 @@ function bakery(api){
   glowBits.position.needsUpdate=true
  });
  api.action({x:x-.872,y:2.866,z:z+1.158,r:3.971,label:()=>stage===2?'品嚐春釀千層塔':'和糖霜熊說話',run(){
+  present(stage===2||api.get('harvest',0)===1&&api.get('syrup',0)===1);
   if(stage===2){
    api.burst(x+.867,2.912,z+.295,0x81ebcc);api.say('千層塔在舌尖化開，像春天裡的一陣涼風。')
   }else if(api.get('harvest',0)===1&&api.get('syrup',0)===1){

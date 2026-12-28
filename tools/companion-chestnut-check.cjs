@@ -51,7 +51,9 @@ async function visit(browser,mode){
   assert.ok(start.first&&!start.blocked&&start.label==='請教栗博士');
   assert.equal(start.ready,!fallback);assert.equal(start.legacy,fallback);
   if(!fallback)assert.ok(start.maps.some(v=>v>=1024));
-  if(phone&&await p.locator('#touchInteract').count())await p.tap('#touchInteract');
+  if(phone&&await p.locator('#touchInteract').count()){
+   await p.tap('#touchInteract');console.log('tapped lesson')
+  }
   else await p.keyboard.press('e');
   assert.ok(await p.evaluate(()=>journal.state['elixir/lesson']));
   if(!fallback){
@@ -85,11 +87,10 @@ async function visit(browser,mode){
    await p.evaluate(()=>owlAdvance(51));await snap('wand');
    await p.evaluate(()=>owlAdvance(49));await snap('rest');
    if(phone){
-    const zoom=await p.evaluate(()=>{
-     const before=camera.zoom;
-     viewSwitch();frame(last+33);
-     return [before,camera.zoom]
-    });
+    const before=await p.evaluate(()=>camera.zoom);
+    if(await p.locator('#touchView').count())await p.tap('#touchView');
+    else await p.evaluate(()=>viewSwitch());
+    const zoom=[before,await p.evaluate(()=>{frame(last+33);return camera.zoom})];
     console.log('change of view',zoom);
     assert.ok(zoom[0]<.7);assert.equal(zoom[1],1)
    }

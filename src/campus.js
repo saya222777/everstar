@@ -217,7 +217,26 @@ function libraryShell(){
   arch(0,.75,z,2.92,4.43,.135,golden);
   arch(0,.75,z,3.26,4.43,.22,stoneTrim)
  }
- box(0,17,-25.5,22,.31,27,0x343451);
+ // Vault clears the lancets and fits below the existing slate roof. The
+ // inner face looks down into the hall, while the back seals its shadow.
+ const lining=new T.PlaneGeometry(1,1,40,1);
+ const skyCloth=mat({side:T.DoubleSide,map:paint(512,512,(c,w,h)=>{
+  const g=c.createLinearGradient(0,0,w,0);
+  ['#714f64','#443451','#293051','#303c63','#293051','#443451','#714f64'].forEach((a,i)=>g.addColorStop(i/6,a));
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+  for(let i=0;i<143;i++){
+   const x=11+490*(i*.61803399%1),y=8+495*(i*.41421356%1);
+   if(i%9===0)compassStar(c,x,y,3.3,4,'#ffe0a3');
+   else{c.fillStyle=i%2?'#e8be7e':'#ffffffad';c.fillRect(x,y,1.37,1.37)}
+  }
+ })});
+ for(let j=0;j<=40;j++){
+  const a=j*PI/40,x=-10.46*Math.cos(a),y=14.97+6.39*Math.sin(a);
+  for(let k=0;k<2;k++)lining.attributes.position.setXYZ(k*41+j,x,y,k?-38.68:-12.325)
+ }
+ lining.computeVertexNormals();
+ b.emit(lining,matrix(0,0,0,1,1,1,0,0,0),0xffffff,skyCloth,1,1);
+ lining.dispose();
  for(const z of [-12.6,-39])face([[-11.5,16.8],[11.5,16.8],[0,28]],z,0xb59273,stone,.75);
  box(0,28.07,-25.5,.51,.53,30,iron);
  for(const z of [-11.12,-25,-39.42])pinnacle(0,28.27,z,.52,3.4);

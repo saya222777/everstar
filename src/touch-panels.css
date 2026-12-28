@@ -73,9 +73,18 @@ html.touch #controls strong:last-child{position:sticky;bottom:-12px;background:#
 /* Region plates and the current area's guide. */
 html.touch #folio{display:block}
 html.touch #folio :is(#chart,#local){width:100%;max-width:780px;margin-inline:auto}
-html.touch #pins button{
- padding:0 .3em;font-size:clamp(13px,2.8vw,16px);letter-spacing:.035em;min-width:0;
- width:clamp(76px,22vw,114px);min-height:44px;border-radius:4px
+/* Keep the whole 44px target, with a smaller plaque below each landmark. */
+html.touch #pins button[data-zone]{
+ display:grid;place-items:end center;padding:0;font-size:clamp(13px,2.8vw,16px);letter-spacing:.035em;min-width:0;
+ width:clamp(76px,22vw,114px);min-height:44px;background:none;border:none;box-shadow:none
+}
+html.touch #pins button::before{display:none}
+html.touch #pins button span{
+ color:#ffeac0;background:#0c192be8;border:1px solid #c8a461;border-radius:1em;line-height:1.25;
+ padding:.22em .48em;box-shadow:0 2px 5px #0d0c215c
+}
+html.touch #pins button:is(.selected,[aria-current=true],:focus-visible) span{
+ color:#17172e;background:#ffe5aa;border-color:#fff1c7
 }
 html.touch #pins button[data-zone="dungeon"]{left:auto!important;right:1.4%;transform:translateY(-50%)}
 html.touch #pins button[data-zone="forest"]{top:auto!important;bottom:1.4%;transform:translateX(-50%)}
@@ -156,7 +165,7 @@ html.touch #archiveTools{margin:0;gap:12px;line-height:1.65;flex-wrap:wrap}
 html.touch #carry{font-size:14px}
 
 @media(max-width:560px){
- html.touch #pins button::before{padding-right:.15em}
+
  html.touch #partyDialog .pt-options>div{padding:10px}
 }
 @media(max-width:339px){
@@ -164,7 +173,7 @@ html.touch #carry{font-size:14px}
  html.touch #kit #fabrics{gap:5px}
 }
 @media(max-width:390px){
- html.touch #pins button:before{display:none}
+
  html.touch #atlas header button{letter-spacing:0}
 }
 @media(min-width:600px){
@@ -192,7 +201,7 @@ html.touch #carry{font-size:14px}
  }
  html.touch #folio:has(#chart:not([hidden])) aside{padding-top:0}
  html.touch #folio #chart{align-self:start;position:sticky;top:0}
- html.touch #pins button{font-size:14px;width:94px}
+ html.touch #pins button[data-zone]{font-size:14px;width:94px}
  html.touch #badges{gap:1px}
  html.touch #secretCards{grid-template-columns:repeat(3,minmax(0,1fr))}
  html.touch #kit{grid-template-columns:minmax(0,1fr) minmax(325px,1.05fr)}

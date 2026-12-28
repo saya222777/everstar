@@ -119,7 +119,8 @@ const touchTravel=(()=>{
    const box=pad.getBoundingClientRect(),dx=e.clientX-box.left-box.width*.5,dy=e.clientY-box.top-box.height*.5;
    const d=Math.hypot(dx,dy),radius=box.width*.33,ratio=Math.min(1,d/radius);
    const unit=clamp((ratio-.09)/.72,0,1)/Math.max(1,d);
-   input.side=dx*unit;input.forward=-dy*unit;input.stride=1+clamp((ratio-.81)/.19,0,1)*.9;
+   input.side=dx*unit;input.forward=-dy*unit;
+   input.stride=1+clamp((ratio-.81)/.19,0,1)*.5;
    const scale=ratio*radius/Math.max(d,1);
    knob.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)'
   }
