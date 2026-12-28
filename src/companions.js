@@ -3,7 +3,7 @@
 // original actors until every mesh, material and animation is ready.
 const companionVersions={
  WarmHart:'de990d7e68',DewMoth:'f04d1dc17c',NightDragon:'fca2e30a2e',
- Chengxiao:'45a2f460b7',Button:'55b72fe68b',Yuzu:'e2d9c215bd',CloudKoi:'b95739fc3f'
+ Chengxiao:'81facbe3e9',Button:'55b72fe68b',Yuzu:'e2d9c215bd',CloudKoi:'e1961f5bb9'
 };
 const mountCompanion=(()=>{
  const library=new Map(),base=new URL('./',document.baseURI);

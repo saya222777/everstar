@@ -36,8 +36,8 @@ async function check(browser,phone,id,key){
     const a=active.events.find(e=>typeof e.label==='function'&&e.label().includes(text));
     check(a,'Missing '+text);a.run()
    }
-   function photo(){
-    renderer.render(scene,camera);
+   function photo(view=camera){
+    renderer.render(scene,view);
     const gl=renderer.getContext();
     check(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,'WebGL error');
     return canvas.toDataURL('image/jpeg',.94).split(',')[1]
@@ -63,10 +63,20 @@ async function check(browser,phone,id,key){
     const {byName,part,advance,interact,check}=qa;
     const head=part('Head'),skin=part('WarmHart'),moon=byName('鹿角之月'),leaf=byName('月露新葉');
     const start=head.getWorldPosition(V()).y;
+    // Check both halves of each bow. Sliding the neck relative to the
+    // chest used to collapse the throat almost completely in profile.
+    const neck=part('Neck'),base=neck.position.clone(),top=head.position.clone();
+    qa.bow=()=>{
+     for(let i=0;i<54;i++){
+      advance(1.79/54);
+      check(neck.position.distanceTo(base)<.00001&&head.position.distanceTo(top)<.00001,'Neck joint displaced');
+      check(V(0,-1,0).transformDirection(part('Pendant').matrixWorld).y<-.98,'Pendant tilted with the chest')
+     }
+    };
     check(!moon.visible&&part('Moon').scale.x<.01,'Early moon');
     interact('收集日光孢子');interact('收集月露');advance(.3);
     check(byName('鹿角蕨').visible,'Missing fern');
-    interact('獻上鹿角蕨');advance(1.79);
+    interact('獻上鹿角蕨');qa.bow();
     const low=head.getWorldPosition(V()).y;
     const drops=['DropL','DropR'].map(name=>V(0,-1,0).transformDirection(part(name).matrixWorld).y);
     check(drops.every(y=>y<-.96),'Tilted antler drops');
@@ -78,13 +88,21 @@ async function check(browser,phone,id,key){
    await save('offering');
    await p.evaluate(()=>{
     const {byName,part,advance,interact,check}=qa;
-    advance(2.2);
+    qa.bow();advance(.41);
     check(byName('鹿角之月').visible&&part('Moon').scale.x>.98&&!byName('月露新葉').visible,'Moon reveal');
-    interact('輕撫守護白鹿');advance(1.79);
+    interact('輕撫守護白鹿');qa.bow();
+    check(part('Head').getWorldPosition(V()).y<3.6,'Missing petting bow');
     check(part('WarmHart').morphTargetInfluences[0]>.99&&part('WarmHart').morphTargetInfluences[1]===0,'Petting expression')
    });
    await save('petting');
-   await p.evaluate(()=>qa.advance(2));
+   const profile=await p.evaluate(()=>{
+    const view=camera.clone();
+    view.position.set(6.65,4.32,-4.75);
+    view.lookAt(.31,3.16,-4.19);view.fov=view.aspect<.8?61:46;view.updateProjectionMatrix();
+    return qa.photo(view)
+   });
+   fs.writeFileSync(path.join(dir,tag+'petting-profile.jpg'),Buffer.from(profile,'base64'));
+   await p.evaluate(()=>{qa.bow();qa.advance(.21)});
    await save('blessing');
    console.log(tag,stats,metrics);
    assert(metrics.start-metrics.low>.6,'Neck not lowering')

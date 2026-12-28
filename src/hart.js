@@ -70,10 +70,9 @@ function makeMoonHart(){
  });
  const shoulders=new T.Quaternion(),look=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ');
  const {sin,cos}=Math,{lerp,smoothstep}=T.MathUtils;
- let turn=.146,express,neckOrigin,moonlight;
+ let turn=.146,express,moonlight;
  function prepare(){
-  const {Head,Moon,Neck}=warm.rig;
-  neckOrigin=Neck.position.clone();
+  const {Head,Moon}=warm.rig;
   express=warmHartExpressions(warm.model);
   batch('暖瞳鹿影',()=>{
    shadow(-.061,-.01,-.026,1.064,.59);
@@ -93,17 +92,16 @@ function makeMoonHart(){
  function warmPose(t,bow,reach,lift,chew,petting,blessing,dx,dz){
   warm.pose(t);if(!express)prepare();
   const r=warm.rig;
-  // Work in the mirrored bind frame. Shift the upper neck forward for
-  // the offering without moving the feet or forcing the chin into the mane.
-  const yaw=-turn-.072;
-  r.Chest.rotateX(.21*reach-.022*lift);
-  r.Neck.position.copy(neckOrigin);
-  r.Neck.position.y-=.052*reach;r.Neck.position.z+=.043*reach;
-  r.Neck.rotateX(.71*reach-.033*lift);r.Neck.rotateY(.19*yaw);
+  // Lean from the shoulders, preserving the length of both neck segments.
+  // Translating the neck alone pinches the mane above the fixed collar.
+  const yaw=lerp(-turn-.072,-.236,reach),lean=.327*reach-.022*lift;
+  r.Chest.position.y-=.041*reach;
+  r.Chest.rotateX(lean);
+  r.Neck.rotateX(.525*reach-.033*lift);r.Neck.rotateY(.428*yaw);
   shoulders.multiplyQuaternions(r.Chest.quaternion,r.Neck.quaternion);
   const nod=.132*(1-smoothstep(Math.hypot(dx,dz),1.9,9.16));
-  look.setFromEuler(angles.set(lerp(nod,petting?.302:.438,bow)-.148*lift+.031*chew*sin(16*t),
-   lerp(yaw,-.236,reach),.039*bow,'YXZ'));
+  look.setFromEuler(angles.set(lerp(nod,petting?.414:.542,bow)-.148*lift+.031*chew*sin(16*t),
+   yaw,.039*bow,'YXZ'));
   look.multiply(r.Head.quaternion);
   inverse.copy(shoulders).invert();
   r.Head.quaternion.multiplyQuaternions(inverse,look);
@@ -115,7 +113,7 @@ function makeMoonHart(){
    drop.rotateX(.045*sin(2.77*t+i*.9)+.087*bow*cos(6.24*t));
    drop.rotateY(yaw);drop.rotateZ(.065*cos(2.13*t+i*.81))
   }
-  r.Pendant.rotateX(-.09*reach);
+  r.Pendant.rotateX(-lean);
   r.Moon.scale.setScalar(Math.max(.0001,blessing));
   moonlight.material.opacity=.44+.094*sin(t*1.65);
   const blink=Math.max(1-smoothstep(Math.abs((t+.86)%4.5-2.25),.035,.16),petting?smoothstep(bow,.71,.952):0);

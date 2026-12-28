@@ -544,9 +544,23 @@ registerZone({
       const actor=mountCompanion('CloudKoi',pivot,legacy);
       actor.root.rotation.y=PI;actor.root.scale.setScalar(4.38);
       actor.root.position.set(2.32,.08,0);
-      return {pivot,actor}
+      let spine;
+      function swim(t,turnRate,diveRate){
+        actor.pose(t);
+        if(!actor.ready)return;
+        if(!spine)spine=Array.from({length:11},(_,k)=>actor.rig['Swim.'+String(k).padStart(2,'0')]);
+        // The head leads each change of course. Distribute the remaining
+        // arc down the back, with the middle of the body on the tangent.
+        // Sampling the clip first keeps this independent of the frame rate.
+        const turn=.5*Math.tanh(.87*turnRate),dive=.17*Math.tanh(2*diveRate);
+        for(let k=0;k<spine.length;k++){
+          const w=k ? .1 : -.4;
+          spine[k].rotateY(w*turn).rotateZ(w*dive)
+        }
+      }
+      return {pivot,actor,swim}
     }
-    const {pivot:leader,actor:brocade}=swimmer(fish,0);
+    const {pivot:leader,actor:brocade,swim}=swimmer(fish,0);
     const fry=[1,2,3].map(i=>swimmer(fish.clone(),i));
     const glowSpot=glow(0,5,0,10.4,0xff762c,.62);
     let ringing=-99,now=0;
@@ -580,20 +594,37 @@ registerZone({
     const lapStart=3.94;
     const returning=11.26;
     const lapAngle=age=>1.15*(age-lapStart);
+    const lapHeading=age=>tangent(lapAngle(age),4.72,2.88);
+    const greetAt=age=>1-T.MathUtils.smoothstep(age,2.42,lapStart);
+    const pulseAt=age=>T.MathUtils.smoothstep(Math.min(age/1.55,(14-age)/(14-returning)),0,1);
+    const bowAt=age=>Math.exp(-(((age-2.07)/.4)**2));
+    // Keep a continuous heading across both splices with the orbit. A
+    // short arc on either side of the current pose gives a smooth turn rate
+    // even when a bell is rung near the end of a lap.
+    function course(t){
+      const age=t-ringing,pulse=pulseAt(age),yaw=heading(t);
+      if(!pulse)return yaw;
+      const lap=age-lapStart;
+      const aim=T.MathUtils.lerp(lapHeading(lap<0?lapStart+lap*Math.exp(4*lap):age),PI*.5,greetAt(age));
+      const turn=age<returning?PI*.5-heading(ringing):lapHeading(12.63)-heading(ringing+12.63);
+      return yaw+pulse*(aim-yaw-TAU*Math.round(turn/TAU))
+    }
+    function turnRate(fn,t){
+      const delta=fn(t+.25)-fn(t-.25);
+      return 2*Math.atan2(Math.sin(delta),Math.cos(delta))
+    }
     function ceremony(age){
       const wave=lapAngle(age);
       return [Math.sin(wave)*4.72,4.01+.74*Math.cos((age-lapStart)*1.08),.14-2.88*Math.cos(wave)]
     }
     function approach(age){
-      const greet=1-T.MathUtils.smoothstep(age,2.42,lapStart);
-      const bow=.28*Math.exp(-(((age-2.07)/.4)**2));
+      const greet=greetAt(age),bow=.28*bowAt(age);
       const [x,y,z]=ceremony(age);
       return [x*(1-greet),T.MathUtils.lerp(y,4.56-bow,greet),T.MathUtils.lerp(z,-.95,greet)]
     }
     animated.push(t=>{
       now=t;
-      const age=Math.max(0,t-ringing),pulse=age<14?Math.sin(Math.min(1,age/1.55,(14-age)/2.74)*PI*.5):0;
-      brocade.pose(t);
+      const age=Math.max(0,t-ringing),pulse=pulseAt(age);
       if(!brocade.ready)for(const [attr,orig] of flex){
         const p=attr.array;
         for(let k=0;k<orig.length;k+=3){
@@ -606,32 +637,31 @@ registerZone({
       const [x,y,z]=orbit(t);
       // Face the bell for a beat before sweeping across the bridge.
       // This gives the paired barbels a clear silhouette even in portrait.
-      const greet=1-T.MathUtils.smoothstep(age,2.42,lapStart);
-      let yaw=heading(t),pitch=.198*Math.cos(t*.82);
+      const greet=greetAt(age),yaw=course(t);
+      let pitch=.198*Math.cos(t*.82),dive=-.198*.82*Math.sin(t*.82);
       leader.position.set(x,y,z);
       if(pulse>0){
         const [cx,cy,cz]=approach(age),lap=Math.max(0,age-lapStart);
         leader.position.lerp(V(cx,cy,cz),pulse);
-        const aim=T.MathUtils.lerp(tangent(lap*1.15,4.72,2.88),PI*.5,greet);
-        const turn=age<returning?PI*.5-heading(ringing):tangent(lapAngle(12.63),4.72,2.88)-heading(ringing+12.63);
-        yaw+=pulse*(aim-yaw-TAU*Math.round(turn/TAU));
-        const nod=-.24-.15*Math.exp(-(((age-2.07)/.4)**2));
-        pitch=T.MathUtils.lerp(pitch,T.MathUtils.lerp(.16*Math.cos(lap*1.08),nod,greet),pulse)
+        const bow=bowAt(age),nod=-.24-.15*bow;
+        pitch=T.MathUtils.lerp(pitch,T.MathUtils.lerp(.16*Math.cos(lap*1.08),nod,greet),pulse);
+        dive=T.MathUtils.lerp(dive,T.MathUtils.lerp(-.16*1.08*Math.sin(lap*1.08),-.76*bow,greet),pulse)
       }
+      swim(t,turnRate(course,t),dive);
       leader.rotation.set(.1*Math.sin(t*2.17),-yaw,pitch,'YXZ');
       glowSpot.position.copy(leader.position);
       chimes.rotation.z=Math.sin(12*age)*.017*Math.exp(-age);
       for(let i=0;i<3;i++){
-        const {pivot:f,actor}=fry[i];
+        const {pivot:f,swim:follow}=fry[i];
         f.visible=pulse>.025;
         if(!f.visible)continue;
         const a=age-.52*(i+1),[px,py,pz]=ceremony(a);
-        actor.pose(a*(1.34+.083*i));
+        follow(a*(1.34+.083*i),turnRate(lapHeading,a),-.146*2.42*Math.sin(2.42*a));
         // Leave the adult's face clear until the little ones fall in line.
         const flanking=1-T.MathUtils.smoothstep(age,2.55,4.15);
         f.position.set(px+.23*i,py+.388+i*.57,pz-i*.44);
         f.position.lerp(V(i===1?3.12:-3.1-i*.61,5.63+i*.84+.24*Math.sin(a*2.7),-3.2-i*.4),flanking);
-        f.rotation.set(0,-tangent(lapAngle(a),4.72,2.88),.146*Math.cos(2.42*a),'YXZ');
+        f.rotation.set(0,-lapHeading(a),.146*Math.cos(2.42*a),'YXZ');
         f.scale.setScalar(pulse*(.183+i*.062))
       }
       for(let i=0;i<126;i++){

@@ -40,12 +40,52 @@ async function visit(browser,phone){
    verify(active.id==='jade'&&first&&star&&!star.visible,'Unexpected landing');
    const ends=['L','R'].map(id=>find('流金鬚.'+id+'.11'));
    const tips=ends.map(o=>o.position.clone());
+   // Compare the animated skin, not just the pivots: an offset claw or a
+   // one-sided rotation can still break the silhouette with matching roots.
+   function pair(a,b){
+    const left=find(a),right=find(b);
+    verify(left&&right&&left.parent===right.parent,'Different anchors for '+a);
+    const i=spine.indexOf(left.parent),sides=[left,right].map(j=>bones.indexOf(j));
+    const layers=[];
+    model.traverse(mesh=>{
+     if(!mesh.isSkinnedMesh)return;
+     const {skinIndex,skinWeight}=mesh.geometry.attributes;
+     const verts=[[],[]];
+     for(let j=0;j<skinIndex.count;j++){
+      const k=sides.indexOf(skinIndex.getX(j));
+      if(k>=0&&skinWeight.getX(j)>0)verts[k].push(j)
+     }
+     if(verts[0].length||verts[1].length){
+      verify(verts[0].length===verts[1].length,'Unpaired vertices on '+a);
+      layers.push({mesh,verts})
+     }
+    });
+    verify(i>0&&layers.length===2,'Missing paw or claws: '+a);
+    return ()=>{
+     const mid=spine[i].getWorldPosition(V());
+     const normal=spine[i+1].getWorldPosition(V()).sub(spine[i-1].getWorldPosition(V())).cross(up).normalize();
+     const reflect=v=>v.addScaledVector(normal,-2*(normal.dot(v)-normal.dot(mid)));
+     let err=reflect(left.getWorldPosition(V())).distanceTo(right.getWorldPosition(V()));
+     for(const layer of layers){
+      const {mesh,verts}=layer;
+      const [l,r]=verts.map(side=>side.map(j=>mesh.getVertexPosition(j,V()).applyMatrix4(mesh.matrixWorld)));
+      l.forEach(reflect);
+      // Ring winding is reversed. Match once, then track each pair on turns.
+      layer.map??=l.map(p=>r.findIndex(q=>p.distanceToSquared(q)<1e-9));
+      for(let j=0;j<l.length;j++)err=Math.max(err,l[j].distanceTo(r[layer.map[j]]||mid))
+     }
+     verify(err<.00005,a+' mirror error '+err);
+     return err
+    }
+   }
+   const paws=[pair('捧珠','前爪'),pair('後爪.R','後爪.L')];
    function near(key){
     const a=active.events.find(e=>e[key]);
     go(['',a.x,a.z+(key==='dragon'?.91:1.72),0,-.149],true);draw();
     verify(nearby()===a,'Unreachable '+key)
    }
    function check(){
+    for(const test of paws)test();
     const gl=renderer.getContext();
     verify(!gl.isContextLost()&&gl.getError()===0,'WebGL error');
     const p=V();
@@ -62,7 +102,7 @@ async function visit(browser,phone){
     })
    }
    check();
-   window.jadeQA={model,root,draw,near,check,verify,spine,tips,ends,star,seat,find};
+   window.jadeQA={model,root,draw,near,check,verify,spine,tips,ends,star,seat,find,paws};
    return {bones:bones.length,scale:model.scale.x}
   });
   console.log(tag,stats);
@@ -115,7 +155,8 @@ async function visit(browser,phone){
    first=false;riding.age=riding.duration;draw();
    verify(!riding&&!jadeQA.seat.visible&&player.distanceTo(origin)<.01&&courtDragon.activeFriend(),'Bad dismount');
    home();draw();time+=.69;draw();
-   verify(root.visible&&root.scale.x>.099&&root.scale.x<.103,'Missing familiar')
+   verify(root.visible&&root.scale.x>.099&&root.scale.x<.103,'Missing familiar');
+   for(const test of jadeQA.paws)test()
   });
   await snap('familiar');
   await page.evaluate(()=>{

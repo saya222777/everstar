@@ -54,12 +54,8 @@ const courtDragon=(()=>{
    side.crossVectors(dorsal,fwd);
    return new T.Quaternion().setFromRotationMatrix(basis.makeBasis(side,dorsal,fwd)).invert()
   });
-  // The forward paw cups the pearl. Keep its palm upwards when the coiled
-  // neck unfolds, otherwise the pearl would swing under the belly.
-  const paw=rig['捧珠'];
-  const palm=bind[spine.indexOf(paw.parent)].clone().invert()
-   .multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),-.49))
-   .multiply(new T.Quaternion().setFromAxisAngle(up,PI));
+  // Each pair of paws shares one spine frame. Their mirrored motion and
+  // the pearl now follow that frame directly, even on a tight turn.
   const front=new T.Quaternion().setFromAxisAngle(up,26*PI/180);
   const star=oldHead.getObjectByName('落星'),tip=new T.Group();
   // Measured on the fork of the left antler, in the original head mesh.
@@ -121,10 +117,6 @@ const courtDragon=(()=>{
     b.position.copy(points[i]).multiplyScalar(1/size);
     b.quaternion.setFromRotationMatrix(basis.makeBasis(side,dorsal,fwd)).multiply(bind[i])
    }
-   // Tuck the paw behind the ruff at the shrine. Open it as the dragon
-   // lifts off, then cradle the pearl just outside the shoulder.
-   const reach=flight?ease(Math.min(riding.age,riding.duration-riding.age)/1.8):active.id==='jade'?0:1;
-   paw.quaternion.premultiply(turn.identity().slerp(palm,reach));
    turn.copy(spine[0].quaternion).invert().multiply(h.quaternion).multiply(front);
    neck.quaternion.premultiply(turn);
    delight.value=joy;

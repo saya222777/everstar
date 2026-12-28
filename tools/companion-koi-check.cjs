@@ -53,7 +53,34 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(b.visible,4);assert.equal(b.stamp,'錦鱗潮印');
    if(!fallback){
     await draw(49,'sweep');
-    assert.equal((await draw(210,'return')).visible,1);
+    // The front half used to rotate almost as a rigid block. Measure
+    // bending relative to the head, independent of the school's orbit.
+    const curves=await p.evaluate(()=>{
+     const school=active.root.getObjectsByProperty('name','Companion:CloudKoi').map(o=>{
+      const spine=o.getObjectByProperty('isSkinnedMesh',true).skeleton.bones.filter(b=>b.userData.joint.startsWith('Swim.'));
+      return {spine,min:1,max:-1,tip:0,jump:0,last:null}
+     });
+     const q=new T.Quaternion(),head=new T.Quaternion(),middle=new T.Quaternion();
+     for(let k=0;k<120;k++){
+      time+=.05;tickZone(.05);
+      for(const f of school){
+       const s=f.spine;
+       if(s.length!==11)throw Error('Missing swim joint');
+       s[0].getWorldQuaternion(head);
+       q.copy(head).invert().multiply(s[5].getWorldQuaternion(middle));
+       const y=q.w<0?-q.y:q.y;
+       f.min=Math.min(f.min,y);f.max=Math.max(f.max,y);
+       s[10].getWorldQuaternion(q);
+       f.tip=Math.max(f.tip,q.angleTo(head));
+       if(f.last)f.jump=Math.max(f.jump,q.angleTo(f.last));
+       f.last=q.clone()
+      }
+     }
+     return school.map(f=>({span:f.max-f.min,bend:f.tip,jump:f.jump}))
+    });
+    console.log(mode,'body wave',curves);
+    assert(curves.length===4&&curves.every(c=>c.span>.22&&c.bend>.55&&c.jump<.32));
+    assert.equal((await draw(90,'return')).visible,1);
     await p.evaluate(()=>{transfer('campus');frame(last+20);transfer('village',zones.get('village').viewpoints.koi)});
     assert.equal((await draw(7,'again')).ready,4)
    }
