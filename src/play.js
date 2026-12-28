@@ -10,9 +10,14 @@ const locations=[
 // Named encounters use the normal first-person camera and movement path.
 // Each row gives the resident's position, their height of interest above the
 // ground, then the heading and two viewing distances (landscape, portrait).
-for(const [id,key,x,z,h,angle,wide,tall] of [
+const portraitCounters=new Map();
+for(const [id,key,x,z,h,angle,wide,tall,portraitWidth] of [
  ['campus','lideng',2.666,31.011,1.91,.73,2.04,2.73],
  ['campus','liyin',22.794,5.854,1.16,2.21,2.89,3],
+ ['campus','peach',9.218,45.243,2.23,PI/2,2.51,3.598],
+ ['station','peach',-9.18,-5.948,2.23,-PI/2,2.51,3.598],
+ ['sugar','caramel',-5.234,-5.565,1.77,-.344,2.89,3.12,.83],
+ ['elixir','chestnut',0,-9.472,3.31,-.09,3.79,4.56,.84],
  ['campus','nightdragon',-24.401,5.74,1.212,1.821,2.83,3.12],
  ['dorm','button',-3.091,-7.584,1.603,-.91,1.618,1.951],
  ['feast','button',4.617,1.048,1.44,1.75,1.615,1.985],
@@ -24,11 +29,13 @@ for(const [id,key,x,z,h,angle,wide,tall] of [
  ['jade','baoyue',-18.6,-2.64,.84,-1.09,2.11,2.68]
 ]){
  const zone=zones.get(id);
+ if(portraitWidth)portraitCounters.set(zone,{x,z,angle,tall,portraitWidth});
  Object.defineProperty(zone.viewpoints??={},key,{enumerable:true,get(){
   const d=camera.aspect<.88?tall:wide;
   const px=x-d*Math.sin(angle),pz=z+d*Math.cos(angle);
   const eye=zone.terrain(px,pz)+(elixirClass.shifting()?.852:1.676);
-  return [px,pz,angle,Math.atan2(eye-zone.terrain(x,z)-h,d)]
+  const aim=key==='caramel'&&camera.aspect<.83?angle-.078:angle;
+  return [px,pz,aim,Math.atan2(eye-zone.terrain(x,z)-h,d)]
  }})
 }
 const keys=new Set(),player=V(),speed=V();
@@ -213,6 +220,19 @@ function resize(){
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);
+// Fit the outstretched wand and the chef's tail on narrow phones. Ease
+// back to the normal lens as the visitor leaves the counter or turns away.
+function frameCounter(){
+ let zoom=1;
+ const counter=first&&!riding&&portraitCounters.get(active);
+ if(counter&&camera.aspect<counter.portraitWidth){
+  const {x,z,angle,tall,portraitWidth}=counter;
+  const near=1-T.MathUtils.smoothstep(Math.hypot(player.x-x,player.z-z),tall+.1,tall+2.4);
+  const facing=T.MathUtils.smoothstep(Math.cos(yaw-angle),.42,.92);
+  zoom=T.MathUtils.lerp(1,Math.max(.54,camera.aspect/portraitWidth),near*facing)
+ }
+ if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
+}
 function frame(now){
  const dt=clamp((now-last)/1000,0,.08);last=now;
  if(el('atlas').hidden){
@@ -224,7 +244,7 @@ function frame(now){
    lastMap=time;el('zone').textContent=title();mapDraw('radar')
   }
   elixirClass.hub();elixirClass.actorPose(time,dt);
-  followInkFox(time,dt);courtDragon.follow(time,dt);campusCulling();active.beforeDraw?.();renderer.render(scene,camera);el('cover').hidden=true;
+  frameCounter();followInkFox(time,dt);courtDragon.follow(time,dt);campusCulling();active.beforeDraw?.();renderer.render(scene,camera);el('cover').hidden=true;
  }else if(pageType==='kit')wardrobe.render(now);
  requestAnimationFrame(frame)
 }

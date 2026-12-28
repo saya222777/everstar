@@ -233,7 +233,7 @@ function buildElixirTutor(api){
    }
  },tassel,false);
 
- batch('栗博士 • 栗色小爪',()=>{
+ const feet=batch('栗博士 • 栗色小爪',()=>{
    for(const d of both){
      oval(.311*d,.124,.131,.199,.121,.269,amber,silk,18,10);
      for(let j=-1;j<=1;j++)at(.311*d+.092*j,.102,.247,j*.19,()=>{
@@ -697,21 +697,51 @@ function buildElixirTutor(api){
    }
  },desk,false);
 
+ // Keep the old teacher until the atlas and rig are ready. The book,
+ // orrery, quill and board scripts all keep their original timing.
+ const professor=typeof mountCompanion==='function'?mountCompanion('Chestnut',tutor,[body,feet]):null;
+ const height=3.47;
+ let lesson=0,lastPose=0,prepared=false;
+ function lecture(t,active){
+   if(!prepared){
+     professor.root.scale.setScalar(height);
+     const tip=place(professor.rig.StarCore);
+     tip.scale.setScalar(1/height);
+     sparks.position.set(0,0,0);tip.add(sparks);
+     batch('引星杖 • 星光',()=>haze(0,0,.119,.785,honey),tip,false);
+     prepared=true
+   }
+   // Re-sample the authored clip each frame before layering the animated
+   // explanation. The wand counter-rotates as the right wing rises.
+   professor.pose(t);
+   const r=professor.rig,dt=clamp(t-lastPose,0,.1);lastPose=t;
+   lesson+=(active-lesson)*(1-Math.exp(-dt*8));
+   const beat=lesson*s(5.13*t),point=.169*lesson+.09*beat;
+   r.Head.rotateX(.237+.035*beat);r.Head.rotateZ(.037*lesson*c(3.11*t));
+   r.Cord.rotateX(-.206);r.Cord.rotateZ(.062*beat);
+   r.Jaw.rotateX(.137*lesson*s(13.61*t));
+   r.LeftWing.rotateZ(-.218*lesson+.078*beat);
+   r.RightWing.rotateZ(point);
+   r.Wand.rotateZ(-point+.136*lesson*c(t*4.172))
+ }
  return function update(t,joy=0){
    const active=clamp(joy,0,1),chatter=Math.abs(s(t*9.17)*c(t*3.213));
-   body.position.y=.012+.012*s(t*2.339)+active*.062*Math.abs(s(t*4.616));
-   coat.scale.y=1+.009*s(t*2.339);
-   head.position.y=2.208+.025*s(2.339*t)+active*.031*s(6.83*t);
-   head.rotation.set(.322+.037*s(t*2.413)+active*.047*s(t*10.173),.091*s(t*.868),.054*c(t*1.502)+active*.048*s(t*5.269),'YXZ');
-   const blink=Math.max(0,Math.cos(t*2.16+.837))**126;
-   pupils.scale.y=Math.max(.026,1-.975*blink);
-   pupils.position.x=.02*s(t*1.268);pupils.position.y=.003+.009*s(t*1.832)+active*.007;
-   brow.position.y=.009*s(t*3.896)+active*.047;
-   jaw.rotation.x=.143+chatter*(.188+.464*active);
-   tassel.rotation.z=-.109+.096*s(t*2.241)+.161*s(t*5.271)*active;
-   arms[0].rotation.z=-.858+.135*s(t*2.136)+active*(.881+.397*s(t*6.274));
-   arms[1].rotation.z=-.394+.119*c(t*2.722)+active*(.815+.207*s(t*6.313));
-   wand.rotation.z=-arms[1].rotation.z-.192+.102*s(t*2.116)-active*.167*s(t*6.012);
+   if(professor?.ready)lecture(t,active);
+   else{
+     body.position.y=.012+.012*s(t*2.339)+active*.062*Math.abs(s(t*4.616));
+     coat.scale.y=1+.009*s(t*2.339);
+     head.position.y=2.208+.025*s(2.339*t)+active*.031*s(6.83*t);
+     head.rotation.set(.322+.037*s(t*2.413)+active*.047*s(t*10.173),.091*s(t*.868),.054*c(t*1.502)+active*.048*s(t*5.269),'YXZ');
+     const blink=Math.max(0,Math.cos(t*2.16+.837))**126;
+     pupils.scale.y=Math.max(.026,1-.975*blink);
+     pupils.position.x=.02*s(t*1.268);pupils.position.y=.003+.009*s(t*1.832)+active*.007;
+     brow.position.y=.009*s(t*3.896)+active*.047;
+     jaw.rotation.x=.143+chatter*(.188+.464*active);
+     tassel.rotation.z=-.109+.096*s(t*2.241)+.161*s(t*5.271)*active;
+     arms[0].rotation.z=-.858+.135*s(t*2.136)+active*(.881+.397*s(t*6.274));
+     arms[1].rotation.z=-.394+.119*c(t*2.722)+active*(.815+.207*s(t*6.313));
+     wand.rotation.z=-arms[1].rotation.z-.192+.102*s(t*2.116)-active*.167*s(t*6.012);
+   }
    orbit.rotation.set(.356+.128*s(.779*t),t*.361,-.543);
    bubbles.position.set(-2.342,1.911+.093*s(3.201*t),-.593);bubbles.rotation.y=t*.738;
    const line=(t*.541)%3,progress=line%1,returning=Math.max(0,(progress-.832)/.168);

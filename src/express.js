@@ -247,6 +247,7 @@ const academyExpress=(()=>{
  function kiosk(){
   const cap=0x2c4154;
   shadow(0,.01,0,5.87,3.81);
+  shadow(0,1.545,.241,1.31,.76);
   box(0,.747,0,3.31,1.472,1.893,green);
   for(const h of [.146,1.334,1.473]){
    box(0,h,0,3.623,.149,2.174,h===1.334?wood:gold,metal)
@@ -283,7 +284,7 @@ const academyExpress=(()=>{
   for(let i=0;i<12;i++){const a=i*PI/6;orb(.621*Math.sin(a),4.371+.621*Math.cos(a),1.484,.041,.04,.032,cream,unlit)}
   plane(0,.766,1.018,2.227,.542,0xffffff,plaque('暮星驛站'));
   const tag=plaque('星海列車');
-  box(0,3.114,.317,2.21,.56,.072,ink);plane(0,3.114,.361,2.115,.516,0xffffff,tag);
+  box(0,3.211,.317,2.21,.5,.072,ink);plane(0,3.211,.361,2.115,.47,0xffffff,tag);
   for(const x of [-.851,.851])beam(x,3.093,.316,x,3.667,.316,.014,gold);
   for(const s of [-1,1]){
    cyl(1.249*s,1.737,.806,.122,.179,.331,gold,metal);
@@ -333,7 +334,30 @@ const academyExpress=(()=>{
    for(const y of [-.049,0,.049])box(.098,y,.037,.146,.014,.011,cream);
    
   },body,false);
-  return (t,near)=>{
+  let peach,clock=0,turn=0,nod=0;
+  return (t,dt,distance,side,front)=>{
+   // Both booths point out from the platform. Defer the clerk until a
+   // visitor approaches so the main bridge spawn needs no extra download.
+   if(!peach&&distance<10&&typeof mountCompanion==='function'){
+    peach=mountCompanion('Peach',parent,body);
+    peach.root.position.set(0,-.019,.241);
+    peach.root.scale.setScalar(1.349)
+   }
+   const near=distance<3.54;
+   if(peach?.ready){
+    if(distance>16)return;
+    const attention=front>0?1-T.MathUtils.smoothstep(distance,2.6,5.8):0;
+    const ease=1-Math.exp(-dt*5.3);
+    turn+=(clamp(Math.atan2(side,front),-.356,.356)*attention-turn)*ease;
+    nod+=(.075*attention-nod)*ease;
+    clock+=dt*(.668+.332*attention);
+    peach.pose(clock);
+    // Pivot with the shoulders so the bow tie stays put under the chin.
+    peach.root.rotation.y=turn*.64;
+    peach.rig.Head.rotateY(turn*.36);
+    peach.rig.Head.rotateX(nod);
+    return
+   }
    body.position.y=.046*Math.sin(t*2.81);
    head.rotation.set(-.118+.076*Math.cos(t*3.2),near?.157*Math.sin(t):.32*Math.sin(t*.874),.124*Math.cos(t*1.771));
    ticket.position.set(.609,.395+.168*Math.sin(t*2.684),.577);ticket.rotation.set(.166,.273*Math.cos(t*1.99),.218*Math.sin(t*3.1))
@@ -341,12 +365,16 @@ const academyExpress=(()=>{
  }
  function booth(api,x,y,z,yaw,inStation){
   batch('星海列車 • 售票處',()=>at(x,y,z,yaw,kiosk),scene,false);
-  const otter=new T.Group();scene.add(otter);
-  otter.position.set(x,y+1.567,z);otter.rotation.y=yaw;
-  const anim=clerk(otter);
+  const attendant=new T.Group();scene.add(attendant);
+  attendant.position.set(x,y+1.567,z);attendant.rotation.y=yaw;
+  const anim=clerk(attendant);
   wall(x,z,2.158,3.76,y+4.34);
   const dx=x+Math.sin(yaw)*1.083;
-  api.tick((t,dt,p)=>anim(t,Math.hypot(dx-p.x,z-p.z)<3.54));
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  api.tick((t,dt,p)=>{
+   const u=p.x-x,v=p.z-z;
+   anim(t,dt,Math.hypot(dx-p.x,v),c*u-s*v,s*u+c*v)
+  });
   if(inStation){
    api.action({x:dx,z,r:3.126,y:y+2.987,tickets:true,label:'向桃子選購車票',run(){atlas('rail')}})
   }else{

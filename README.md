@@ -20,6 +20,9 @@
 
 **魔法生物相遇**　用電腦按 **E**，或點手機右下角的「互動」。觀景連結會切到第一人稱，按 **V** 或點「視角」可以切回來。
 
+- [售票員桃子](https://saya222777.github.io/everstar/#visit=campus&view=peach)　在映月長橋看桃子揮手，進站後到[暮星驛站售票口](https://saya222777.github.io/everstar/#visit=station&view=peach)挑一張車票。
+- [栗博士](https://saya222777.github.io/everstar/#visit=elixir&view=chestnut)　到星釀魔藥課的講桌前請教栗博士，看看牠怎麼揮動星杖。
+- [小熊貓焦糖](https://saya222777.github.io/everstar/#visit=sugar&view=caramel)　趁焦糖在拌香草霜，問問今天的點單，再到雲朵糖坊中央的圓桌做蛋糕。
 - [雲錦鯉](https://saya222777.github.io/everstar/#visit=village&view=koi)　在錦鱗水鎮的橋上搖響潮鈴，等牠游到面前低頭問好。三尾小魚會跟著牠繞橋。
 - [貓船長柚子](https://saya222777.github.io/everstar/#visit=village&view=yuzu)　在碼頭和柚子打聲招呼，搭上花燈號看燈塔。
 - [知更鳥釦子](https://saya222777.github.io/everstar/#visit=dorm&view=button)　在宿舍茶几讀完信，去[燭宴餐廳](https://saya222777.github.io/everstar/#visit=feast&view=button)找牠一起挑果醬。
@@ -33,7 +36,7 @@
 
 **[騎上星鯨汐白，飛越暮星學院](https://saya222777.github.io/everstar/#visit=campus&ride=whale)**　從長橋起飛，跟著鰭尖的星光繞過西翼鐘樓，再貼近湖面看城堡的倒影。全程約 45 秒。拖曳環顧，按 **V** 或點「視角」看鯨背上的風景。按 **Esc** 或點「返回」可提早落地。想再飛一圈，在學院按 **F**，或從手機選單點「星鯨巡遊」。
 
-線上版在首次進入對應場景時，從同一網站載入角色模型和貼圖。這批模型包括雲錦鯉、柚子、釦子、小夜龍、月露蛾、白鹿和澄霄。載入期間、下載失敗或離線開啟旅程副本時，原有角色仍可互動。
+線上版會在進入對應場景時，從同一網站載入角色模型和貼圖。桃子的模型要走近售票口才會載入，兩座售票口共用一份檔案。載入期間、下載失敗或離線開啟旅程副本時，原有角色仍可互動。
 
 **從映月長橋回家**　走到[橋上看星窗](https://saya222777.github.io/everstar/#visit=campus&view=rose)。西邊的鐘樓跟著你的當地時間走，在本校開著配樂，整點會聽到一聲鐘響。往東看，偶爾會有學生提燈穿過高處的迴廊。
 

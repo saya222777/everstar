@@ -394,10 +394,8 @@ function buildSugarChef(parent){
   o.scale.y=dir.length();
   o.quaternion.setFromUnitVectors(upAxis,dir.normalize())
  }
- function animate(t,delight=0){
-  const d=clamp(delight,0,1),f=d*d*(3-2*d),idle=sin(t*2.371),stir=t*3.789,hop=t*6.201;
-  const jump=f*pow(Math.max(0,sin(hop)),1.24),tilt=sin(t*.967);
-  bounce.position.y=.334*jump;
+ function original(t,f,jump,hop,stir){
+  const idle=sin(t*2.371),tilt=sin(t*.967);
   body.position.y=.77+.012*idle+.039*jump-.027*f*Math.max(0,-sin(hop));
   body.rotation.set(-.021*jump,.061*sin(stir-.511)*(1-f),.043*sin(stir)*(.429+.913*f));
   head.rotation.set(.081+.064*cos(stir*.47)-.153*f,.209*tilt*(1-f)+.095*sin(hop)*f,
@@ -441,6 +439,68 @@ function buildSugarChef(parent){
   wrist.quaternion.setFromUnitVectors(upAxis,dir.normalize());
   elbow.set(.593+.021*cos(stir)+f*.112,.033+f*.137+.022*sin(stir),.388-.071*f);
   stretch(sleeve,shoulder,elbow);stretch(arm,elbow,grip);
+ }
+ const chef=typeof mountCompanion==='function'?mountCompanion('Caramel',bounce,[body,tail,...feet]):null;
+ if(chef)chef.root.scale.setScalar(2.725);
+ // The iris and lashes are painted on the head. Sample the original face
+ // before skinning so the smile stays aligned as the head turns.
+ let lids;
+ function expression(model){
+  const paint=model.getObjectByProperty('isSkinnedMesh',true).material;
+  if(paint.userData.chefLids)return paint.userData.chefLids;
+  const blink=paint.userData.chefLids={value:0},baseShader=paint.onBeforeCompile;
+  paint.customProgramCacheKey=()=> 'caramel-smile';
+  paint.onBeforeCompile=function(shader,...args){
+   baseShader.call(this,shader,...args);
+   shader.uniforms.chefLids=blink;
+   shader.vertexShader='varying vec3 chefPoint;uniform float chefLids;\n'+shader.vertexShader.replace('#include <beginnormal_vertex>',`
+    #include <beginnormal_vertex>
+    vec2 lid=position.xy-vec2(sign(position.x)*.103+.004,.57);
+    if(position.z>.108){
+     float amount=chefLids*(1.-smoothstep(.055,.077,length(lid)));
+     objectNormal=mix(objectNormal,normalize(vec3(position.x*1.7,lid.y*3.,1.)),amount);
+    }`).replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    chefPoint=position;`);
+   shader.fragmentShader='varying vec3 chefPoint;uniform float chefLids;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    if(chefLids>.001 && chefPoint.z>.108){
+     vec2 eye=vec2(abs(chefPoint.x-.004),chefPoint.y)-vec2(.103,.570);
+     float area=length(eye/vec2(.061,.059));
+     area=min(area,length((eye-vec2(.047,.035))/vec2(.025,.014)));
+     float mask=1.-smoothstep(.95,1.095,area);
+     float muzzle=.111-length(eye+vec2(.103,.115));
+     float white=smoothstep(-.005,.005,max(muzzle,.94*eye.x-.82*eye.y-.062));
+     vec3 fur=mix(vec3(.915,.129,.0035),vec3(.985,.764,.53),white);
+     float arc=.011-12.*eye.x*eye.x;
+     float opening=.066*(1.-chefLids);
+     float edge=eye.y-arc*chefLids;
+     float lid=smoothstep(-.004,0.,abs(edge)-opening)*smoothstep(.025,.18,chefLids);
+     float lash=(1.-smoothstep(.003,.007,abs(edge-opening)))*(1.-smoothstep(.034,.044,abs(eye.x)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,mix(fur,vec3(.119,.018,.009),lash),mask*lid);
+    }`)
+  };
+  paint.needsUpdate=true;
+  return blink
+ }
+ function animate(t,delight=0){
+  const d=clamp(delight,0,1),f=d*d*(3-2*d),stir=t*3.789,hop=t*6.201;
+  const jump=f*pow(Math.max(0,sin(hop)),1.24);
+  bounce.position.y=.334*jump;
+  if(chef?.ready){
+   chef.pose(t);
+   lids??=expression(chef.model);
+   lids.value=Math.max(pow(Math.max(0,sin(t*2.028+.614)),116),f*clamp(1+sin(hop)*1.7,0,1));
+   // The spoon and paw share a joint. Lift the entire stirring arm so
+   // the handle stays between the fingers at every point in the loop.
+   const r=chef.rig;
+   r.Lift.rotation.set(-.396*f-.124*jump,.41*f+.06*f*sin(hop),.03*jump,'YXZ');
+   r.Head.rotateX(-.098*f-.06*jump);
+   r.Head.rotateZ(.11*f*cos(hop));
+   r.Toque.rotateZ(.097*f*cos(hop-.714));
+   r.Brush.rotateZ(-.12*jump);
+   r.Plume.rotateX(.12*f*sin(hop-.625));
+  }else original(t,f,jump,hop,stir);
   for(let i=0;i<stars.length;i++){
    const star=stars[i],phase=(.731*t+i*.376)%1,s=i%2?-1:1;
    star.visible=f>.01;

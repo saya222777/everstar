@@ -2,8 +2,9 @@
 // GLBs are fetched once per visitor on first use. Districts retain their
 // original actors until every mesh, material and animation is ready.
 const companionVersions={
+ Peach:'1e45360192',Chestnut:'0559c1a8d6',Caramel:'5d59257bac',
  WarmHart:'de990d7e68',DewMoth:'f04d1dc17c',NightDragon:'fca2e30a2e',
- Chengxiao:'81facbe3e9',Button:'55b72fe68b',Yuzu:'e2d9c215bd',CloudKoi:'e1961f5bb9'
+ Chengxiao:'dde1e2e9cf',Button:'55b72fe68b',Yuzu:'e2d9c215bd',CloudKoi:'e1961f5bb9'
 };
 const mountCompanion=(()=>{
  const library=new Map(),base=new URL('./',document.baseURI);
