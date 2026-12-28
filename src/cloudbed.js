@@ -4,7 +4,7 @@
 function buildCloudBed(api){
  const {sin,cos,pow,abs}=Math,sides=[-1,1],X=-6.08,Z=-.65;
  const nightwood=0x422231,wood=0x6d3541,copper=0xad5c41,gold=0xe9a955,
-  champagne=0xffdb91,cream=0xfff4df,milk=0xfffaf1,rose=0xcf607d,leaf=0x386c63;
+  champagne=0xffdb91,cream=0xfff4df,leaf=0x386c63;
  const themes=[
   ['玫瑰初雪','#b2456a','#eb8c9e','#ffc4c3','#7c3659','#ffc578',0xff7e92],
   ['紫藤暮星','#483983','#9173c4','#dec3ff','#30265d','#ffda87',0xbd8bff],
@@ -13,6 +13,21 @@ function buildCloudBed(api){
  ];
  let selected=api.get('coverlet',0);
  const brocade=mat({side:T.DoubleSide}),ribbon=mat({side:T.DoubleSide});
+ // Shade the folds themselves, keeping the embroidery visible beneath the
+ // seat and both feet. As Cotton lifts, only a broad, faint shadow remains.
+ const seat={value:V(X+.211,Z+.548,0)};
+ brocade.onBeforeCompile=shader=>{
+  shader.uniforms.cottonSeat=seat;
+  shader.vertexShader='uniform vec3 cottonSeat;\n'+shader.vertexShader.replace('#include <color_vertex>',`
+   #include <color_vertex>
+   vec2 offset=position.xz-cottonSeat.xy;
+   float lift=cottonSeat.z;
+   vec2 body=offset*vec2(2.44,2.04);
+   vec2 pawL=offset-vec2(.203,.298),pawR=offset-vec2(.265,-.216);
+   float shade=.60*exp(-dot(body,body)*(1.-.39*lift))*(1.-.62*lift);
+   shade+=.49*exp(-33.*min(dot(pawL,pawL),dot(pawR,pawR)))*(1.-lift);
+   vColor.rgb*=1.-shade*vec3(1.,.94,.84);`)
+ };
  const lace=mat({side:T.DoubleSide}),shadeSilk=mat({side:T.DoubleSide});
  const satin=mat({side:T.DoubleSide}),pale=mat({side:T.DoubleSide});
  const voile=mat({side:T.DoubleSide,transparent:true,opacity:.625,depthWrite:false});
@@ -518,76 +533,13 @@ function buildCloudBed(api){
   })
  }
 
- function rabbit(){
-  const plush=new T.Group();plush.name='星縫玩偶・小棉球';scene.add(plush);
-  const pose=(p,name,x,y,z,fn)=>{
-   const obj=batch(name,fn,p,false);obj.position.set(x,y,z);return obj
-  };
-  pose(plush,'睡袍',0,0,0,()=>{
-   pearl(0,.282,-.031,.261,.292,.226,0xffffff,satin);
-   pearl(0,.269,.078,.201,.229,.144,cream);
-   for(const s of sides){
-    pearl(.216*s,.286,.031,.098,.162,.117,0xffffff,ribbon,0,.121,s*.504);
-    pearl(.266*s,.196,.079,.093,.104,.097,cream);
-    pearl(.142*s,.079,.127,.134,.113,.177,milk);
-    pearl(.153*s,.077,.272,.077,.056,.033,0xffffff,lace);
-    for(let j=0;j<3;j++)orb(.147*s+.039*(j-1),.136,.262,.017,.017,.022,0xffffff,ribbon);
-    pearl(.121*s,.444,.203,.121,.067,.054,0xffffff,ribbon,0,0,.291*s);
-    for(let j=0;j<4;j++)orb(.128*s,.138+.038*j,.212,.009,.014,.008,copper,base)
-   }
-   glint(0,.43,.246,.052,champagne,base);
-   for(let j=0;j<2;j++)orb(0,.202+j*.084,.224,.024,.024,.019,brassTone,base,1);
-   pearl(.211,.147,-.179,.115,.114,.129,milk)
-  });
-  const head=pose(plush,'繡花表情',0,.661,0,()=>{
-   pearl(0,0,.02,.328,.311,.298,milk);
-   for(const s of sides){
-    pearl(.147*s,-.086,.268,.053,.024,.018,0xffb6ba);
-    pearl(.047*s,-.069,.294,.069,.059,.035,cream);
-    cord([[0,-.081,.332],[.032*s,-.103,.328],[.067*s,-.084,.323]],.007,nightwood,base,5,6)
-   }
-   pearl(0,-.062,.326,.033,.022,.014,rose);
-   for(let j=0;j<5;j++){
-    const x=-.098+.039*j;
-    beam(x,.185,.241,x+.024,.175,.249,.006,copper,base,4)
-   }
-   flower(.209,.204,.169,.44,.242)
-  });
-  const eyes=pose(head,'亮晶晶的鈕扣眼睛',0,.009,0,()=>{
-   for(const s of sides){
-    pearl(.118*s,0,.293,.047,.061,.021,nightwood);
-    pearl(.102*s,.021,.312,.012,.014,.005,milk);
-    pearl(.132*s,-.019,.311,.009,.009,.006,champagne)
-   }
-  });
-  const ears=sides.map(s=>pose(head,'絨耳',.122*s,.218,-.053,()=>{
-   pearl(0,.162,0,.102,.246,.084,milk);
-   pearl(0,.203,.062,.066,.166,.023,0xffffff,lace);
-   for(let j=0;j<4;j++)orb(0,.127+j*.043,.088,.009,.017,.008,0xffffff,ribbon)
-  }));
-  // The toy is posed in room space so it can nod and hop without rebuilding any cloth.
-  plush.rotation.y=PI/2-.196;
-  return (t,pulse)=>{
-   const h=sin(PI*pulse);
-   plush.position.set(X+.211,1.214+.269*h*h,Z+.548);
-   plush.rotation.z=-.086+.095*h*sin(pulse*TAU);
-   plush.scale.setScalar(1.129);
-   head.rotation.z=.061*sin(t*1.629)+h*.161;
-   head.rotation.y=.082*cos(t*.983);
-   eyes.scale.y=1-.957*Math.max(0,cos(2.016*t))**92;
-   for(const [i,ear] of ears.entries()){
-    ear.rotation.z=sides[i]*(-.34-.274*i-.036*sin(2.413*t+i)+.179*h);
-    ear.rotation.x=-.16+.107*cos(t*1.721+i)+.238*h*cos(3.167*pulse)
-   }
-  }
- }
  batch('雲眠小築・玫瑰帳',()=>{
   at(X,0,Z,PI/2,()=>{
    bedframe();bedding();corona();
    for(const s of sides){lampTable(s);embroideryHoop(s)}
   })
  });
- const pose=rabbit();
+ const pose=makeCotton(seat.value.x,seat.value.y,ribbon.color);
  // The footboard, posts and cabinets leave a clear aisle on three sides.
  wall(X-.119,Z,4.364,3.917,1.243);
  wall(X-2.186,Z,.312,3.877,4.303);
@@ -610,7 +562,7 @@ function buildCloudBed(api){
   api.say('換上了「'+name+'」。'+remarks[selected],3890)
  }});
  api.tick((t,dt)=>{
-  timer+=dt;pose(t,clamp(timer/1.516,0,1));
+  timer+=dt;seat.value.z=pose(t,clamp(timer/1.516,0,1));
   embers.visible=timer<3.157;
   if(!embers.visible)return;
   embers.material.opacity=clamp(timer*3,0,1)*clamp(3.157-timer,0,1);

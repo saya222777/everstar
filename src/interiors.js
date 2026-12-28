@@ -1058,74 +1058,44 @@ function starLoom(api,awakened) {
  })
 }
 function petKitten(api){
- const seat=V(-3.39,.808,-5.062),fur=0xf3c699,darkFur=0x7e4353,plum=0xc06449;
- const cat=new T.Group();scene.add(cat);cat.position.copy(seat);
- const wings=[],eyes=[];
- const body=batch('綿綿',()=>{
-  orb(0,.352,-.164,.461,.416,.572,fur,flat,1);
-  orb(0,.319,.167,.312,.297,.351,0xfff0ca,flat,1);
-  for(const s of sides){
-   orb(.248*s,.121,.318,.142,.121,.217,0xfff5cc,flat,1);
-   orb(.33*s,.185,-.433,.213,.184,.274,darkFur,flat,1);
-  }
-  cyl(0,.535,.075,.427,.39,.129,0x29899b);
-  orb(0,.426,.482,.083,.091,.064,gleam)
- },cat,false);
- const head=batch('綿綿的臉',()=>{
-  orb(0,0,0,.582,.508,.492,fur,flat,1);
-  orb(0,.013,-.023,.601,.513,.352,plum,flat,1);
-  for(const s of sides){
-   cyl(.401*s,.391,0,.025,.253,.576,plum,flat,5,0,-.34*s,-.372*s);
-   cyl(.395*s,.426,.11,.023,.152,.367,0xe97978,flat,5,0,-.34*s,-.372*s);
-   orb(.368*s,-.108,.326,.102,.051,.027,0xf2988a);
-   orb(.082*s,-.187,.415,.14,.099,.079,0xfff5d9,flat,1);
-   for(let j=0;j<2;j++)beam(.242*s,-.17-j*.039,.41,.595*s,-.123-j*.118,.47,.014,0xfffbdb,base,5)
-  }
-  orb(0,-.128,.501,.065,.041,.043,0x502a3e);
-  quartz(0,.236,.447,.053,.17,0xfff394,unlit);
- },cat,false);
- head.position.set(0,.871,.211);
- for(const s of sides){
-  const e=batch('貓眼',()=>{
-   orb(0,0,0,.088,.111,.071,0x29172c,flat,1);
-   orb(-.014,.04,.062,.032,.034,.022,0xfffdeb,unlit)
-  },head,false);
-  e.position.set(.212*s,.008,.423);eyes.push(e);
-  const wing=batch('羽翼',()=>{
-   for(let i=0;i<4;i++){
-    const l=.734-.064*i;
-    beam(0,.023,0,s*l,.578-.179*i,-.196,.146,i%2?milk:0xffefcd,flat,8,.017)
-   }
-   orb(.072*s,.065,0,.244,.177,.144,gleam,flat,1)
-  },cat,false);
-  wing.position.set(s*.376,.507,-.247);wings.push([wing,s])
- }
- const tail=batch('貓尾',()=>{
-  for(let i=0;i<12;i++)orb(-.799*Math.sin(i*.142),.137+.44*(1-Math.cos(i*.149)),-.14*Math.sin(i*.145),.156,.148,.143,i<8?(i%4<2?plum:darkFur):milk)
- },cat,false);
- tail.position.set(-.046,.068,-.426);
- let airborne=false,progress=0;
+ const seat=V(-3.39,.8,-5.062),target=V(),follower=seat.clone();
+ const {root:cat,pose}=makeMian();
+ scene.add(cat);cat.position.copy(seat);cat.scale.setScalar(1.72);
+ const shade=batch('綿綿的影子',()=>shadow(0,0,0,1.72,1.63),scene,false);
+ shade.position.copy(seat);
+ let airborne=false,progress=0,landing=-50;
  api.action({x:seat.x,y:1.94,z:seat.z,r:2.781,label:()=>airborne?'讓綿綿回去打盹':'摸摸翼貓綿綿',run(){
   airborne=!airborne;api.burst(...cat.position.toArray(),0xffbc9f);
   api.say(airborne?'綿綿伸了個懶腰，決定陪你逛宿舍。':'綿綿飛回軟墊上，尾巴輕輕晃了兩下。')
  }});
  api.tick((t,dt,p)=>{
-  progress+=clamp((airborne?1:0)-progress,-dt*.932,dt*1.067);
-  const f=progress**2*(3-2*progress);
-  const a=Math.atan2(p.x-seat.x,p.z-seat.z);
-  const target=V(clamp(p.x-1.342,-4.76,4.1),2.061+.213*Math.sin(t*2.311),clamp(p.z-.905,-8.35,8.855));
-  cat.position.lerp(target,1-Math.exp(-dt*5));cat.position.lerp(seat,1-f);
-  cat.rotation.y=f*.604+.122*Math.sin(t*1.914)+clamp(a,-1.5,1.5)*(1-f);
-  head.rotation.x=.073*Math.sin(t*1.91);head.rotation.z=.139*Math.sin(t*1.24);
-  head.position.y=.869+.025*Math.sin(t*2.73);
-  tail.rotation.z=-.291-.293*Math.cos(t*2.471);
-  for(const e of eyes)e.scale.y=Math.max(.068,Math.min(1,(t%4.1)*16));
-  for(const [w,s] of wings)w.rotation.z=s*(.142+.125*Math.sin(t*2.73)+f*.679*Math.sin(t*14.12));
-  body.scale.y=1+.049*Math.sin(t*2.73)
+  const previous=progress;
+  progress+=clamp((airborne?1:0)-progress,-dt*.93,dt*.81);
+  if(previous>0&&progress===0)landing=t;
+  // Keep tracking the destination independently, even during the stretch.
+  // Blending back into the seat every frame would make takeoff depend on FPS.
+  const f=T.MathUtils.smoothstep(progress,.30,1);
+  // Hover over the cushion while a visitor is facing it up close. Move
+  // out to the visitor's shoulder as soon as they leave the alcove.
+  const follow=first?T.MathUtils.smoothstep(Math.hypot(p.x-seat.x,p.z-seat.z),2.8,4.4):1;
+  shade.scale.setScalar(1-f*(.32+.51*follow));
+  shade.visible=f*follow<.87;
+  target.set(clamp(p.x-1.342,-4.76,4.1),2.061+.177*Math.sin(t*2.311),clamp(p.z-.905,-8.35,8.855));
+  if(follow<1){
+   target.lerp(seat,1-follow);
+   target.y+=(1-follow)*(.396+.096*Math.sin(t*2.311))
+  }
+  follower.lerp(target,1-Math.exp(-dt*5));
+  cat.position.lerpVectors(seat,follower,f);
+  cat.position.y+=(.14+.17*follow)*Math.sin(PI*f)+f*.043*Math.sin(t*12.26-1.34);
+  const angle=Math.atan2(p.x-cat.position.x,p.z-cat.position.z)-cat.rotation.y;
+  cat.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*4.7));
+  pose(t,f,progress,t-landing)
  })
 }
 registerZone({
  id:'dorm',name:'星絨宿舍',spawn:[0,4.333,0,-.027],paths:[[0,0,17.6,23.6]],outdoor:false,
+ viewpoints:{get mian(){return camera.aspect<.88?[-2.89,-2.365,-.183,.041]:[-2.94,-2.791,-.196,.047]}},
  fog:[0x693e52,.012],light:[0xffece4,1.876,0xceadce,0xffd386,1.08],build:sleepRoom
 });
 

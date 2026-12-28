@@ -2,6 +2,7 @@
 // 錦鱗水鎮 · a floating harvest festival in the village beyond the school.
 registerZone({
  id:'village',name:'錦鱗水鎮',outdoor:true,spawn:[0,12.15,0,-.049],
+ viewpoints:{get jinju(){return camera.aspect<.88?[-2.874,-8.07,-.27,-.091]:[-3.02,-8.56,-.267,-.098]}},
  paths:[[-1,-18,66,24],[-1,16.5,66,21],[0,0,6.5,12],[-20,0,5.2,12],[16,3,5,6]],
  fog:[0xd6a4a8,.0123],light:[0xf4f5ff,1.78,0xd3b5f3,0xffd697,2.35],
  build(api){
@@ -989,47 +990,9 @@ registerZone({
   // Village errands are optional. You can always greet the baker without fruit.
   function marketMagic(){
     let now=0,greet=-33,fruit=api.get('fruit',false),handoff=-55;
-    const apricot=0xf59245,cream=0xffeac6,pink=0xe9806a,brown=0x572936;
-    const cat=batch('烘焙師金橘',()=>{
-      orb(0,.33,0,.391,.448,.364,apricot,flat,1);
-      orb(0,.35,.077,.339,.374,.338,cream,flat,1);
-      orb(0,.301,.224,.36,.278,.24,0x3b927f,flat,1);
-      for(const s of sides){
-        orb(s*.194,.078,.196,.157,.096,.197,cream,flat,1);
-        orb(s*.289,.352,.312,.123,.142,.152,apricot,flat,1);
-        orb(s*.294,.336,.382,.111,.108,.127,cream,flat,1)
-      }
-      cyl(0,.569,0,.393,.39,.105,roseRed,base,14);
-      orb(0,.527,.398,.07,.073,.074,brass,base,1)
-    },scene,false);
-    const head=batch('金橘的點心帽',()=>{
-      orb(0,0,0,.493,.423,.435,apricot,flat,1);
-      for(const s of sides){
-        const coords=[[.178*s,.214],[s*.42,.57],[s*.479,.104]];
-        face(coords,-.097,apricot,base,.218);
-        face([[.258*s,.221],[s*.392,.435],[s*.417,.153]],.125,pink,dark);
-        orb(s*.114,-.122,.354,.162,.121,.119,cream,flat,1);
-        orb(s*.316,-.072,.303,.074,.044,.039,pink);
-        for(let j=0;j<2;j++)beam(s*.191,-.116-j*.034,.391,s*.583,-.048-j*.112,.425,.012,brown,base,5,.004)
-      }
-      for(let q=-1;q<=1;q++)orb(q*.081,.229,.331,.029,.102-.017*Math.abs(q),.037,0xb55030);
-      orb(0,-.052,.469,.042,.031,.026,brown);
-      cyl(0,.341,0,.258,.29,.183,cream);
-      for(let i=0;i<5;i++)orb(.178*Math.sin(TAU*i/5),.468,.178*Math.cos(TAU*i/5),.161,.164,.156,cream,flat,1);
-      orb(0,.528,0,.204,.182,.218,cream,flat,1)
-    },cat,false);
-    const eyes=batch('金橘的眼睛',()=>{
-      for(const s of sides){
-        orb(s*.19,.024,.386,.056,.083,.038,brown,flat,1);
-        orb(s*.18,.063,.421,.026,.023,.019,0xffffff,unlit)
-      }
-    },head,false);
-    const tail=batch('金橘的尾巴',()=>{
-      for(let i=0;i<8;i++){
-        const a=i*PI/12;
-        orb(.485*Math.sin(a),.48*(1-Math.cos(a)),0,.112,.134,.11,i>5?cream:i%2?apricot:0xca572f,flat,1)
-      }
-    },cat,false);
+    let stepStart=-1,from=.28,arc=0,look=0;
+    const cream=0xffeac6,baker=makeJinju(scene),cat=baker.root;
+    cat.position.set(-3.61,1.155,-10.72);cat.rotation.y=.28;
     const heart=batch('暖暖的回禮',()=>{
       const pts=[];
       for(let i=0;i<30;i++){const a=i*TAU/30;pts.push([.017*16*Math.sin(a)**3,.017*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))])}
@@ -1062,24 +1025,33 @@ registerZone({
     }});
     animated.push((t,dt,p)=>{
       now=t;
-      const age=t-greet,joy=Math.max(0,1-age/2.54),angle=Math.atan2(p.x+3.61,p.z+10.72);
+      const age=t-greet,angle=Math.atan2(p.x+3.61,p.z+10.72);
       const near=Math.hypot(p.x+3.61,p.z+10.72)<4;
-      cat.position.set(-3.61,1.16+joy*Math.abs(Math.sin(age*6.27))*.39,-10.72);
-      cat.rotation.y+=Math.atan2(Math.sin((near?angle:.28)-cat.rotation.y),Math.cos((near?angle:.28)-cat.rotation.y))*Math.min(1,dt*5);
-      head.position.set(0,.83+.036*Math.cos(t*2.72),.06);
-      head.rotation.set(.055*Math.cos(t*2.72),.087*Math.sin(t*1.76),.08*Math.sin(t*2.4)+joy*.19);
-      tail.position.set(.2,.25,-.212);tail.rotation.set(0,Math.sin(t*2.89)*.381-.34,.167*Math.sin(t*1.926));
-      eyes.scale.y=joy>.3?.16:.16+.84*clamp((1-Math.cos(t*1.75))*71,0,1);
+      // Look first, then hop round on the barrel if the visitor walks
+      // past a shoulder. Keep both slippers planted between little hops.
+      const target=near?angle:.28;
+      const step=clamp((t-stepStart)/.282,0,1);
+      cat.rotation.y=from+arc*T.MathUtils.smoothstep(step,0,1);
+      cat.position.y=1.155+.056*Math.sin(PI*step);
+      const delta=target-cat.rotation.y,turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+      if(step===1&&Math.abs(turn)>(near?.532:.08)){
+        stepStart=t;from=cat.rotation.y;arc=clamp(turn,-1.23,1.23)
+      }
+      look+=(clamp(turn,-.49,.49)-look)*(1-Math.exp(-dt*11));
+      baker.animate(t,age,greet===handoff,look,t-handoff);
       heart.visible=age<3.4&&greet!==handoff;
       if(heart.visible){
         heart.position.set(-3.61,3.11+.336*age,-10.72);
         heart.quaternion.copy(camera.quaternion);heart.scale.setScalar(Math.max(.01,Math.sin(age*.924)))
       }
-      const dur=t-handoff;
-      pastry.visible=dur<8;
+      const dur=t-handoff-.588;
+      pastry.visible=dur>=0&&dur<8;
       if(pastry.visible){
-        pastry.position.set(-3.61+Math.sin(angle)*.77,1.92+.12*Math.cos(t*2.8),-10.72+Math.cos(angle)*.77);
-        pastry.rotation.y=t*.88;pastry.scale.setScalar(Math.min(1,dur*2,8-dur))
+        // Tilt the filling toward the guest while leaving the chef's smile visible.
+        const serve=T.MathUtils.smoothstep(dur,0,.525),reach=.55+.25*serve;
+        pastry.position.set(-3.61+Math.sin(angle)*reach,1.536+.032*Math.cos(t*2.8)+.069*Math.sin(PI*serve),-10.72+Math.cos(angle)*reach);
+        pastry.rotation.set(.36*serve,angle,0,'YXZ');pastry.rotateY(t*.88);
+        pastry.scale.setScalar(Math.min(.86,serve,8-dur))
       }
     })
   }

@@ -1,4 +1,5 @@
-// node tools/export-creatures.cjs <output-directory> [path-to-gltf-validator] [Hart Whale Fox Manta]
+// node tools/export-creatures.cjs <output-directory> [path-to-gltf-validator] [names...]
+// Names: Hart Whale Fox Manta Mian Yue Mowei Jinju Cotton
 // Omit names for the original Hart + Whale pair. Run the corresponding
 // tools/rig-*.py scripts first. Preserve the artist's original
 // floating-point mesh and JPEG. Only weights and motion come from the game.
@@ -11,30 +12,108 @@ const T = require('../vendor/three.min.js');
 const project = path.resolve(__dirname, '..');
 const V = (...args) => new T.Vector3(...args);
 const FPS = 48, TAU = 2 * Math.PI;
-const names = ['Hart', 'Whale', 'Fox', 'Manta'];
+const companionScripts = {Mian: 'fluff', Yue: 'fluff', Mowei: 'inkorange', Jinju: 'inkorange', Cotton: 'cotton'};
+const names = ['Hart', 'Whale', 'Fox', 'Manta', ...Object.keys(companionScripts)];
 
 // Execute the production pose functions without DOM, light sprites or terrain.
-function creature(kind) {
+function creature(kind, script) {
   const scene = new T.Group();
   const ctx = vm.createContext({
     T, V, scene, TAU, PI: Math.PI, clamp: T.MathUtils.clamp,
     Uint8Array, Int8Array, Uint16Array, Int16Array, Float32Array,
     Image: class {}, atob, renderer: {capabilities: {getMaxAnisotropy: () => 1}},
     halo: new T.Texture(), tint: c => c.isColor ? c : new T.Color(c),
-    batch() {}, shadow() {}, glow: () => new T.Sprite(), paint: () => new T.Texture()
+    batch: () => new T.Group(), shadow() {}, glow: () => new T.Sprite(), paint: () => new T.Texture()
   });
-  for (const file of [kind + '-data', 'creature-skin', kind]) {
+  for (const file of [kind + '-data', 'creature-skin', script || kind]) {
     const filename = path.join(project, 'src', file + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), ctx, {filename});
   }
   const data = vm.runInContext(kind + 'Data', ctx);
   const build = {
     hart: () => ctx.makeMoonHart(), whale: () => ctx.makeTideWhale(scene),
-    fox: () => ctx.makeTrainFox(scene), manta: () => ctx.makeCrystalRay()
+    fox: () => ctx.makeTrainFox(scene), manta: () => ctx.makeCrystalRay(),
+    mian: () => ctx.makeMian(), yue: () => ctx.makeYue(),
+    mowei: () => ctx.buildInkFox(scene), jinju: () => ctx.makeJinju(scene),
+    cotton: () => ({pose: ctx.makeCotton(0, 0, new T.Color(0xffb6bf))})
   };
   const actor = build[kind]();
   const mesh = actor.mesh || scene.getObjectByProperty('isSkinnedMesh', true);
-  return {pose: actor.pose, data, mesh, bones: mesh.skeleton.bones};
+  // Mowei and Jinju animate during construction. Recover the actual bind
+  // translations before writing glTF nodes, including the raised front paw.
+  if (script) mesh.pose();
+  return {pose: actor.pose || actor.animate, data, mesh, bones: mesh.skeleton.bones};
+}
+
+// Keep the models one unit tall or wide, with the floor at Y=0. Bake the
+// local bounce and wingbeat, leaving world paths, props and facing in-game.
+function companionClips(kind, {pose, mesh, bones}) {
+  const root = bones[0], {sin, PI} = Math, {clamp, smoothstep} = T.MathUtils;
+  const clip = (name, duration, play) => ({name, duration, overlap: .75, play});
+  if (kind === 'mian') {
+    const bob = t => .177*sin(t*2.311) + .043*sin(t*12.26-1.34);
+    return [
+      clip('Cushion Idle', 8, t => pose(t, 0, 0, 30)),
+      clip('Stretch and Return', 7.5, t => {
+        const progress = clamp(Math.min((t-1)*.81, 1-(t-4.5)*.93), 0, 1);
+        const flight = smoothstep(progress, .30, 1);
+        pose(t, flight, progress, t-4.5-1/.93);
+        root.position.y = ((2.061-.8+bob(t))*flight + .31*sin(PI*flight))/1.72;
+      }),
+      clip('Hover', 394/FPS, t => {
+        pose(t, 1, 1, 30);
+        root.position.y = (.3+bob(t))/1.72;
+      })
+    ];
+  }
+  if (kind === 'yue') {
+    const duration = 328/FPS; // six strokes
+    return [
+      clip('Cloud Idle', 7.5, t => pose(t, 0, 0, 30)),
+      clip('Moon Bell Flight', duration, t => {
+        pose(t, 1, 0, 30);
+        root.position.y = (.44+.229*sin(t*5.52))/4.43;
+        root.rotation.z = -.183*sin(TAU*t/duration);
+      }),
+      clip('Supper and Lanterns', 10.5, t => {
+        const age = t-1;
+        pose(t, 0, smoothstep(age, 0, .35)*(1-smoothstep(age, 3.2, 3.88)), age);
+      })
+    ];
+  }
+  if (kind === 'mowei') {
+    // Supply real per-frame travel for the game's stride integrator while
+    // keeping the GLB in place. 12 walking cycles or 25 running cycles.
+    const gait = speed => t => pose(t, 0, 0, speed*mesh.parent.scale.x/FPS, 0, 1/FPS);
+    return [
+      clip('Book Watch', 7, gait(0)),
+      clip('Walk', 6, gait(1.1)),
+      clip('Bound', 8, gait((3.125-2.35)/.22))
+    ];
+  }
+  if (kind === 'jinju') {
+    return [
+      clip('Bakery Idle', 7, t => pose(t, 30, false, .24*sin(TAU*t/7), 30)),
+      clip('Greeting Hop', 4.5, t => pose(t, t-1, false, 0, 30)),
+      clip('Orange Offering', 5, t => pose(t, t-1, true, 0, t-1))
+    ];
+  }
+  assert.equal(kind, 'cotton');
+  // Cotton jumps through its outer group. Transfer the displacement, roll
+  // and squash to Seat, stripping the bed height, heading and game scale.
+  const toy = mesh.parent;
+  pose(0, 30);
+  const floor = toy.position.y, size = toy.scale.y;
+  const bounce = age => t => {
+    pose(t, age(t));
+    root.position.y = (toy.position.y-floor)/size;
+    root.rotation.z = toy.rotation.z;
+    root.scale.copy(toy.scale).divideScalar(size);
+  };
+  return [
+    clip('Quilt Idle', 7.5, bounce(() => 30)),
+    clip('Quilt Bounce', 4, bounce(t => t-1))
+  ];
 }
 
 function clips(kind, {pose, bones}) {
@@ -164,7 +243,7 @@ function asset(file) {
 
 function bake(name) {
   const kind = name.toLowerCase();
-  const rig = creature(kind);
+  const script = companionScripts[name], rig = creature(kind, script);
   const {mesh, data, bones} = rig;
   const {doc, bin, append, finish} = asset(path.join(project, 'art/creatures', name + '.glb'));
   const primitive = doc.meshes[0].primitives[0], attr = primitive.attributes;
@@ -187,7 +266,11 @@ function bake(name) {
   const matrices = mesh.skeleton.boneInverses.flatMap(m => m.toArray());
   doc.skins = [{name: name + ' Rig', joints, skeleton: joints[0],
     inverseBindMatrices: append(Float32Array.from(matrices), 'MAT4')}];
-  doc.animations = clips(kind, rig).map(clip => {
+  const motions = script ? companionClips(kind, rig) : clips(kind, rig);
+  doc.animations = motions.map(clip => {
+    // Each action must start from the bind pose, never the last sample of
+    // the previous clip (especially the airborne root in Hover and Flight).
+    if (script) mesh.pose();
     const {name, duration, active} = sample(clip, bones);
     const times = Float32Array.from({length: duration * FPS + 1}, (_, i) => i / FPS);
     const input = append(times, 'SCALAR', {min: [0], max: [duration]});

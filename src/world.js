@@ -21,7 +21,11 @@ function registerZone(options){
  zones.set(options.id,zone);return zone
 }
 const campus=registerZone({id:'campus',name:'暮星學院',outdoor:true,paths,terrain:campusHeight,spawn:[0,36,0,-.175],
- viewpoints:{rose:[.27,37.087,.02,-.224],stacks:[0,-15.5,0,-.114],quay:[-4.9,31,-1,.24],nook:[5.72,-33.018,.14,.181]}
+ viewpoints:{rose:[.27,37.087,.02,-.224],stacks:[0,-15.5,0,-.114],quay:[-4.9,31,-1,.24],nook:[5.72,-33.018,.14,.181],
+  get mowei(){
+   const close=camera.aspect<.88&&journal.state['campus/moonstory']&&!journal.state.inkFox;
+   return close?[5.48,-23.72,1.57,.082]:[5.48,-23.72,1.31,.106]
+  }}
 });
 campus.root.add(...scene.children.filter(o=>!shared.has(o)));
 campus.box=walls.splice(0);campus.round=circles.splice(0);

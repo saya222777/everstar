@@ -24,7 +24,8 @@ function creatureSkin(data,name,kind){
  const tex=compact?new T.CanvasTexture(document.createElement('canvas')):new T.Texture();
  tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;
  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- const warm=kind==='hart'||kind==='fox'||kind==='solar';
+ const plush=kind==='plush';
+ const warm=plush||kind==='hart'||kind==='fox'||kind==='solar';
  const material=new T.MeshLambertMaterial({color:kind==='fox'?0xd57848:warm?0xfff2dd:0x597dd0,side:T.DoubleSide});
  const image=new Image();
  image.onload=()=>{
@@ -38,6 +39,16 @@ function creatureSkin(data,name,kind){
  image.src='data:image/jpeg;base64,'+data.texture;
  material.customProgramCacheKey=()=>kind;
  material.onBeforeCompile=shader=>{
+  if(plush){
+   // Keep the painted faces legible in moonlight, with a soft fabric rim.
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    vec3 dye=diffuseColor.rgb;
+    outgoingLight=.65*outgoingLight + .42*dye;
+    outgoingLight+=grazing*grazing*(.09*dye+vec3(.032,.023,.025));
+    #include <opaque_fragment>`);
+   return
+  }
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
    vec3 albedo=diffuseColor.rgb;

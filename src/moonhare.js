@@ -1,6 +1,6 @@
 'use strict';
 function buildMoonHare(api){
- const ivory=0xffe9cf,white=0xfff4df,rose=0xf68087,chestnut=0x98414d,brass=0xe8984e,amber=0xffda83,lavender=0x998adb;
+ const rose=0xf68087,chestnut=0x98414d,brass=0xe8984e,amber=0xffda83;
  const navy=0x293353,ink=0x211a37,teal=0x126678,fir=0x499f75,russet=0x9d542e;
  const {sin,cos}=Math,sides=[-1,1],x=.062,z=-14.963;
  const bellX=-4.762,bellZ=-12.061,potX=4.781,potZ=-12.277;
@@ -108,89 +108,17 @@ function buildMoonHare(api){
   for(const s of sides)egg(.132*s,-1.237,.022,.143,.078,.044,chestnut,base,s*.467)
  },scene,false);
  bell.position.set(bellX,2.175,bellZ);bell.rotation.order='YXZ';bell.rotation.y=.548;
- const hare=new T.Group();hare.name='逐月兔・棉月';scene.add(hare);
- const part=(owner,name,x,y,z,fn)=>{
-  const g=batch(name,fn,owner,false);g.position.set(x,y,z);return g
- };
- const body=part(hare,'月白絨毛',0,.661,0,()=>{
-  egg(0,.086,-.092,.658,.774,.644,ivory);
-  egg(0,.086,.154,.607,.662,.522,white);
-  egg(0,.076,-.796,.342,.319,.35,white);
-  for(const s of sides){
-   egg(.511*s,-.159,-.136,.321,.359,.437,ivory);
-   egg(.424*s,-.501,.246,.251,.156,.447,white);
-   for(const j of [-1,0,1])egg(.424*s+j*.084,-.473,.607,.07,.084,.081,ivory)
-  }
-  // Travelling scarf with a star clasp.
-  ring(0,.525,.026,.588,.121,teal,base,PI/2);
-  ring(0,.474,.028,.663,.032,amber,base,PI/2);
-  for(const s of sides)egg(.229*s,.461,.726,.267,.158,.112,teal,base,s*.345);
-  egg(0,.467,.812,.122,.127,.059,brass);
-  star(0,.463,.867,.098,0xffefa3)
- });
- const head=part(body,'棉月',0,.986,.136,()=>{
-  egg(0,.076,0,.839,.712,.744,white);
-  for(const s of sides){
-   egg(.39*s,-.152,.168,.471,.321,.499,white);
-   egg(.19*s,-.152,.578,.26,.214,.219,0xffebd6);
-   egg(.511*s,-.127,.608,.113,.062,.026,0xf69295,base,-s*.18,0,s*.37);
-   for(let j=0;j<2;j++)egg(.493*s+s*.057*j,-.116,.64,.016,.016,.015,0xffd1b1,unlit);
-   for(let j=0;j<2;j++)beam(.435*s,-.163-j*.056,.658,.927*s,-.132-j*.146,.474,.009,0xffe6b6,base,5,.003);
-   beam(0,-.146,.8,.069*s,-.182,.798,.014,chestnut);
-   beam(.069*s,-.182,.798,.152*s,-.132,.791,.014,chestnut)
-  }
-  egg(0,-.076,.778,.088,.058,.058,0xcb5e67);egg(-.021,-.061,.831,.022,.012,.009,0xffdfb9,unlit);
-  beam(0,-.1,.795,0,-.162,.803,.013,chestnut);
-  for(let j=0;j<3;j++)egg(.153*(j-1),.655+.043*sin(j*3),.232,.156,.207,.167,white,base,.373);
-  star(0,.443,.651,.127,0xffba58);
-  for(const s of sides)star(.151*s,.432,.632,.053,0xffcb63)
- });
- const eyes=part(head,'琥珀眼',0,.097,.663,()=>{
-  for(const s of sides){
-   egg(.358*s,0,0,.123,.163,.077,ink,base,-s*.097,0,s*.35);
-   egg(.366*s,-.048,.047,.106,.105,.061,0x984437,base,0,0,s*.35);
-   egg(.357*s,.021,.072,.086,.115,.043,0x26162e);
-   egg(.33*s,.076,.112,.043,.049,.032,0xffffff,unlit);
-   egg(.399*s,-.041,.094,.018,.021,.017,0xffeb98,unlit);
-   beam(.422*s,.071,.024,.532*s,.148,-.042,.022,ink,base,7,.005)
-  }
- });
- const closed=part(head,'彎月笑眼',0,.09,.69,()=>{
-  for(const s of sides){
-   beam(.243*s,-.016,.057,.352*s,.064,.023,.024,ink);
-   beam(.352*s,.064,.023,.493*s,-.023,-.044,.021,ink)
-  }
- });
- const wings=[],ears=[],arms=[];
- for(const s of sides){
-  ears.push(part(head,'星緞長耳',s*.337,.558,-.079,()=>{
-   egg(0,.531,0,.211,.716,.17,ivory);
-   egg(0,.568,.108,.143,.569,.081,0xff9198);
-   egg(0,.476,.166,.062,.441,.033,0xffb8bb);
-   ring(0,.162,0,.176,.032,amber,base,PI/2,0,0,18);
-   if(s<0){
-    for(let j=0;j<4;j++)floral((j-1.5)*.129,.066+.032*sin(j*3),.179,j%2?.098:.118)
-   }else{
-    ring(.143,.688,0,.106,.022,brass,base,PI/2,0,0,18);
-    beam(.244,.692,0,.294,.387,.009,.009,amber);gem(.293,.379,.011,.062)
-   }
-  }));
-  arms.push(part(body,'小兔抱抱',.467*s,.299,.348,()=>{
-   egg(0,-.159,.094,.152,.294,.166,ivory,base,0,-.373);
-   egg(0,-.341,.166,.156,.168,.192,white)
-  }));
-  wings.push(part(body,'銀羽',.467*s,.24,-.376,()=>{
-   for(let j=0;j<7;j++){
-    const w=.835-j*.049,a=.879-.18*j;
-    const u=s*(.152+.079*j),v=.076-.045*j;
-    egg(u+s*w*cos(a),v+w*sin(a),-.031*j,w,.174,.097,j%2?0xd2d3fb:0xfff2ee,base,s*a);
-    egg(u+s*w*cos(a)*.632,v+w*sin(a)*.632,.091,.57*w,.142,.099,j%2?0xffe1b1:0xfff6dc,base,s*a)
-   }
-   egg(.197*s,-.037,.139,.412,.283,.173,white);
-   star(.307*s,.051,.309,.132,amber)
-  }))
- }
- const snack=part(body,'星糖蘿蔔',0,.061,.843,()=>carrot(0,0,0,1,.165));
+ const {root:hare,pose,head}=makeYue();scene.add(hare);
+ // Pivot at the bite, so the last morsel stays at the mouth as it shrinks.
+ const snack=batch('星糖蘿蔔',()=>{
+  const profile=[[0,-.51],[.105,-.486],[.152,-.428],[.164,-.357],[.142,-.225],
+   [.093,-.097],[.042,-.019],[0,0]].map(([r,y])=>new T.Vector2(r,y));
+  const shape=new T.LatheGeometry(profile,18);
+  b.emit(shape,matrix(0,0,0,1,1,1,0,0,0),0xff922d,base);shape.dispose();
+  egg(.177,-.253,0,.067,.17,.055,0x82b957,base,-.896);
+  egg(.203,-.373,.016,.068,.154,.053,0x579d49,base,-1.467)
+ },head,false);
+ snack.visible=false;
  const cloudShade=batch('棉月的影子',()=>shadow(0,0,0,1.926,1.344),scene,false);
  cloudShade.position.set(x,.403,z);
  // Paper lanterns share one geometry, including the ears and the gauze glow.
@@ -254,30 +182,21 @@ function buildMoonHare(api){
   bell.rotation.x=sin((t-bellAt)*6.44)*.902*Math.exp(-1.02*(t-bellAt));
   const a=t*.278,dinner=t-supper,chew=gentle(0,.35,dinner)*(1-gentle(3.2,3.88,dinner))*landed;
   const drive=sin(t*5.52),motion=t-wish;
-  hare.position.set(x+flap*(11.827*sin(a)),.427+flap*(4.294+1.133*cos(t*.774)+.229*drive)+bounce*2.533,z+flap*(-8.792+2.372*sin(t*.556)));
+  hare.position.set(x+flap*(11.827*sin(a)),.397+flap*(4.294+1.133*cos(t*.774)+.229*drive)+bounce*2.533,z+flap*(-8.792+2.372*sin(t*.556)));
   const gaze=clamp(Math.atan2(player.x-x,Math.max(.2,player.z-z)),-.683,.683);
   const aim=gaze*landed+Math.sin(1.981*cos(a))*.975*flap;
   hare.rotation.y+=(aim-hare.rotation.y)*(1-Math.exp(-dt*4.437));
   hare.rotation.z=-.183*flap*sin(a);
-  hare.scale.setScalar(.917+.36*flap);
+  hare.scale.setScalar(3.18+1.25*flap);
   cloudShade.visible=landed>.84;
-  body.position.y=.661+.018*sin(t*2.51)+.042*chew*sin(t*9.821);
-  body.rotation.x=.321*flap;
-  head.rotation.x=-.028+sin(t*2.1)*.034+chew*(.182+.115*cos(t*9.84))-.285*flap;
-  head.rotation.z=.061*sin(t*1.8)+.067*cos(t*1.355);
-  const blink=cos(t*2.63)>.986||chew>.55;
-  eyes.visible=!blink;closed.visible=blink;
-  for(let i=0;i<2;i++){
-   const s=sides[i];
-   wings[i].rotation.set(.152*flap,s*(.831*landed+.133),s*(-.512*landed+drive*(.592*flap+.067)));
-   ears[i].rotation.z=-s*(.216+.066*sin(t*2.4+i)+chew*.128*cos(t*11.24));
-   ears[i].rotation.x=-.087-.467*flap+.153*Math.max(0,cos(t*2.68+i))**15;
-   arms[i].rotation.z=-s*(.121+.699*chew+.427*flap);
-   arms[i].rotation.x=-.733*chew+.077*drive
-  }
+  pose(t,flap,chew,motion)
   snack.visible=chew>.006;
-  snack.position.y=.058+.063*chew*cos(t*9.84);
-  snack.scale.setScalar(clamp(1-dinner*.218,.065,1)*chew+.001);
+  if(snack.visible){
+   const bite=chew*cos(motion*9.84),portion=clamp(1-dinner*.218,.065,1);
+   snack.position.set(.008,.052-.121*(1-chew),.173+.051*(1-chew));
+   snack.rotation.set(-.36-.067*bite,0,-.062+.041*bite);
+   snack.scale.setScalar(.345*portion*chew)
+  }
   const lighting=motion<33;
   for(const m of flotilla)m.visible=lighting;
   if(lighting){
