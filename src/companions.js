@@ -19,9 +19,9 @@ function companionStar(parent,x,y,z,size){
 }
 const companionVersions={
  Ember:'64fac6b2b7',
- BellDeer:'ca50579e94',
+ BellDeer:'6e3592969a',
  BlueFox:'a53edcc7fd',DawnMother:'e9088768c1',CloudCandy:'af7ec63912',IcingBear:'6ba0aac5f0',
- Peach:'7fae851221',Chestnut:'a9b8378b7a',Caramel:'5d59257bac',CaramelLite:'90b6122e67',
+ Peach:'7fae851221',Chestnut:'a9b8378b7a',Caramel:'90b6122e67',
  WarmHart:'334fb4e3b2',DewMoth:'216d53a45f',NightDragon:'88e13944fe',
  Chengxiao:'cc82b2a192',Button:'5c38c33b0a',Yuzu:'423ab27201',CloudKoi:'bfcfd1438f'
 };
@@ -44,10 +44,7 @@ const mountCompanion=(()=>{
  }
  async function load(key){
   const {GLTFLoader}=await import(new URL('vendor/gltf/GLTFLoader.js',base).href);
-  // Preview one chef at a time. Both meshes share the same interaction
-  // rig, expression layer and cache entry for this visit.
-  const file=key==='Caramel'&&new URLSearchParams(location.search).get('caramel')==='lite'?'CaramelLite':key;
-  const url=new URL('src/companions/'+file+'.glb?v='+companionVersions[file],base);
+  const url=new URL('src/companions/'+key+'.glb?v='+companionVersions[key],base);
   const {scene:asset,animations,parser}=await new GLTFLoader().loadAsync(url.href);
   const clip=animations[0],materials=new Map();
   if(!clip?.duration)throw new Error('Missing motion clip');

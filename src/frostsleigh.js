@@ -331,7 +331,9 @@ function buildFrostSleigh(api){
   // The atlas and geometry are shared. Dye only the red velvet and
   // chestnut fur in bind space so the colour follows all five shells.
   model.traverse(o=>{
-   if(!o.isSkinnedMesh)return;
+   // Restrict the ribbon dye to the painted coat. The bell has its
+   // own gold and amber colours, including its recessed star.
+   if(!o.isSkinnedMesh||!o.material.map)return;
    const source=o.material,mat=source.clone();
    mat.customProgramCacheKey=()=>'bell-deer';
    mat.onBeforeCompile=(shader,gl)=>{

@@ -26,7 +26,9 @@ function rock(x,y,z,w,h,d,c,m=flat){
 // The river advects a broken basalt crust. The two chutes share the same
 // heat palette with stretched UVs to keep the descending metal legible.
 function magma(api,heat){
- const uniforms={t:clockUniform,heat};
+ // The chutes curve .4 towards the bridge before they meet the river.
+ const outlet=new T.Vector2(9.58,-9.98);
+ const uniforms={t:clockUniform,heat,outlet:{value:outlet}};
  const vertexShader=`
   varying vec2 v;
   void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
@@ -41,6 +43,7 @@ function magma(api,heat){
   }
  `;
  const hot=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:header+`
+  uniform vec2 outlet;
   void main(){
    vec2 p=v*32.;
    p+=vec2(.22*sin(p.y*1.28+t*.43),.13*t+.31*sin(p.x*.83-t*.5));
@@ -49,6 +52,25 @@ function magma(api,heat){
    vec3 col=mix(melt(.167+f*.47+heat*.1),vec3(.13,.024,.041),smoothstep(.49,.68,f)*.923);
    col=mix(col,melt(.81),1.-smoothstep(.001,.032,fissure));
    col*=.91+.14*noise(p*8.)+.08*heat;
+   // Paint the surge directly in the river. Distance starts at the
+   // elliptical lip of the stream, then rounds out as the front slows.
+   vec2 world=(v-.5)*vec2(84.,-84.);
+   vec2 q=vec2(abs(world.x),world.y)-outlet;
+   if(dot(q,q)<16.){
+    float r=length(q);
+    float lip=r/max(.01,length(q*vec2(.881,1.314)));
+    float d=max(0.,r-lip);
+    float beat=t*.82+sign(world.x)*.32;
+    float tide=beat+.093*sin(beat*2.3)+.04*sin(beat*3.47);
+    float eddy=noise(q*2.06+vec2(.29*t,-.45*t));
+    float drift=d+(.19*(eddy-.5)+.25*(f-.48))*smoothstep(0.,.84,d);
+    float age=fract(tide-drift*(.484+.079*drift));
+    float crest=smoothstep(.0,.083,age)*(1.-smoothstep(.083,.44,age));
+    float trail=(1.-smoothstep(.38,2.69,d))*(.39+.61*smoothstep(.11,.74,eddy));
+    float foam=1.-smoothstep(.01,.54+.28*eddy,d);
+    col=mix(col,melt(.67+.31*crest),trail*(.18+.81*crest));
+    col=mix(col,melt(1.12),foam*(.76+.17*eddy+.12*heat));
+   }
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`});
@@ -62,8 +84,36 @@ function magma(api,heat){
    gl_FragColor=vec4(melt(a),1.);
    #include <colorspace_fragment>
   }`});
+ // Both falls share one small spray. Each droplet's transform records
+ // its throw and scale. Animate in the vertex shader, with no CPU uploads.
+ const spray=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.ShaderMaterial({
+  uniforms,vertexShader:`
+   uniform float t;uniform vec2 outlet;varying vec3 dye;
+   void main(){
+    vec3 end=instanceMatrix[3].xyz;
+    vec2 hit=vec2(sign(end.x)*outlet.x,outlet.y);
+    float seed=fract(end.x*3.76+end.z*5.39);
+    float u=fract(t*(.79+.57*seed)+13.*end.y);
+    float arc=4.*u*(1.-u);
+    vec3 p=mat3(instanceMatrix)*position*arc*vec3(.74,.55,.74);
+    p.xz+=mix(hit,end.xz,.46+.54*u);
+    p.y+=-2.72+(.24+.94*(end.y+2.65))*arc;
+    dye=mix(vec3(1.,.86,.36),instanceColor,u);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 dye;
+   void main(){
+    gl_FragColor=vec4(dye,1.);
+    #include <colorspace_fragment>
+   }`
+ }),130);
+ spray.name='飛濺的鐵水';
+ spray.boundingSphere=new T.Sphere(V(0,-2.25,outlet.y),13);
+ scene.add(spray);
+ let drop=0;
  for(const s of signs){
-  const x=9.58*s,z=-10.38;
+  const x=outlet.x*s,z=outlet.y-.4;
   const g=new T.CylinderGeometry(.868,1.136,11.42,16,16,true);
   const position=g.attributes.position;
   for(let j=0;j<position.count;j++){
@@ -71,15 +121,12 @@ function magma(api,heat){
    position.setZ(j,position.getZ(j)*.671+.4-p**4*.98)
   }
   const stream=new T.Mesh(g,falls);stream.position.set(x,2.83,z);scene.add(stream);
-  batch('熔流',()=>{
-   for(let k=0;k<3;k++)hoop(x,-2.66,z,1.57+k*.397,.046,whiteHot,unlit);
-   for(let i=0;i<65;i++){
-    const a=rand(0,TAU),r=rand(1,2.54);
-    orb(x+r*sin(a),rand(-2.65,-1.96),z+r*cos(a),.081,rand(.052,.26),.082,pick([whiteHot,apricot,fire]),unlit)
-   }
-   glow(x,-2.19,z,11.8,fire,.78);
-   glow(x,3.68,z+1,8.6,fire,.54)
-  },scene,false)
+  for(let i=0;i<65;i++){
+   const a=rand(0,TAU),r=rand(1.57,2.74);
+   spray.setMatrixAt(drop,matrix(x+r*sin(a),rand(-2.65,-1.96),outlet.y+r*cos(a),.081,rand(.07,.26),.082,0,0,0));
+   spray.setColorAt(drop++,tint(pick([whiteHot,apricot,fire])))
+  }
+  glow(x,3.68,z+1,8.6,fire,.54)
  }
  const blaze=new T.ShaderMaterial({uniforms,vertexShader,side:T.DoubleSide,transparent:true,depthWrite:false,fragmentShader:header+`
   void main(){
@@ -609,7 +656,7 @@ function dressEmber(model,role){
   o.material=mat
  })
 }
-function poseEmber(r,t,role,heat,pulse){
+function poseEmber(r,t,role,heat,pulse,work=0){
  const ore=role==='ore',wave=role==='bellows',smith=role==='smith';
  // The bellows and hammer have their own clocks. A response must work
  // even when it begins halfway through an idle loop.
@@ -656,11 +703,21 @@ function poseEmber(r,t,role,heat,pulse){
   R.position.set(.466,-.117+bob,.213+.033*cos(3*u))
  }else{
   L.position.set(-.421,-.12+bob+.095*down,.325);
-  R.position.set(.414+.013*down,-.113+bob-.072*down,.356+.078*down);
-  r.Hammer.rotation.set(.139*down,.033*cos(2*u),.079*sin(3*u-.33)+.27*hello-1.352*down)
+  R.position.set(.414-.085*work,-.113+bob-.072*down,.356+.073*work+.078*down+.037*work*(1-down));
+  R.rotation.set(0,-1.37*work,.1,'YXZ');
+  // Ease out the idle sway just before impact. With the tilt of the
+  // wrist and body, this puts the flat brass end square on the horn.
+  const seat=ease((down-.45)/.55);
+  r.Body.position.multiplyScalar(1-seat);r.Body.position.y-=.091*seat;
+  const turn=r.Body.rotation;
+  turn.set(turn.x*(1-seat)+.095*seat,turn.y*(1-seat),turn.z*(1-seat)-.123*seat,'YXZ');
+  R.position.y-=bob*seat;
+  r.Hammer.rotation.set(.101*down,.033*cos(2*u)*(1-seat),
+   (.079*sin(3*u-.33)-.227*work)*(1-seat)-1.048*down)
  }
  const mood=r.Body.userData.emberMood;
  if(mood)mood.value.set(ease((cos(2*u+.34*sin(u))-.982)/.018),hello,hit,push+pulseFire)
+ return down
 }
 // Ember motion end
 const levels={ore:1.034,bellows:1.106,smith:1.093};
@@ -672,7 +729,7 @@ function forgeKeeper(api,x,y,z,scale,role,heat){
  if(typeof mountCompanion!=='function')return ()=>{};
  const anchor=new T.Group();anchor.name='工坊精靈・'+role;scene.add(anchor);
  const sprite=mountCompanion('Ember',anchor,old.shell,m=>dressEmber(m,role));
- let last=-99;
+ let last=-99,launchYaw=0;
  const phase=metal?1.77:role==='bellows'?3.04:.694;
  anchor.rotation.order='YXZ';
  anchor.scale.setScalar(levels[role]);
@@ -688,11 +745,23 @@ function forgeKeeper(api,x,y,z,scale,role,heat){
   anchor.rotation.y+=Math.atan2(sin(angle-anchor.rotation.y),cos(angle-anchor.rotation.y))*f;
   const look=clamp(Math.atan2(y-p.y-1.61,Math.max(.1,Math.hypot(dx,dz)))*.73,-.18,.47);
   anchor.rotation.x+=(look-anchor.rotation.x)*f;
-  poseEmber(sprite.rig,sec,role,heat.value,pulse);
+  const rise=role==='smith'&&pulse<2.48?T.MathUtils.smoothstep(pulse,0,.32):0;
+  const work=rise*(1-T.MathUtils.smoothstep(pulse,2.15,2.48));
+  const down=poseEmber(sprite.rig,sec,role,heat.value,pulse,work);
+  if(work){
+   // Rise clear of the horn before turning in. Only the face of the
+   // little hammer reaches the anvil, in time with all three blows.
+   const swing=-1.367-launchYaw;
+   if(pulse<2.15)anchor.rotation.y=launchYaw+Math.atan2(sin(swing),cos(swing))*rise;
+   anchor.rotation.x*=1-work;
+   anchor.position.x+=(3.193-anchor.position.x)*work;
+   anchor.position.y+=(2.672+.093*(1-down)-anchor.position.y)*work;
+   anchor.position.z+=(-.426-anchor.position.z)*work
+  }
   old.sheen.position.copy(anchor.position);
   old.sheen.material.opacity=.31+.07*cos(a)+.119*heat.value
  });
- return ()=>{last=active.elapsed}
+ return ()=>{last=active.elapsed;launchYaw=anchor.rotation.y}
 }
 // Lightweight stand-in for the floating flame while its atlas loads.
 function ember(api,x,y,z,scale,metal,heat){
@@ -1076,7 +1145,7 @@ function smithy(api,heat,state){
   })
  },scene,false);
  const flash=new T.PointLight(0xffa049,0,7.6);flash.position.set(x,3.14,z+.76);scene.add(flash);
- const strike=forgeKeeper(api,2.91,1.983,z+.18,.863,'smith',heat);
+ const strike=forgeKeeper(api,3.74,2.079,z+.498,.863,'smith',heat);
  let elapsed=20,strokes=3;
  api.tick((t,dt)=>{
   elapsed+=dt;
@@ -1128,7 +1197,7 @@ function workshop(api){
  mineCart(api,heat,state);windchest(api,heat,state);smithy(api,heat,state)
 }
 registerZone({id:'forge',name:'熔星工坊',
- viewpoints:{ore:[-14.26,3.19,-1.383,-.606],bellows:[13.97,3.5,1.273,-.649],get smith(){return camera.aspect<.86?[2.37,3.56,.229,-.162]:[3,2.93,-.034,-.197]}},
+ viewpoints:{ore:[-14.26,3.19,-1.383,-.606],bellows:[13.97,3.5,1.273,-.649],get smith(){return camera.aspect<.86?[-.95,4.026,.898,-.163]:[3,2.93,.123,-.235]}},
  paths:[[0,13.4,6.2,16.2],[0,1.7,14.8,13.4],[0,1.7,39.6,4.8],[-17,1.7,9.3,13],[17,1.7,9.3,13]],spawn:[.35,14.1,0,-.126],fog:[0x1c2a44,.0204],light:[0x89cffc,2.35,0xb55551,0xffc58e,1.73],build:workshop});
 })();
 

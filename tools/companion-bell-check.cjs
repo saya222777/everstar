@@ -78,6 +78,15 @@ async function visit(browser,mode){
    window.bellTest={sled,original,q,next};
    if(fallback)return {legacy:legacy.length,ready:actors.filter(o=>o.userData.ready).length};
    const meshes=actors.map(o=>o.getObjectsByProperty('isSkinnedMesh',true).find(m=>m.material.map&&seen.includes(m)));
+   for(const actor of actors){
+    const bells=actor.getObjectsByProperty('isSkinnedMesh',true).filter(m=>m.material.name==='Starbell'&&seen.includes(m));
+    if(bells.length!==1||bells[0].material.map||!bells[0].material.vertexColors)throw Error('Missing independently coloured bell');
+    const bell=bells[0],{skinIndex,skinWeight}=bell.geometry.attributes;
+    const joint=bell.skeleton.bones.findIndex(b=>(b.userData.joint||b.name)==='Bell');
+    for(let i=0;i<skinIndex.count;i++){
+     if(skinIndex.getX(i)!==joint||skinWeight.getX(i)!==1)throw Error('Bell must move rigidly with its hanger');
+    }
+   }
    // Sample vertices weighted to each hoof, not just joint rotations. The
    // local trajectory must also change when the whole sleigh is moving.
    const probes=meshes.map(mesh=>{

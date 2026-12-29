@@ -4,8 +4,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs');
 const site=process.argv[2]||'http://127.0.0.1:8394/';
-const lite=new URL(site).searchParams.get('caramel')==='lite';
-const dir=path.resolve(__dirname,'../checks/companion-caramel'+(lite?'-lite':''));
+const dir=path.resolve(__dirname,'../checks/companion-caramel');
 fs.mkdirSync(dir,{recursive:true});
 async function visit(browser,mode){
  const phone=mode==='phone',fallback=mode==='fallback',errors=[],warnings=[],loads=[];
@@ -68,7 +67,7 @@ async function visit(browser,mode){
   assert(data.model===!fallback&&data.old===fallback);
   if(!fallback){
    assert(data.bones>=12&&data.maps[0]>=1024);
-   assert.equal(data.tri,lite?20018:42278)
+   assert.equal(data.tri,20018)
   }
   if(!data.near){
    const reached=await page.evaluate(()=>{
@@ -137,7 +136,7 @@ async function visit(browser,mode){
    await photo('return')
   }
   assert.equal(loads.length,1);
-  assert.equal(path.basename(new URL(loads[0]).pathname),lite?'CaramelLite.glb':'Caramel.glb');
+  assert.equal(path.basename(new URL(loads[0]).pathname),'Caramel.glb');
   assert.equal(warnings.some(x=>x.includes('Caramel')),fallback);
   assert.deepEqual(errors,[]);
   console.log(mode,'OK')
