@@ -212,8 +212,10 @@ function moonGarden(){
   }
  },scene,false)
 }
+const ribs=24,radius=22.291,spring=10.33,rise=14.156;
+const domeArc=t=>[0,spring+rise*sin(t),radius*cos(t)];
 function brasshouse(plants){
- const graphic=mural(),n=24,radius=22.291;
+ const graphic=mural(),n=ribs;
  const shell=cached('glasshouse-shell',()=>{
   const g=new T.PlaneGeometry(1,1,96,24);
   const p=g.attributes.position;
@@ -230,10 +232,7 @@ function brasshouse(plants){
  [9.812,22.29,.169,ironwork],[10.38,22.291,.239,gold],[14.86,21.217,.169,ironwork],[18.733,18.144,.284,ironwork],
  [21.327,14.078,.142,brass],[23.471,8.045,.14,verdigris],[24.253,4.057,.214,gold]])band(0,y,0,r,t,c,base,96);
  for(let j=0;j<n;j++)at(0,0,0,TAU*(j+.5)/n,()=>{
-  const arc=[];
-  for(let k=0;k<=8;k++){
-   const u=k*PI/16;arc.push([0,10.33+14.156*sin(u),radius*cos(u)])
-  }
+  const arc=Array.from({length:9},(_,k)=>domeArc(k*PI/16));
   filament(arc,j%3===0?.211:.125,ironwork,base,6,16);
   if(j%3===0)filament(arc.map(([x,y,z])=>[x,y-.164,z-.116]),.069,gold,base,5,15);
   column(0,0,radius,10.382,.25);
@@ -271,8 +270,8 @@ function brasshouse(plants){
 }
 
 
-// Stained panes painted once, then reused between the brass ribs. The oval
-// markings in the glass belong to the same creature sleeping inside the pool.
+// Each diagonal bay has two panes. The moth and lotus meet at the iron
+// transom, leaving the mountains and aurora visible through the colours.
 function tracery(){
  const tex=paint(512,768,(ctx,w,h)=>{
   ctx.translate(256,0);ctx.lineJoin='round';ctx.lineCap='round';
@@ -285,15 +284,13 @@ function tracery(){
    ctx.beginPath();ctx.arc(x,y,r,0,TAU);
    ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=lw;ctx.stroke()
   };
-  const frame='M0 9 Q215 136 232 363 L232 734 L-232 734 L-232 363 Q-215 136 0 9 Z';
-  const g=ctx.createLinearGradient(0,13,0,733);
-  ['#162f62','#4d4998','#295f91','#459cb0','#2a626e'].forEach((c,i)=>g.addColorStop(i/4,c));
-  draw(frame,g,'#272740',21);draw(frame,null,'#efaf5c',10);
+  const g=ctx.createLinearGradient(0,0,0,h);
+  ['#25357558','#86baf625','#45dfda17','#8d85ea2a','#318e9859'].forEach((c,i)=>g.addColorStop(i/4,c));
+  ctx.fillStyle=g;ctx.fillRect(-w/2,0,w,h);
   for(const s of sides){
    ctx.save();ctx.scale(s,1);
-   draw('M0 33 Q195 151 210 363 V702 H0',null,'#fadb82',4);
-   draw('M0 197 L115 148 M0 224 L148 194 M0 247 L178 249 M0 266 L199 302 M0 284 L211 356',null,'#6a538a',5);
-   draw('M0 24 C43 98 211 232 96 384 Q156 228 0 24','#343c77','#f6c779',4);
+   draw('M0 0 Q220 72 256 288 V0 Z','#665bbc48','#ffdc95',4);
+   draw('M230 384 Q250 553 126 632 M256 541 Q160 490 202 384',null,'#f5cd8b',4);
    for(let j=0;j<54;j++){
     const x=rand(5,196),y=rand(53,685);
     if(y<36+1.438*x)continue;
@@ -301,39 +298,60 @@ function tracery(){
    }
    ctx.restore()
   }
-  circ(0,230,112,'#af717f','#eabe85',6);
-  circ(0,230,94,'#f7c470','#2c284f',6);circ(0,230,81,'#fff0af','#cc7567',4);
-  compassStar(ctx,0,83,26,4,'#ffeba1');
+  const wash=(y0,y1,c0,c1)=>{
+   const pane=ctx.createLinearGradient(0,y0,0,y1);
+   pane.addColorStop(0,c0);pane.addColorStop(1,c1);return pane
+  };
+  ctx.save();ctx.translate(0,-29);ctx.scale(.942,.736);
+  circ(0,230,112,'#cc8f8b52','#f5cf8e',6);
+  circ(0,230,94,'#ffe2aa84','#60437d',6);circ(0,230,81,'#fff0af','#ffcb79',4);
+  compassStar(ctx,0,96,26,4,'#ffeba1');
   for(const s of sides){
    ctx.save();ctx.scale(s,1);
    draw('M0 296 Q133 202 200 233 Q201 342 112 348 L8 350 Z','#136495','#1c294a',9);
-   draw('M18 306 Q134 221 189 241 Q184 310 129 331 Q70 347 18 306','#41c1ba');
-   draw('M7 346 Q117 309 127 363 Q135 406 90 466 L90 541 Q16 499 51 418 L15 397 Z','#947ad3');
+   draw('M18 306 Q134 221 189 241 Q184 310 129 331 Q70 347 18 306',wash(235,344,'#54eed1','#238aad'));
+   draw('M7 346 Q117 309 127 363 Q135 406 90 466 L90 541 Q16 499 51 418 L15 397 Z',wash(346,537,'#9165c7','#dfadff'));
    draw('M12 334 L204 259 M19 341 L179 313 M11 354 L86 479 M21 343 L127 380',null,'#efecba',4);
    for(const [x,y,r] of [[137,275,24],[79,374,18]]){
     circ(x,y,r,'#ffc05a','#211f40');circ(x,y,r*.71,'#293675','#211f40');
     compassStar(ctx,x,y,r*.629,4,'#ffe9ab')
    }
    draw('M4 273 Q10 226 43 222 Q60 236 39 239',null,'#6a333d',5);
-   draw('M25 702 C254 636 91 422 199 392 Q125 477 209 502 Q266 447 168 464 M152 531 Q250 561 155 648 M171 497 Q121 443 139 410',null,'#efc57e',6);
-   draw('M51 654 Q120 574 210 585 Q179 691 20 680','#4dbaae');
-   draw('M0 657 Q60 556 147 547 Q147 640 0 673','#ae5199');
-   draw('M0 657 Q23 553 114 521 Q103 614 0 664','#fc85a3');
-   draw('M0 670 Q77 641 193 682 Q124 721 0 670','#f6aa91');
    ctx.restore()
   }
   draw('M0 266 Q36 316 0 427 Q-36 316 0 266','#f2b15b');
   circ(0,278,23,'#ffcc78','#292249');
-  draw('M0 472 Q63 554 0 658 Q-63 554 0 472','#ffe6ae');
-  compassStar(ctx,0,437,24,4,'#ffe9a6');
+  compassStar(ctx,0,461,22,4,'#ffeca2');
+  ctx.restore();
+  ctx.save();ctx.translate(0,-125);ctx.scale(1.065,1.22);
+  for(const s of sides){
+   ctx.save();ctx.scale(s,1);
+   draw('M0 742 Q206 718 242 507 M0 742 C128 716 84 462 242 423',null,'#ffda93',5);
+   draw('M51 654 Q120 574 210 585 Q179 691 20 680',wash(585,683,'#68efd1','#279ba9'));
+   draw('M0 657 Q60 556 147 547 Q147 640 0 673','#ae5199');
+   draw('M0 657 Q23 553 114 521 Q103 614 0 664',wash(520,660,'#ffaecb','#e46291'));
+   draw('M0 670 Q77 641 193 682 Q124 721 0 670','#f6aa91');
+   ctx.restore()
+  }
+  draw('M0 472 Q63 554 0 658 Q-63 554 0 472',wash(472,658,'#ffe1ad','#ffffdc'));
+  ctx.restore();
   for(let y=0;y<h;y+=2){
    ctx.fillStyle='rgba(19,32,61,'+rand(.011,.052)+')';
    ctx.globalCompositeOperation='source-atop';ctx.fillRect(-256,y,w,2)
   }
  });
- const glass=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,vertexColors:true,alphaTest:.43});
- for(let i=0;i<24;i++)at(0,0,0,i*TAU/24,()=>{
-  if(i%6===3)plane(0,11.929,21.003,4.006,6.016,0xffffff,glass,PI,-.167);
+ tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
+ const glass=new T.MeshBasicMaterial({map:tex,vertexColors:true,transparent:true,depthWrite:false,opacity:.63});
+ // Follow the same ellipse as the ribs. The horizontal rings cover the
+ // top, middle and bottom rows. All four bays share one inward-facing mesh.
+ const pane=form(4,6,'-tracery',(u,v)=>{
+  const a=(.5-u)*TAU/ribs;
+  const y=v<.5?T.MathUtils.lerp(18.733,14.86,v*2):T.MathUtils.lerp(14.86,10.38,v*2-1);
+  const r=radius*Math.sqrt(1-((y-spring)/rise)**2);
+  return [r*sin(a),y,r*cos(a)]
+ });
+ for(let i=0;i<ribs;i++)at(0,0,0,i*TAU/ribs,()=>{
+  if(i%6===3)b.emit(pane,matrix(0,0,0,1,1,1,0,0,0),0xffffff,glass);
   for(const s of sides){
    const arch=[[0,13.161,21.587],[s*1.624,12.493,21.924],[s*2.391,11.679,22.012],[s*2.987,10.482,22.072]];
    if(i%6!==3&&i%6!==0){

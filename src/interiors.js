@@ -1845,6 +1845,118 @@ function solsticeTree(api) {
   seeds.instanceMatrix.needsUpdate=true;stars.position.needsUpdate=true
  })
 }
+// The reward for ringing the trolley bell. Project the little faces in
+// sponge space so opening and closing the eyes cannot tug on the piping.
+function fondantFaces(){
+ const sponge=new T.LatheGeometry([[0,-.148],[.234,-.14],[.307,-.108],[.348,-.053],[.359,.01],[.35,.084],[.311,.144],[.201,.197],[0,.205]].map(v=>new T.Vector2(...v)),feastPhone?18:22,-PI);
+ const {position,uv}=sponge.attributes;
+ for(let j=0;j<position.count;j++){
+  const u=position.getZ(j)>0?.5+position.getX(j)/.72:Math.round(uv.getX(j));
+  uv.setXY(j,u,(position.getY(j)+.151)/.36)
+ }
+ const eyes=[false,true].map(blink=>{
+  const map=paint(512,256,c=>{
+   const sponge=c.createLinearGradient(0,0,0,256);
+   for(const [k,tone] of [[0,'#bd703c'],[.23,'#f9b76d'],[.49,'#ffe1b1'],[.65,'#ffdfa0'],[1,'#d47547']])sponge.addColorStop(k,tone);
+   c.fillStyle=sponge;c.fillRect(0,0,512,256);
+   function oval(x,y,w,h,color){
+    c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fill()
+   }
+   c.lineCap='round';
+   for(const s of sides){
+    const x=256+s*89,u=256+s*148;
+    const blush=c.createRadialGradient(u,151,5,u,151,53);
+    blush.addColorStop(0,'#ff8574');blush.addColorStop(1,'#ff897000');
+    oval(u,151,54,53,blush);
+    if(blink){
+     c.lineWidth=10;c.strokeStyle='#643235';
+     c.beginPath();c.moveTo(x-26,132);c.quadraticCurveTo(x,105,x+26,132);c.stroke()
+    }else{
+     const iris=c.createLinearGradient(0,97,0,173);
+     iris.addColorStop(0,'#391e2f');iris.addColorStop(.58,'#572528');iris.addColorStop(1,'#ae5838');
+     oval(x,128,28,40,iris);oval(x-7,112,10,11,'#fffdf4');oval(x+9,147,4,4,'#ffcb84')
+    }
+   }
+   c.strokeStyle='#863d35';c.lineWidth=7;
+   c.beginPath();c.moveTo(232,145);c.bezierCurveTo(241,161,271,161,280,145);c.stroke()
+  });
+  map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
+  return new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x917f71})
+ });
+ return {sponge,eyes}
+}
+function sugarWings(){
+ const feather=new T.SphereGeometry(1,feastPhone?7:9,4);
+ const wings=sides.map(s=>batch('糖羽',()=>{
+  for(let j=0;j<3;j++){
+   const a=.754-j*.43,r=.256-j*.037;
+   b.emit(feather,matrix(s*r*Math.cos(a),r*Math.sin(a),-.082+j*.044,r,.085,.059,0,0,s*a),[0xfff5cf,0xffe8ac,0xffd494][j],base)
+  }
+ },new T.Group(),false));
+ feather.dispose();
+ return wings
+}
+function petitFour(paper,cream,berry){
+ const n=feastPhone?20:28;
+ return batch('點心精靈',()=>{
+  // Folded paper case with a fine gilt edge. Darken each valley
+  // instead of adding a separate mesh for every pleat.
+  const profile=[[0,-.304],[.225,-.304],[.244,-.279],[.303,-.134],[.313,-.133],[.318,-.115],[.31,-.093]];
+  const wrap=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n);
+  const coords=wrap.attributes.position;
+  for(let i=0;i<coords.count;i++){
+   const ridge=Math.floor(i/profile.length)%2;
+   const f=ridge?.977:1.025;
+   coords.setXYZ(i,coords.getX(i)*f,coords.getY(i)+(i%profile.length>=3?.007*ridge:0),coords.getZ(i)*f)
+  }
+  wrap.computeVertexNormals();
+  b.emit(wrap,matrix(0,0,0,1,1,1,0,0,0),paper,base);wrap.dispose();
+  const dyes=b.parts.get(base).color;
+  for(let i=0;i<coords.count;i++){
+   const row=i%profile.length,color=tint(row>=4?gleam:paper);
+   const k=(Math.floor(i/profile.length)%2?.68:1)*(row<2?.69:1);
+   dyes[3*i]=color.r*k;dyes[3*i+1]=color.g*k;dyes[3*i+2]=color.b*k
+  }
+  const jewel=[];
+  for(let j=0;j<8;j++){
+   const r=j%2?.022:.054;
+   jewel.push([r*Math.cos(j*PI/4),r*Math.sin(j*PI/4)])
+  }
+  at(0,-.204,.289,0,()=>face(jewel,0,lightGold,base,.026),1,-.38);
+  // A continuous line of piped cream winds in from behind the sponge.
+  const line=[];
+  for(let j=0;j<=32;j++){
+   const t=j/32,a=t*TAU*2.48+PI,r=.245*(1-t)+.006;
+   line.push(V(r*Math.sin(a),.132+.301*t,r*Math.cos(a)))
+  }
+  const path=new T.CatmullRomCurve3(line);path.arcLengthDivisions=64;
+  const piping=new T.TubeGeometry(path,feastPhone?31:43,.104,10,false);
+  const {position,normal}=piping.attributes;
+  for(let j=0;j<position.count;j++){
+   const t=j/position.count,r=.021*Math.cos(j%11*PI)-.044*t**8;
+   for(let k=0;k<3;k++)position.array[3*j+k]+=normal.array[3*j+k]*r
+  }
+  // Retain the round piping normals across the ridges and UV seam.
+  b.emit(piping,matrix(0,0,0,1,1,1,0,0,0),cream,base);piping.dispose();
+  const start=dyes.length-3*position.count;
+  for(let i=0;i<position.count;i++)if((i%11)%2){
+   const j=start+3*i;
+   dyes[j]*=.87;dyes[j+1]*=.69;dyes[j+2]*=.58
+  }
+  orb(0,.132,-.251,.112,.1,.112,cream,base,1);
+  // A drop of jam and a pair of mint leaves on each swirl.
+  const fruit=new T.SphereGeometry(1,feastPhone?9:12,feastPhone?5:7);
+  b.emit(fruit,matrix(.018,.492,0,.109,.111,.107,0,0,0),berry,base);
+  const skin=fruit.attributes.position;
+  for(let j=0;j<skin.count;j++){
+   const k=dyes.length-3*(skin.count-j),tone=skin.getY(j)+.4*skin.getZ(j);
+   dyes[k]*=1+tone*.4;dyes[k+1]+=.024*(1+tone);dyes[k+2]+=.016*(1+tone)
+  }
+  orb(-.019,.537,.089,.019,.012,.008,frosting,base,0);
+  fruit.dispose();
+  for(const s of sides)at(.013,.581,0,s*.45,()=>orb(.064*s,.012,0,.079,.022,.04,0x66b666,base,0),1,0,s*.49)
+ },new T.Group(),false)
+}
 function trolleys(api) {
  const cart=3.141,z=11.532,red=0xd94938;
  const menu=basicMap(paint(768,192,(c,w,h)=>{
@@ -1939,7 +2051,7 @@ function trolleys(api) {
   }
  });
  const fizz=glints(128,0xff7bc1,.269),treats=[];
- let syrup=api.get('syrup',0),served=false,progress=0;
+ let syrup=api.get('syrup',0),served=false,progress=0,head=0,pace=0;
  const flavors=[['覆盆子',0xec5363],['薄荷',0x65edc8],['焦糖',0xffbe42],['紫莓',0xbf91e8]];
  const drink=new T.MeshBasicMaterial({color:flavors[syrup][1]});
  batch('汽水泉',()=>{
@@ -1957,26 +2069,19 @@ function trolleys(api) {
   orb(cart,2.772,z,.162,.162,.162,0xffffff,drink,1)
  });
  const scent=glow(cart,2.566,z+.013,2.614,flavors[syrup][1],.68);
+ const {sponge,eyes}=fondantFaces(),feathers=sugarWings();
+ const cakes=[
+  petitFour(0xe16977,0xffefd5,0xdb2345),
+  petitFour(0x5bbd9f,0xfaffdf,0xd74738),
+  petitFour(0x9267b9,0xffdbdf,0x655196)
+ ];
  for(let i=0;i<9;i++){
-  const cream=[0xffca9a,0xff9665,0x85dfb6,0xf383a9][i%4];
-  const puff=batch('點心精靈',()=>{
-   cyl(0,-.149,0,.316,.218,.248,cream,flat,12);
-   orb(0,.018,0,.361,.231,.35,0xe58b42,flat,1);
-   for(let j=0;j<3;j++)orb(0,.168+j*.065,0,.333-j*.062,.164,.324-j*.052,milk,flat,1);
-   orb(0,.477,0,.125,.119,.118,red,flat,1);
-   for(const s of sides){
-    orb(s*.129,.046,.313,.046,.067,.054,ink);
-    orb(s*.128,.064,.361,.013,.018,.016,0xffffff,unlit);
-    orb(s*.203,-.002,.263,.037,.026,.037,0xff7976)
-   }
-  },scene,false);
-  const wings=sides.map(s=>{
-   const w=batch('糖羽',()=>{
-    for(let j=0;j<3;j++)beam(0,0,0,s*(.383-j*.083),.288-.145*j,-.068,.092,0xffefbc,flat,7,.019)
-   },puff,false);
-   w.position.set(s*.274,.051,0);return w
+  const puff=cakes[i%3].clone(),face=new T.Mesh(sponge,eyes[0]);
+  puff.add(face);puff.rotation.order='YXZ';puff.visible=false;scene.add(puff);
+  const wings=feathers.map((wing,j)=>{
+   const w=wing.clone();w.position.set(sides[j]*.273,.025,-.092);puff.add(w);return w
   });
-  treats.push({puff,wings})
+  treats.push({puff,wings,face})
  }
  api.action({x:-cart,y:2.224,z,r:2.64,label:()=>served?'讓點心精靈回去':'按下送餐鈴',run(){
   served=!served;api.burst(-cart,1.754,z,0xffb550);
@@ -1988,16 +2093,36 @@ function trolleys(api) {
   api.say('空氣裡都是'+name+'汽水的甜味。'+recipeHint(api))
  }});
  api.tick((t,dt,p)=>{
-  progress+=clamp((served?1:0)-progress,-dt*.574,dt*.384);
-  treats.forEach(({puff:o,wings},i)=>{
-   const v=clamp(progress*1.839-.1*i,0,1),f=v*v*(3-2*v);
-   o.visible=f>.001;if(!o.visible)return;
-   const a=t*.509+i*TAU/9;
-   const x=Math.sin(a)*2.967;
-   wings.forEach((w,j)=>w.rotation.z=sides[j]*.61*Math.cos(t*16+i));
-   o.scale.setScalar(Math.min(1,f*2.779));
-   o.position.set(-cart+(x+cart)*f,1.697+(1.567+.576*Math.cos(t*2.208+i))*f+1.866*Math.sin(f*PI),z+(4.95+6.221*Math.cos(a)-z)*f);
-   o.rotation.z=.167*Math.sin(t*4.266+i);o.rotation.y=Math.atan2(p.x-o.position.x,p.z-o.position.z)
+  // One procession through the bell and onto an oval. Rotate the queue
+  // on each full slot so a second ring recalls them without cutting across
+  // the hall or restarting anyone mid-flight.
+  const target=served?2.37-1.66*T.MathUtils.smoothstep(progress,6.8,9.45):-2.34;
+  pace+=(target-pace)*(1-Math.exp(-10*dt));
+  progress=Math.max(0,progress+dt*pace);
+  if(!progress)pace=0;
+  if(progress>=10){progress--;head=(head+8)%9}
+  treats.forEach(({puff:o,wings,face},i)=>{
+   const q=progress-(i+head)%9;
+   const fresh=!o.visible;
+   o.visible=q>0;if(!o.visible)return;
+   const step=Math.min(1,q),f=step*step*(2-step),arc=Math.sin(f*PI);
+   // Cover more angle at the narrow ends to leave room for both wings.
+   const u=(q-step)*TAU/9-.465,a=u+.147*Math.sin(2*u);
+   const swing=t*2.175+1.937*i,beat=t*13.19+2.69*i;
+   const bob=.333*Math.cos(swing)+.053*Math.sin(beat-.78);
+   const x=2.694*Math.sin(a),y=3.318+bob,z1=4.92+5.868*Math.cos(a);
+   o.position.set(-cart+(x+cart)*f**1.15,1.93+(y-1.93)*Math.sin(f*PI*.5)+.23*arc,z+(z1-z)*f-.93*arc);
+   o.scale.setScalar(T.MathUtils.smoothstep(f,0,.63));
+   wings.forEach((w,j)=>{
+    w.rotation.z=sides[j]*(.079+.425*Math.cos(beat));
+    w.rotation.y=sides[j]*(.224+.29*Math.sin(beat))
+   });
+   const dx=p.x-o.position.x,dz=p.z-o.position.z;
+   const look=Math.atan2(dx,dz)-o.rotation.y,k=fresh?1:1-Math.exp(-8*dt);
+   o.rotation.y+=Math.atan2(Math.sin(look),Math.cos(look))*k;
+   o.rotation.x+=(clamp(Math.atan2(o.position.y-p.y-1.55,Math.hypot(dx,dz))*.82,-.18,.588)-o.rotation.x)*k;
+   o.rotation.z=.114*Math.sin(swing)+.044*Math.cos(beat+.4)+.112*arc;
+   face.material=eyes[(t+i*1.213)%(3.36+.097*i)<.162?1:0]
   });
   drink.color.set(flavors[syrup][1]);fizz.dots.material.color.copy(drink.color);
   for(let i=0;i<128;i++){
@@ -2218,7 +2343,7 @@ function feast(api){
 }
 registerZone({
  id:'feast',name:'燭宴餐廳',spawn:[0,12.772,0,-.158],paths:[[0,0,25.31,39.2]],outdoor:false,
- viewpoints:{viaduct:[-10.83,-3.30,-1.378,-.109],clock:[10.83,3.66,1.476,-.154]},
+ viewpoints:{cupcakes:[-3.367,14.055,.244,-.189],viaduct:[-10.83,-3.30,-1.378,-.109],clock:[10.83,3.66,1.476,-.154]},
  fog:[0x875450,.0132],light:[0xffefdc,1.884,0xd29da4,0xffcb88,1.32],build:feast
 });
 })();
