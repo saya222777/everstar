@@ -3,7 +3,7 @@ let riding=null,whale;
 // Each ripple is emitted at a skinned fin tip and stays in the air behind
 // the swimmer. Sample by time, so a slow phone leaves the same length wake.
 function tideWake(animal,skin){
- const tips=[4506,5641],points=tips.map(()=>V()),previous=tips.map(()=>V());
+ const tips=[925,1179],points=tips.map(()=>V()),previous=tips.map(()=>V());
  const count=80,step=1/32,stars=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),2*count);
  const track=tips.map(()=>Array.from({length:count},()=>V()));
  stars.name='汐白・星沫';stars.frustumCulled=false;scene.add(stars);

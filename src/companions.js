@@ -1,13 +1,29 @@
 'use strict';
-// GLBs are fetched once per visitor on first use. Districts retain their
-// original actors until every mesh, material and animation is ready.
+// A small light marks the interaction until the character is fully loaded.
+// The forest and train no longer carry an extra character rig or atlas.
+function companionStar(parent,x,y,z,size){
+ const map=paint(96,96,ctx=>{
+  const bloom=ctx.createRadialGradient(48,48,0,48,48,48);
+  bloom.addColorStop(0,'#fff3c8');bloom.addColorStop(.34,'#ffcd72a0');bloom.addColorStop(1,'#ffc35900');
+  ctx.fillStyle=bloom;ctx.fillRect(0,0,96,96);
+  ctx.fillStyle='#fffbe6';
+  for(const [u,v,r] of [[48,48,32],[22,23,7],[74,67,9]]){
+   ctx.beginPath();ctx.moveTo(u,v-r);
+   for(const [a,b] of [[1,0],[0,1],[-1,0],[0,-1]])ctx.quadraticCurveTo(u,v,u+a*r*.67,v+b*r);
+   ctx.fill()
+  }
+ });
+ const star=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));
+ star.name='Companion star';star.scale.setScalar(size);star.position.set(x,y,z);parent.add(star);
+ return star
+}
 const companionVersions={
- Ember:'f866e494a7',
+ Ember:'64fac6b2b7',
  BellDeer:'a8afc5d71d',
- BlueFox:'fdd45f8fb7',DawnMother:'330f0de473',CloudCandy:'6e4aa8f37b',IcingBear:'22f054257d',
- Peach:'1e45360192',Chestnut:'0559c1a8d6',Caramel:'5d59257bac',
+ BlueFox:'fdd45f8fb7',DawnMother:'330f0de473',CloudCandy:'af7ec63912',IcingBear:'6ba0aac5f0',
+ Peach:'7fae851221',Chestnut:'a9b8378b7a',Caramel:'5d59257bac',
  WarmHart:'de990d7e68',DewMoth:'f04d1dc17c',NightDragon:'fca2e30a2e',
- Chengxiao:'dde1e2e9cf',Button:'55b72fe68b',Yuzu:'e2d9c215bd',CloudKoi:'e1961f5bb9'
+ Chengxiao:'cc82b2a192',Button:'5c38c33b0a',Yuzu:'e2d9c215bd',CloudKoi:'bfcfd1438f'
 };
 const mountCompanion=(()=>{
  const library=new Map(),base=new URL('./',document.baseURI);
@@ -99,7 +115,7 @@ const mountCompanion=(()=>{
     current=result;root.userData.ready=true;renderer.shadowMap.needsUpdate=true
    }).catch(err=>{
     library.delete(key);
-    console.warn('Keeping the original '+key+' model.',err)
+    console.warn(fallback[0]?.isSprite?'Keeping the star for '+key:'Keeping the original '+key+' model.',err)
    })
   }
   return {root,pose,get ready(){return !!current},get rig(){return current?.rig},get model(){return current?.model}}

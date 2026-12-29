@@ -18,6 +18,9 @@ fs.mkdirSync(out,{recursive:true});
     if(m.type()==='warning'&&/Keeping the original/.test(m.text()))warnings.push(m.text())
    });
    p.on('request',r=>{if(r.url().includes('.glb'))requests.push(r.url())});
+   // The GLB request follows a dynamic import, which can finish after
+   // the first frame. Wait for its failure before checking fallback state.
+   const failed=fallback&&p.waitForEvent('console',{predicate:m=>m.type()==='warning'&&m.text().includes('original CloudKoi'),timeout:90000});
    if(fallback)await p.route('**/CloudKoi.glb*',r=>r.abort());
    await p.addInitScript(()=>{
     const raf=requestAnimationFrame.bind(window);
@@ -25,7 +28,8 @@ fs.mkdirSync(out,{recursive:true});
    });
    await p.goto(base+'#visit=village&view=koi',{timeout:90000});
    await p.waitForFunction(()=>active?.id==='village'&&active.root.getObjectByName('Companion:CloudKoi'));
-   if(!fallback)await p.waitForFunction(()=>active.root.getObjectsByProperty('name','Companion:CloudKoi').every(g=>g.userData.ready),null,{timeout:30000});
+   if(fallback)await failed;
+   else await p.waitForFunction(()=>active.root.getObjectsByProperty('name','Companion:CloudKoi').every(g=>g.userData.ready),null,{timeout:30000});
    const draw=async(dt,shot)=> {
     const state=await p.evaluate(dt=>{
      for(let k=0;k<dt;k++){time+=.05;tickZone(.05)}

@@ -23,8 +23,8 @@ function makeTideWhale(animal){
 
  // Pins in the source skin, from the gold stars by the eyes to the silver
  // speckles along the spine. One draw, following the same weights as the skin.
- const pins=[14913,13730,14100,17329,12035,9267,12587,9328,10347,4226,5006,
-             4267,5134,3576,3325,2422,1236,2593,1198,4506,5647,2616,87];
+ const pins=[3713,3040,3302,4818,2602,1999,2718,2016,1981,874,1054,
+             886,1070,754,697,503,259,537,251,925,1182,541,21];
  const spots=new T.BufferGeometry(),pin=V();
  const xyz=new T.BufferAttribute(new Float32Array(pins.length*3),3);
  const colors=new T.BufferAttribute(new Float32Array(pins.length*3),3);

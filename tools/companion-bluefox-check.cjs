@@ -12,7 +12,7 @@ async function visit(browser,mode){
    hasTouch:touch,isMobile:touch});
  p.on('pageerror',e=>errors.push(e.stack));
  p.on('console',m=>{
-  if(m.type()==='warning'&&m.text().includes('original BlueFox'))warnings.push(m.text());
+  if(m.type()==='warning'&&m.text().includes('star for BlueFox'))warnings.push(m.text());
   if(m.type()==='error'&&/WebGL|THREE/.test(m.text()))errors.push(m.text())
  });
  await p.addInitScript(()=>{
@@ -21,14 +21,24 @@ async function visit(browser,mode){
  });
  if(fallback)await p.route('**/BlueFox.glb*',r=>r.abort());
  async function start(){
-  await p.waitForFunction(()=>active.id==='express'&&!!active.root.getObjectByName('藍圍巾小狐狸')?.material.map?.image?.width);
+  await p.waitForFunction(()=>active.id==='express'&&!!active.root.getObjectByName('Companion star')?.material.map?.image?.width);
   if(!fallback)await p.waitForFunction(()=>active.root.getObjectByName('Companion:BlueFox')?.userData.ready,null,{timeout:45000});
   await p.evaluate(fallback=>{
-   const legacy=active.root.getObjectByName('藍圍巾小狐狸');
+   const star=active.root.getObjectByName('Companion star');
    const model=active.root.getObjectByName('Companion:BlueFox');
-   const mesh=fallback?legacy:model.getObjectByProperty('isSkinnedMesh',true);
+   if(active.root.getObjectByName('藍圍巾小狐狸'))throw Error('Retired model still present');
+   if(!star.isSprite||star.visible!==fallback)throw Error('Incorrect loading marker');
+   const mesh=model.getObjectByProperty('isSkinnedMesh',true);
+   if(fallback){
+    if(mesh||model.userData.ready)throw Error('Unexpected model');
+    window.foxTrip={advance,sample(){
+     if(!star.visible||!Number.isFinite(star.getWorldPosition(V()).y))throw Error('Marker unavailable');
+     if(active.id==='express'&&nearby()?.label!=='與小乘客分享下午茶')throw Error('Lost interaction');
+     return {tea:!!journal.state['express/tea']}
+    }};
+    return
+   }
    const rig=Object.fromEntries(mesh.skeleton.bones.map(b=>[b.userData.joint||b.name,b]));
-   if(!fallback&&legacy.parent.visible)throw Error('Duplicate fox');
    if(!mesh.material.map||mesh.material.map.image.width<1024)throw Error('Missing atlas');
    function advance(t){
     for(;t>1/30;t-=1/30){time+=1/30;tickZone(1/30)}
@@ -50,7 +60,7 @@ async function visit(browser,mode){
      bottom=Math.min(bottom,v.y-base)
     }
     if(Math.abs(bottom)>.022)throw Error('Fox lost contact at '+bottom);
-    const eye=fallback?rig['Eye.L'].scale.y:model.userData.eyes.x;
+    const eye=model.userData.eyes.x;
     const vHead=rig.Head.rotation;
     return {height:rig.Nose.getWorldPosition(V()).y,eye,yaw:vHead.y,
      ears:[rig['Ear.L'].rotation.z,rig['Ear.R'].rotation.z],tip:rig.Tip.rotation.z,
@@ -81,6 +91,12 @@ async function visit(browser,mode){
   await p.goto(base+'#visit=express&view=bluefox',{timeout:130000});
   await start();
   const nap=await snap('nap',.48);
+  if(fallback){
+   assert(!nap.tea);await tea();assert((await snap('offering',1.3)).tea);
+   await p.evaluate(()=>{transfer('station',zones.get('station').viewpoints.bluefox);first=true});
+   await snap('luggage',.53);
+   assert.equal(warnings.length,1);assert.deepEqual(errors,[]);console.log(mode,'OK');return
+  }
   assert(!nap.tea&&nap.eye<.21);
   await tea();
   const first=await snap('sniff',1.08);

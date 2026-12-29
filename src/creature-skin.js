@@ -30,8 +30,8 @@ function creatureSkin(data,name,kind){
  const image=new Image();
  image.onload=()=>{
   if(compact){
-   const c=tex.image;c.width=c.height=1024;
-   const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,1024,1024)
+   const c=tex.image;c.width=Math.min(1024,image.naturalWidth);c.height=Math.min(1024,image.naturalHeight);
+   const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,c.width,c.height)
   }else tex.image=image;
   tex.needsUpdate=true;
   material.color.set(0xffffff);material.map=tex;material.needsUpdate=true

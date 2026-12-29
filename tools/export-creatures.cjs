@@ -1,6 +1,6 @@
 // node tools/export-creatures.cjs <output-directory> [path-to-gltf-validator] [names...]
-// Names: Hart Whale Fox Manta Mian Yue Mowei Jinju Cotton
-// Omit names for the original Hart + Whale pair. Run the corresponding
+// Names: Whale Manta Mian Yue Mowei Jinju Cotton
+// Omit names for Whale. Run the corresponding
 // tools/rig-*.py scripts first. Preserve the artist's original mesh and
 // JPEG, except Yue's rebuilt belly and two independently skinned paws.
 'use strict';
@@ -13,7 +13,7 @@ const project = path.resolve(__dirname, '..');
 const V = (...args) => new T.Vector3(...args);
 const FPS = 48, TAU = 2 * Math.PI;
 const companionScripts = {Mian: 'fluff', Yue: 'fluff', Mowei: 'inkorange', Jinju: 'inkorange', Cotton: 'cotton'};
-const names = ['Hart', 'Whale', 'Fox', 'Manta', ...Object.keys(companionScripts)];
+const names = ['Whale', 'Manta', ...Object.keys(companionScripts)];
 
 // Execute the production pose functions without DOM, light sprites or terrain.
 function creature(kind, script) {
@@ -31,8 +31,8 @@ function creature(kind, script) {
   }
   const data = vm.runInContext(kind + 'Data', ctx);
   const build = {
-    hart: () => ctx.makeMoonHart(), whale: () => ctx.makeTideWhale(scene),
-    fox: () => ctx.makeTrainFox(scene), manta: () => ctx.makeCrystalRay(),
+    whale: () => ctx.makeTideWhale(scene),
+    manta: () => ctx.makeCrystalRay(),
     mian: () => ctx.makeMian(), yue: () => ctx.makeYue(),
     mowei: () => ctx.buildInkFox(scene), jinju: () => ctx.makeJinju(scene),
     cotton: () => ({pose: ctx.makeCotton(0, 0, new T.Color(0xffb6bf))})
@@ -117,33 +117,6 @@ function companionClips(kind, {pose, mesh, bones}) {
 }
 
 function clips(kind, {pose, bones}) {
-  if (kind === 'hart') {
-    function action(name, mode) {
-      const duration = mode === 'idle' ? 8 : 5;
-      return {name, duration, overlap: mode === 'idle' ? 1 : .75, play(t) {
-        const phase = TAU * t / duration;
-        const viewer = V(.9 + .77 * Math.sin(phase), 0, -1.46 + .24 * Math.cos(phase));
-        const dip = mode === 'idle' ? 0 : T.MathUtils.clamp((t - .88) / 3.58, 0, 1);
-        pose(t, viewer, dip, 1 / FPS, mode === 'pet');
-      }};
-    }
-    return [action('Idle', 'idle'), action('Fern Offering', 'feed'), action('Gentle Pat', 'pet')];
-  }
-  if (kind === 'fox') {
-    return [
-      {name: 'Platform Nap', duration: 8.5, overlap: 1, play: t => pose(t, 0, 10, 0, true)},
-      {name: 'Afternoon Tea', duration: 7.5, overlap: .75, play(t) {
-        // Use the carriage wake-up curve and let the passenger settle back
-        // into a nap once the sniff and second glance are over.
-        const tea = t - 1;
-        const awake = -Math.expm1(-2.06 * Math.max(tea, 0)) * (1 - T.MathUtils.smootherstep(t, 5, 7));
-        pose(t, awake, tea, -.18 * Math.sin(TAU * t / 7.5));
-      }},
-      {name: 'Window Watch', duration: 6.5, overlap: 1, play(t) {
-        pose(t, 1, 10, .29 * Math.sin(TAU * t / 6.5));
-      }}
-    ];
-  }
   if (kind === 'manta') {
     const duration = 7.5;
     return [
@@ -326,7 +299,7 @@ async function main() {
     const value = canonical(name);
     assert(value, 'Unknown creature ' + name + '. Expected ' + names.join(', '));
     return value;
-  }) : ['Hart', 'Whale'];
+  }) : ['Whale'];
   const validator = validatorPath && require(path.resolve(validatorPath));
   const files = [];
   for (const name of new Set(selected)) {
