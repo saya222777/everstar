@@ -14,12 +14,14 @@ const portraitCounters=new Map();
 for(const [id,key,x,z,h,angle,wide,tall,portraitWidth] of [
  ['campus','lideng',2.666,31.011,1.91,.73,2.04,2.73],
  ['campus','liyin',22.794,5.854,1.16,2.21,2.89,3],
- ['campus','peach',9.218,45.243,2.23,PI/2,2.51,3.598],
+ ['campus','peach',9.218,45.243,2.23,PI/2,2.51,3.598,.59],
  ['campus','dawnmother',62.614,-18.219,3.244,PI/2,4.86,5.405,.615],
+ ['campus','duoli',61.453,-23.545,1.62,1.28,2.62,3.25,.67],
+ ['campus','meibing',61.462,-12.865,1.62,PI-1.28,2.62,3.25,.67],
  ['campus','cloudcandy',49.219,-18.219,2.103,-PI/2,2.911,3.31,.58],
- ['station','peach',-9.18,-5.948,2.23,-PI/2,2.51,3.598],
+ ['station','peach',-9.18,-5.948,2.23,-PI/2,2.51,3.598,.59],
  ['express','bluefox',1.755,-6.386,1.153,.791,1.86,2.332,.68],
- ['feast','icingbear',-7.14,-16.538,2.59,-.132,2.94,3.44,.78],
+ ['feast','icingbear',-7.01,-16.98,2.39,-.132,3.31,3.54,.78],
  ['station','bluefox',-8.326,16.002,3.321,-.852,2.106,2.572,.69],
  ['sugar','caramel',-5.234,-5.565,1.77,-.344,2.89,3.12,.83],
  ['elixir','chestnut',0,-9.472,3.31,-.09,3.79,4.56,.84],
@@ -49,14 +51,14 @@ for(const [id,key,x,z,h,angle,wide,tall,portraitWidth] of [
 const keys=new Set(),player=V(),speed=V();
 let yaw=0,pitch=.025,thirdDistance=5.4,first=false,drag=null,phase=0,run=0,camDist=5.4;
 let time=0,last=performance.now(),lastMap=-1;
-function title(){
- if(active!==campus)return active.name;
- if(player.z< -52||Math.abs(player.x)>38&&player.z< -37)return Math.abs(player.x)<19?'時漏庭園':'北岸拱橋';
- if(Math.abs(player.x)>38)return locations[player.x<0?5:7][0];
- if(player.z>12)return locations[0][0];
- if(player.z< -12)return locations[2][0];
- return locations[player.x< -13?3:player.x>13?4:1][0];
+const atMapleDock=(x,z)=>z>=mapleDock.start&&z<=mapleDock.end&&Math.abs(x-mapleDock.x)<2;
+function campusTitle({x,z}){
+ if(z< -52||Math.abs(x)>38&&z< -37)return Math.abs(x)<19?'時漏庭園':'北岸拱橋';
+ if(Math.abs(x)>38)return locations[x<0?5:7][0];
+ if(atMapleDock(x,z))return '楓葉碼頭';
+ return locations[z>12?0:z< -12?2:x< -13?3:x>13?4:1][0]
 }
+function title(){return active===campus?campusTitle(player):active.name}
 function stop(){keys.clear();speed.setScalar(0);drag=null;playerJump.reset()}
 function go(place,stay=false){
  bridgeRest.stand();
@@ -144,7 +146,10 @@ el('plan').onclick=e=>{
  const x=((e.clientX-rect.left)/rect.width-.5)*range+cx,z=((e.clientY-rect.top)/rect.height-.5)*range+cz;
  let closest=active.events.map(a=>[a,Math.hypot(a.x-x,a.z-z)]).sort((a,b)=>a[1]-b[1])[0];
  if(closest&&closest[1]<range*.056){guideFromBook(closest[0]);return}
- if(active===campus&&inside(x,z))go(locations[z< -52?6:x< -38?5:x>38?7:z>12?0:z< -12?2:x< -13?3:x>13?4:1])
+ if(active===campus&&inside(x,z)){
+  if(atMapleDock(x,z))go(['楓葉碼頭',...campus.viewpoints.mapledock]);
+  else go(locations[z< -52?6:x< -38?5:x>38?7:z>12?0:z< -12?2:x< -13?3:x>13?4:1])
+ }
 };
 function viewSwitch(){first=!first;if(first)pitch=clamp(pitch,-1.2,.94)}
 function hideHUD(){el('hud').classList.toggle('off');document.activeElement.blur()}
@@ -272,7 +277,8 @@ if(travelCopy&&zones.has(travelCopy.zone)){
   // A plain district link starts at its entrance. Only a photo link with
   // coordinates should point the guide star at an event (including 0,0).
   const x=args.has('x')?Number(args.get('x')):NaN,z=args.has('z')?Number(args.get('z')):NaN;
-  const dock=id==='campus'?(z< -50?locations[6]:x< -40?locations[5]:x>40?locations[7]:z< -12&&Math.abs(x)<10?locations[2]:null):null;
+  const dock=id==='campus'?(atMapleDock(x,z)?['楓葉碼頭',...campus.viewpoints.mapledock]:
+   z< -50?locations[6]:x< -40?locations[5]:x>40?locations[7]:z< -12&&Math.abs(x)<10?locations[2]:null):null;
   if(id==='solarium'&&!journal.stamps.dungeon){
    transfer('dungeon');guideStar()
   }else{

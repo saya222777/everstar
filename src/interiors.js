@@ -2016,10 +2016,10 @@ function recipeHint(api){
  if(api.get('syrup',0)!==1)return '再調一杯薄荷汽水吧。';
  return '材料齊了，去果樹後面找糖霜熊。'
 }
-function pastryBear(x,z,api){
+function pastryBear(x,y,z,api){
  const cocoa=0x995436,bun=0xd58c52,chalk=0xffe6be;
  const counter=new T.Group();
- counter.name='第一口留給你';counter.position.set(x,1.367,z);scene.add(counter);
+ counter.name='第一口留給你';counter.position.set(x,y,z);scene.add(counter);
  const bear=batch('糖霜熊',()=>{
   orb(0,.426,0,.449,.466,.344,chalk,flat,1);
   for(let i=0;i<3;i++)for(const s of sides)orb(.106*s,.202+i*.144,.322,.029,.029,.026,ink);
@@ -2072,7 +2072,7 @@ function pastryBear(x,z,api){
  return ready=>{age=0;offering=ready}
 }
 function bakery(api){
- const x=-6.51,z=-16.623;
+ const x=-6.51,z=-16.623,step=.798,chefX=x-.967,chefZ=z-.598;
  let stage=api.get('recipe',0),rise=stage===2?1:0;
  const sign=basicMap(paint(768,314,(ctx,w,h)=>{
   ctx.fillStyle='#184947';ctx.fillRect(0,0,w,h);
@@ -2084,7 +2084,22 @@ function bakery(api){
  }));
  batch('糖霜熊的祕方',()=>{
   shadow(x,.009,z,7.493,3.341);
-  box(x,.665,z,4.372,1.281,1.623,jade);
+  // Leave room for the chef behind the front ledge. The cake stand on
+  // the right still rests on a full-depth slab.
+  function cabinet(y,h,w,front,c){
+   const side=w/2,trim=(.963-front)*.36;
+   const left=-1.87-trim,right=-.104+trim,lip=.383+trim,back=-front;
+   box(x,y,z+(lip+front)/2,w,h,front-lip,c);
+   box(x+(right+side)/2,y,z+(lip+back)/2,side-right,h,lip-back,c);
+   box(x+(left-side)/2,y,z+(lip+back)/2,side+left,h,lip-back,c)
+  }
+  cabinet(.665,1.281,4.372,.812,jade);
+  // A little wooden stool, visible from the open back of the booth.
+  cyl(chefX,.082,chefZ,.594,.669,.154,walnut);
+  cyl(chefX,.406,chefZ,.476,.554,.536,umber);
+  cyl(chefX,step-.153,chefZ,.707,.641,.082,brass);
+  cyl(chefX,step-.06,chefZ,.732,.722,.12,walnut);
+  shadow(chefX,step,chefZ,1.38,1.125);
   for(const s of sides){
    box(x+1.015*s,.672,z+.829,1.843,.918,.096,brass);
    box(x+1.015*s,.672,z+.891,1.662,.759,.057,darkJade);
@@ -2093,8 +2108,8 @@ function bakery(api){
    quartz(x+2.073*s,5.786,z-.663,.147,.588,golden);
    lamp(x+2.09*s,1.438,z+.4,.687,false)
   }
-  for(const y of [.16,1.274])box(x,y,z,4.571,.147,1.891,brass);
-  box(x,1.311,z,4.653,.111,1.926,milk);
+  for(const y of [.16,1.274])cabinet(y,.147,4.571,.946,brass);
+  cabinet(1.311,.111,4.653,.963,milk);
   box(x,4.907,z-.613,4.318,1.782,.182,golden);
   plane(x,4.907,z-.493,4.142,1.701,0xffffff,sign);
   for(let i=0;i<13;i++){
@@ -2103,6 +2118,7 @@ function bakery(api){
    orb(x+u,5.639,z+.619,.216,.188,.093,c,flat,1)
   }
   wall(x,z,4.705,1.966,5.797);
+  obstacle(chefX,chefZ,.742,3.314);
   cyl(x+.867,1.465,z,.676,.531,.16,brass);
   cyl(x+.867,1.568,z,.699,.704,.066,0xfff3d2);
   for(let i=-1;i<=1;i++)orb(x+.867+i*.282,1.678,z+.282,.142,.098,.148,0xcf5a48,flat,1);
@@ -2144,7 +2160,7 @@ function bakery(api){
   });
   foliage(-x,0,z-1.386,1.473,true);obstacle(-x,z-1.386,.681,2.054)
  });
- const present=pastryBear(x-.967,z+.085,api);
+ const present=pastryBear(chefX,step,chefZ,api);
  const winner=batch('春釀千層塔',()=>{
   cake(0,0,0,1.062,0xf47890);
   ring(0,1.658,0,.464,.025,0xffdb96,unlit,PI/2);
@@ -2165,7 +2181,7 @@ function bakery(api){
   }
   glowBits.position.needsUpdate=true
  });
- api.action({x:x-.872,y:2.866,z:z+1.158,r:3.971,label:()=>stage===2?'品嚐春釀千層塔':'和糖霜熊說話',run(){
+ api.action({x:x-.872,y:2.426,z:z+1.158,r:3.971,label:()=>stage===2?'品嚐春釀千層塔':'和糖霜熊說話',run(){
   present(stage===2||api.get('harvest',0)===1&&api.get('syrup',0)===1);
   if(stage===2){
    api.burst(x+.867,2.912,z+.295,0x81ebcc);api.say('千層塔在舌尖化開，像春天裡的一陣涼風。')

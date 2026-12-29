@@ -57,6 +57,16 @@ async function check(browser,mode){
    if(!fallback){
     assert(state.texture>=1024);
     await step(65);await snap(zone+'-ticket');
+    const ticketEdge=await p.evaluate(()=>{
+     const ticket=active.root.getObjectByName('Companion:Peach').getObjectByName('星海金票');
+     const v=V();let edge=0;
+     for(let i=0;i<ticket.geometry.attributes.position.count;i++){
+      ticket.getVertexPosition(i,v).applyMatrix4(ticket.matrixWorld).project(camera);
+      edge=Math.max(edge,Math.abs(v.x),Math.abs(v.y))
+     }
+     return edge
+    });
+    assert(ticketEdge<.94,'Golden ticket cropped at '+zone);
     if(!phone&&zone==='campus'){
      const stats=await p.evaluate(()=>{
       const pet=active.root.getObjectByName('Companion:Peach'),parent=pet.parent;
@@ -66,9 +76,12 @@ async function check(browser,mode){
       const targets=names.map(n=>pet.getObjectByName(n)),start=targets.map(b=>b.quaternion.clone());
       const angles=start.map(()=>0),tip=pet.getObjectByName('Ticket');
       let high=-Infinity,low=Infinity,gap=0,near=1,far=0;
-      const bound=new T.Box3();
+      // Check the entire sweep of the lower torso below the sill. On the
+      // angled approaches the shoulders turn up to .356 * .64 radians.
+      const bound=new T.Box3(),recess=new T.Box3(),point=V();
+      const turn=.356*.64,c=Math.cos(turn),s=Math.sin(turn);
       for(let i=0;i<=160;i++){
-       time+=.04;tickZone(.04);parent.updateWorldMatrix(true,true);
+       time+=.04;tickZone(.04);parent.updateMatrixWorld(true);
        targets.forEach((b,j)=>angles[j]=Math.max(angles[j],b.quaternion.angleTo(start[j])));
        const grip=parent.worldToLocal(tip.getWorldPosition(V()));
        near=Math.min(near,grip.z);far=Math.max(far,grip.z);
@@ -79,20 +92,29 @@ async function check(browser,mode){
         for(let j=0;j<mesh.geometry.attributes.position.count;j++){
          mesh.getVertexPosition(j,vec).applyMatrix4(mat);
          if(mesh===ticket)bound.expandByPoint(vec);
+         if(vec.y<0){
+          recess.expandByPoint(vec);
+          const x=vec.x,z=vec.z-pet.position.z;
+          for(let side=-s;side<=s;side+=2*s)recess.expandByPoint(point.set(c*x+side*z,vec.y,pet.position.z+c*z-side*x))
+         }
          high=Math.max(high,vec.y);low=Math.min(low,vec.y);
          min=Math.min(min,grip.distanceToSquared(vec))
         }
-        gap=Math.max(gap,Math.sqrt(min))
+        // Measure the grip in model units, independent of booth scale.
+        gap=Math.max(gap,Math.sqrt(min)/pet.scale.x)
        }
       }
       const gl=renderer.getContext();
       if(gl.isContextLost()||gl.getError())throw Error('WebGL');
-      return {angles,low,high,gap,near,far,ticketMin:bound.min.toArray(),ticketMax:bound.max.toArray()}
+      return {angles,low,high,gap,near,far,ticketMin:bound.min.toArray(),ticketMax:bound.max.toArray(),
+       recessMin:recess.min.toArray(),recessMax:recess.max.toArray()}
      });
      console.log('animation',stats);
-     assert(stats.low>-.033&&stats.high<1.393,'Counter or sign collision');
+     assert(Math.abs(stats.low+.454)<.008&&stats.high<1.393,'Feet off the recessed floor or cap hits sign');
+     assert(stats.recessMin[0]>-1.011&&stats.recessMax[0]<1.011&&stats.recessMin[2]>-.494&&stats.recessMax[2]<.685,
+       'Lower body clips through the desk');
      assert(stats.angles.every(a=>a>.10),'Missing joint motion');
-     assert(stats.gap<.066&&stats.far-stats.near>.045,'Paw lost the golden ticket');
+     assert(stats.gap<.04&&stats.far-stats.near>.045,'Paw lost the golden ticket');
      assert(stats.ticketMin[1]>.12&&stats.ticketMax[0]<1.103,'Ticket collision');
      await p.evaluate(()=>go(['',6.88,44.09,2.014,-.232],true));await step(39);
      await snap('side');

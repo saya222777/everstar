@@ -372,6 +372,64 @@ function buildAerie(api){
   [0x994e7e,0xe495a0,0xffdfb6,0x5ab69a,0x472442]
  ];
  const round=(x,y,z,w,h,d,c,m=base,detail=0,a=0)=>orb(x,y,z,w,h,d,c,m,detail,a);
+ // CloudCandy's inquisitive tilt is sculpted into the mesh. Level the face
+ // once for the two siblings and fade the correction through the ruff.
+ // Keep the tail, shoulder joints and the original hatchling untouched.
+ let levelHead;
+ function uprightBody(source){
+  if(levelHead)return levelHead;
+  const g=new T.BufferGeometry();
+  g.setIndex(source.index);
+  for(const [id,attr] of Object.entries(source.attributes))
+   g.setAttribute(id,id==='position'||id==='normal'?attr.clone():attr);
+  const {position,normal}=g.attributes,turn=new T.Quaternion().setFromEuler(new T.Euler(0,-.145,.36));
+  const p=V(),target=V(),pivot=V(0,.439,.134),center=V(.072,.439,.134);
+  for(let i=0;i<position.count;i++){
+   p.fromBufferAttribute(position,i);
+   const f=T.MathUtils.smoothstep(p.y+.4*p.x,.26,.58)*T.MathUtils.smoothstep(p.z,-.32,-.16);
+   if(!f)continue;
+   target.copy(p).sub(pivot).applyQuaternion(turn).add(center);
+   p.lerp(target,f);position.setXYZ(i,p.x,p.y,p.z);
+   p.fromBufferAttribute(normal,i);
+   target.copy(p).applyQuaternion(turn);
+   p.lerp(target,f).normalize();normal.setXYZ(i,p.x,p.y,p.z)
+  }
+  g.computeBoundingSphere();
+  levelHead=g;return g
+ }
+ function dressSibling(model,index){
+  // The body map and the vertex-painted wings share the same amber range.
+  // Dye those feathers only, keeping dark eyes, blush and ivory highlights.
+  const [shade,light]=index===2?[0x6559ad,0x89dafa]:[0x9f3c86,0xffa4bf];
+  model.traverse(o=>{
+   if(!o.isSkinnedMesh)return;
+   const source=o.material,mat=source.clone();
+   if(source.map)o.geometry=uprightBody(o.geometry);
+   mat.customProgramCacheKey=()=>'aerie-plumage';
+   mat.onBeforeCompile=(shader,gl)=>{
+    source.onBeforeCompile(shader,gl);
+    shader.uniforms.quillShade={value:new T.Color(shade)};
+    shader.uniforms.quillLight={value:new T.Color(light)};
+    shader.vertexShader='varying vec3 quillPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nquillPoint=position;');
+    shader.fragmentShader='varying vec3 quillPoint;uniform vec3 quillShade,quillLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     vec3 coat=diffuseColor.rgb;
+     float dye=smoothstep(.33,.61,coat.r)*(1.-smoothstep(.10,.35,coat.b/max(coat.r,.01)));
+     float amber=coat.g/max(coat.r,.01);
+     float tone=smoothstep(.065,.66,amber);
+     // In the bind pose the eyes and the tongue are in front of the ruff.
+     if(quillPoint.z>.27 && quillPoint.y>.43 && abs(quillPoint.x)<.21){
+      dye*=smoothstep(.24,.39,amber);
+      if(quillPoint.y>.736 && abs(quillPoint.x)<.089)
+       dye*=1.-smoothstep(.49,.568,amber);
+     }
+     vec3 feather=mix(quillShade,quillLight,tone)*coat.r;
+     diffuseColor.rgb=mix(coat,feather,dye);`)
+   };
+   o.material=mat
+  })
+ }
  function drake(name,index,x,y,z,size,a,little=false){
   const [hue,light,fur,edge,ink]=colours[index];
   const group=new T.Group();group.name=name;group.position.set(x,y,z);group.rotation.y=a;
@@ -466,12 +524,13 @@ function buildAerie(api){
    }
    for(let j=-1;j<=1;j++)beam(...path.at(-1),-1.122+j*.16,-.097,1.428,.107,fur,base,7,.017)
   },0,.596,-.674);
-  // Only the mother and hatchling need the new rigs. Keep the little
-  // residents and all original meshes for visits without network access.
+  // All three chicks share one download, with independent animation clocks.
   let portrait;
   function approach(){
-   if(portrait||little||typeof mountCompanion!=='function')return;
-   portrait=mountCompanion(index?'CloudCandy':'DawnMother',group,group.children.slice());
+   if(portrait||typeof mountCompanion!=='function')return;
+   portrait=mountCompanion(index?'CloudCandy':'DawnMother',group,group.children.slice(),
+    little?model=>dressSibling(model,index):null);
+   if(little)portrait.root.name='Companion:'+name;
    portrait.root.scale.setScalar(index?2.46:2.734)
   }
   function animatePlumes(t,mood,look,flight){
@@ -482,8 +541,13 @@ function buildAerie(api){
    const nod=mood*(.88+.12*cos(6.313*t));
    r.Neck.rotateX((index?.056:.141)*nod);
    r.Head.rotateX((index?.087:.173)*nod);
-   r.Head.rotateY(look+(index?.043:.108));
-   r.Head.rotateZ(.039*mood);
+   if(little){
+    r.Breath.rotation.z*=.3;r.Neck.rotation.z*=.18;r.Head.rotation.z*=.12;
+    r.Head.rotateY(look);r.Head.rotateX(.169+.117*mood)
+   }else{
+    r.Head.rotateY(look+(index?.043:.108));
+    r.Head.rotateZ(.039*mood)
+   }
    if(!index)r.Chime.rotateZ(.132*mood*sin(6.4*t));
    if(index){
     r.Breath.position.y+=flight*(.018+.029*sin(v-1.1));
@@ -599,12 +663,17 @@ function buildAerie(api){
   if(player.x<0||player.z>36)return;
   if(player.x>30&&player.z<10&&player.z>-45){
    mother.approach();
-   if(state>=2)baby.approach()
+   for(const twin of twins)twin.approach();
+   baby.approach()
   }
   eat=Math.max(0,eat-dt);play=Math.max(0,play-dt);wobble=Math.max(0,wobble-dt);
   const progress=clamp((3.627-eat)*.574,0,1),mood=clamp(Math.min(3.627-eat,eat)*1.823,0,1);
   mother.animate(t,mood,clamp((player.z+18.219)*.043,-.358,.358));
-  twins.forEach((o,i)=>o.animate(t+i*.283,mood));
+  twins.forEach((o,i)=>{
+   const side=i===0?1:-1;
+   const look=clamp((player.z-o.group.position.z)*.048-side*.26,-.32,.32);
+   o.animate(i===0?t*.93:t*1.043+1.73,mood,look*(1-mood)+side*.22*mood)
+  });
   gift.visible=(state===1&&carried)||(eat>1.841&&snack&&progress>.162);
   if(state===1){
    gift.position.set(player.x+.724*cos(yaw),player.y+1.421+sin(3*t)*.139,player.z+.724*sin(yaw));

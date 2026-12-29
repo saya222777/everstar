@@ -23,7 +23,7 @@ function registerZone(options){
 const campus=registerZone({id:'campus',name:'暮星學院',outdoor:true,paths,terrain:campusHeight,spawn:[0,36,0,-.175],
  viewpoints:{rose:[.27,37.087,.02,-.224],stacks:[0,-15.5,0,-.114],quay:[-4.9,31,-1,.24],nook:[5.72,-33.018,.14,.181],
   vault:[0,-13.48,0,-.48],get moonbook(){return camera.aspect<.88?[2.28,-24.87,Math.PI/2,-.177]:[3.76,-24.87,Math.PI/2,-.211]},
-  sunfruit:[58.699,-4.797,2.123,-.18],
+  sunfruit:[58.699,-4.797,2.123,-.18],featherfamily:[53.364,-18.219,PI/2,-.059],
   get mowei(){
    const close=camera.aspect<.88&&journal.state['campus/moonstory']&&!journal.state.inkFox;
    return close?[5.48,-23.72,1.57,.082]:[5.48,-23.72,1.31,.106]

@@ -28,6 +28,25 @@ function brassSign(label){
  });
  return new T.MeshBasicMaterial({map:texture,vertexColors:true})
 }
+// A second village route, without changing the original gate or return trip.
+campus.viewpoints.mapledock=[mapleDock.x,10.32,PI,.475];
+function mapleLanding(api){
+ const {x,deck,end}=mapleDock;
+ const boat=api.portal(x,end-1.12,'village',2.48);
+ boat.label='搭船前往錦鱗水鎮';
+ boat.y=deck+1.86;
+ wall(x+3.725,11.82,2.407,.161,1.78,.96);
+ at(x+3.725,0,11.82,PI,()=>{
+  for(const s of [-1,1]){
+   cyl(s*.91,1.333,0,.044,.055,.974,iron,base,8);
+   orb(s*.91,1.787,0,.088,.121,.088,golden)
+  }
+  box(0,1.402,0,2.36,.585,.112,wood);
+  for(const y of [1.117,1.688])box(0,y,0,2.407,.049,.161,golden);
+  plane(0,1.401,.063,2.298,.512,0xffffff,brassSign('水鎮渡口'));
+  plane(0,1.401,-.063,2.298,.512,0xffffff,brassSign('楓葉花園'),PI)
+ })
+}
 function gates(api){
  const portalDefs=[[-16,-10.92,'dorm',0xcf9dff],[16,-10.92,'feast',0xffb255],[-26,-10.92,'forest',0x6bfeb9],[26,-10.92,'dungeon',0xf37482],[-4.4,49.62,'village',0xff9953],[4.4,49.62,'cave',0x66e6ff]];
  const trails=[];
@@ -56,6 +75,7 @@ function gates(api){
    wall(x,z,3.48,.89,5.05+y);api.portal(x,z+.67*dir,id,2.85);
    trails.push([x,y,z,col])
   }
+  mapleLanding(api)
  });
  const dust=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),trails.length*23);
  scene.add(dust);dust.frustumCulled=false;

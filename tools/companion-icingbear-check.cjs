@@ -21,13 +21,19 @@ async function visit(browser,mode){
   const raf=requestAnimationFrame.bind(window);
   window.requestAnimationFrame=fn=>fn.name==='frame'?0:raf(fn)
  });
- const photo=async label=>{
-  const jpg=await page.evaluate(()=>{
-   renderer.render(scene,camera);
+ const photo=async(label,side=false)=>{
+  const jpg=await page.evaluate(side=>{
+   const view=camera.clone();
+   if(side){
+    const target=qa.chef.getWorldPosition(V()).add(V(0,1.27,0));
+    view.position.copy(target).add(V(2.26,.82,2.34));
+    view.lookAt(target);view.zoom=1;view.updateProjectionMatrix()
+   }
+   renderer.render(scene,view);
    const gl=renderer.getContext();
    if(gl.isContextLost()||gl.getError()!==0)throw Error('WebGL error');
    return canvas.toDataURL('image/jpeg',.95).split(',')[1]
-  });
+  },side);
   fs.writeFileSync(path.join(dir,mode+'-'+label+'.jpg'),Buffer.from(jpg,'base64'))
  };
  try{
@@ -76,6 +82,7 @@ async function visit(browser,mode){
     bones:Object.keys(rig).length,near:nearby()?.label?.(),blocked:blocked(player.x,player.z,player.y+.42,.34)}
   });
   console.log(mode,touch?'#touchInteract':'keyboard',data);await photo('arrival');
+  if(!phone)await photo('side',true);
   assert(data.id==='feast'&&data.first&&!data.blocked);
   assert(data.model===!fallback&&data.old===fallback);
   assert.equal(data.near,'和糖霜熊說話');
@@ -110,7 +117,7 @@ async function visit(browser,mode){
     const {advance,check,model,winner,rig}=qa;
     const local=o=>model.worldToLocal(o.getWorldPosition(V()));
     const minGap=winner.position.x-1.037;
-    let gap=Infinity,travel=0,tilt=0;
+    let gap=Infinity,travel=0,tilt=0,foot=Infinity,dish=Infinity;
     const start=local(rig.Offer);
     for(let i=0;i<=170;i++){
      advance(.041);
@@ -124,12 +131,18 @@ async function visit(browser,mode){
       if(!o.isSkinnedMesh)return;
       for(let k=0;k<o.geometry.attributes.position.count;k+=5){
        const p=o.getVertexPosition(k,V()).applyMatrix4(o.matrixWorld);
-       check(Number.isFinite(p.length())&&p.y>1.303&&p.y<4.02,'Out of counter');
+       check(Number.isFinite(p.length())&&p.y>.797&&p.y<4.02,'Out of counter');
+       foot=Math.min(foot,p.y);
+       const bone=o.skeleton.bones[o.geometry.attributes.skinIndex.getX(k)].userData.joint;
+       if(bone==='Plate')dish=Math.min(dish,p.y);
+       if(p.y<1.367)check(p.z< -16.24&&p.x> -8.38&&p.x< -6.614,'Chef intersects worktop');
+       if(p.y<.81)check(Math.hypot(p.x+7.477,p.z+17.221)<.732,'Foot off stool');
        gap=Math.min(gap,minGap-p.x)
       }
      })
     }
-    return {gap,travel,tilt}
+    check(foot<.81&&dish>1.367&&dish<1.58,'Feet behind ledge, serving above it');
+    return {gap,travel,tilt,foot,dish}
    });
    console.log(mode,stats);
    assert(stats.gap>0&&stats.travel>.026&&stats.tilt>.081);

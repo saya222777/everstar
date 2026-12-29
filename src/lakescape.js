@@ -192,20 +192,25 @@ const lakeLife=(()=>{
   }
  }
  function jetty(){
-  for(let j=0;j<21;j++){
-   const z=12.4+j*.416,h=-.175-j*.239;
-   box(0,(h-6.3)/2,z,2.47,6.3+h,.45,0x866f74);
-   box(0,h,z,2.547,.151,.435,0xd1ae92);
+  const {start,foot,end,treads,deck}=mapleDock;
+  const run=(foot-start)/treads,board=(end-foot)/19;
+  for(let j=0;j<treads;j++){
+   // The controller ramp intersects each tread halfway along its run.
+   const z=start+(j+.5)*run,h=campusHeight(mapleDock.x,z)-.0755;
+   box(0,(h-6.3)/2,z,2.47,6.3+h,run+.01,0x866f74);
+   box(0,h,z,2.547,.151,run+.012,j%3===1?0xc9a990:0xd1ae92);
+   box(0,h+.056,z+run*.5-.009,2.536,.047,.052,0xe7c5a0);
    for(const s of [-1,1]){
     box(s*1.381,h+.124,z,.31,.433,.445,0xa98778);
     if(!(j%5)){
      box(s*1.381,h+.468,z,.43,.928,.437,0xc6a080);
      box(s*1.381,h+.946,z,.531,.126,.552,stoneTrim);
-     votive(s*1.381,h+1.019,z)
+     votive(s*1.381,h+1.019,z);
+     if(j)beam(s*1.381,h+.84,z,s*1.381,h+.84-5*deck/treads,z-5*run,.053,oak)
     }
    }
   }
-  for(let i=0;i<19;i++)box(0,-5.073,21.12+i*.267,2.813,.173,.246,i%3===1?0xb87247:0x9c573d);
+  for(let i=0;i<19;i++)box(0,deck-.0865,foot+(i+.5)*board,2.813,.173,board-.012,i%3===1?0xb87247:0x9c573d);
   for(const s of [-1,1]){
    box(s,-5.271,23.52,.278,.299,5.31,oak);
    for(const z of [21.26,23.55,25.88]){
@@ -214,12 +219,15 @@ const lakeLife=(()=>{
     cyl(s*1.312,-4.297,z,.19,.19,.071,bronze,base,9);
     if(z>25)votive(s*1.312,-4.264,z)
    }
+   const point=t=>[s*1.312,deck+.5-.164*sin(t*PI),21.26+2.29*t];
+   for(let i=0;i<8;i++)beam(...point(i/8),...point((i+1)/8),.027,paper,base,6)
   }
   for(let i=0;i<3;i++){
-   const x=i===1?.6:-.77,z=i===1?22:21.39;
+   const x=-1.038,z=i===1?22.62:21.989;
    box(x,i===2?-4.416:-4.786,z,.62,.37,.498,i===1?sea:oak,base,.046*i);
    box(x,i===2?-4.268:-4.636,z,.638,.071,.513,paper)
   }
+  wall(mapleDock.x-1.038,22.305,.65,1.19,deck+.78,deck-.12)
  }
  const skiffs=[];
  function boat(x,z,angle,scale,hue){
@@ -256,7 +264,7 @@ const lakeLife=(()=>{
   skiffs.push(skiff)
  }
  batch('映月長橋・石拱與南岸',()=>{
-  arches();cliffs();at(-19,0,0,0,jetty)
+  arches();cliffs();at(mapleDock.x,0,0,0,jetty)
  },scene,false);
  boat(-16.16,23.49,-1.349,.96,sea);
  boat(-22.126,24.21,-1.85,1.082,0x813853);

@@ -130,6 +130,20 @@ const click=(p,s)=>p.locator(s).click({timeout:10000});
    await g.keyboard.press('e');await wait(g,()=>!bridgeRest.seated);console.log('Shared bench, synchronized legs and dismount passed');
   }
   await h.keyboard.press('n');await h.evaluate(()=>weather.setMode(0));
+  if(process.argv.includes('--dock')){
+   await g.evaluate(()=>go(['',mapleDock.x,mapleDock.end-1.12,PI,.16],true));
+   await wait(h,()=>el('partyPlayers').textContent.includes('楓葉碼頭'));
+   await h.keyboard.press('1');await click(h,'[data-meet]');
+   await wait(h,()=>!el('partyDialog').open&&title()==='楓葉碼頭');
+   await wait(h,()=>Math.abs(scene.getObjectByName('同行旅人').position.y-mapleDock.deck)<.025);
+   await shot(h,'jetty');
+   await g.keyboard.press('e');
+   await wait(h,()=>el('partyPlayers').textContent.includes('錦鱗水鎮'));
+   await h.keyboard.press('1');await click(h,'[data-meet]');
+   await wait(h,()=>!el('partyDialog').open&&active.id==='village');
+   await remote(h);
+   console.log('Dock label, shared deck height, ferry and reunion in the village passed')
+  }
   await g.keyboard.press('m');await click(g,'#showRail');await click(g,'[data-stop=station]');
   await wait(h,()=>el('partyPlayers').textContent.includes('暮星驛站')&&!scene.getObjectByName('同行旅人').visible);
   await h.keyboard.press('1');await click(h,'[data-meet]');

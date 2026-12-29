@@ -16,10 +16,7 @@ function makeSchoolParty(){
  };
  function greeting(){return clamp(Math.min((time-hello)*6,(hello+2.45-time)*5),0,1)}
  function area(row){
-  if(row.zone!=='campus')return zones.get(row.zone).name;
-  const {x,z}=row;
-  if(z< -52||Math.abs(x)>38&&z< -37)return Math.abs(x)<19?'時漏庭園':'北岸拱橋';
-  return locations[Math.abs(x)>38?(x<0?5:7):z>12?0:z< -12?2:x< -13?3:x>13?4:1][0]
+  return row.zone==='campus'?campusTitle(row):zones.get(row.zone).name
  }
  function updatePanel(){
   panel.render({...net.model(),players:[...members.values()].map(({row:r})=>({

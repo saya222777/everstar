@@ -32,6 +32,8 @@
 - [晶潮鰩與潮汐琴](https://saya222777.github.io/everstar/#visit=cave&view=manta)　撥一下琴弦，等牠從瀑布前游過來向你點頭。看金色星光從雙翼內側一路亮到鰭尖。再按一次就能放飛。
 - [藍圍巾小狐狸](https://saya222777.github.io/everstar/#visit=express&view=bluefox)　趁熱和小乘客分享下午茶。也能去[暮星驛站的行李堆](https://saya222777.github.io/everstar/#visit=station&view=bluefox)看看牠睡覺時把鼻尖藏在哪裡。
 - [羽龍媽媽](https://saya222777.github.io/everstar/#visit=campus&view=dawnmother)　在曦羽獸舍的[果園](https://saya222777.github.io/everstar/#visit=campus&view=sunfruit)摘一顆落日果，餵給媽媽。帶著牠送你的絨羽去[育幼棚](https://saya222777.github.io/everstar/#visit=campus&view=cloudcandy)孵蛋，等雲糖站穩了，再陪牠練習飛翔。
+- [羽龍一家](https://saya222777.github.io/everstar/#visit=campus&view=featherfamily)　面向媽媽，左邊的藍色小羽龍是[朵栗](https://saya222777.github.io/everstar/#visit=campus&view=duoli)，右邊粉紅色的是[莓餅](https://saya222777.github.io/everstar/#visit=campus&view=meibing)。手機橫放可以把三隻一起拍進畫面。
+- [楓葉碼頭](https://saya222777.github.io/everstar/#visit=campus&view=mapledock)　從楓葉花園沿著石燈走下階梯，在兩艘小船中間的木棧橋按 **E** 或點「互動」，搭船前往錦鱗水鎮。也可以沿原路走回花園。
 - [糖霜熊](https://saya222777.github.io/everstar/#visit=feast&view=icingbear)　到燭宴餐廳的花樹後面，問問糖霜熊，今天的春釀千層塔還缺哪兩種材料？
 - [玉龍澄霄](https://saya222777.github.io/everstar/#visit=jade&view=dragon)　靠近喚龍臺，輕輕摸一摸龍鬚。想和牠一起飛，記得先找齊桂露、星孢和龍心蓮。
 - [太陽神鳥金翎](https://saya222777.github.io/everstar/#visit=solarium&view=bird)　先解開沉鐘地牢的機關，再啟動時砂遺庭的雙生天秤。橋通了以後，這個連結就能帶你到金翎身旁。也可以直接打開[金翎 3D 展示](https://saya222777.github.io/everstar/jinling.html)，旋轉看尾羽、拆開翅膀，或切換 TRIPO 和原版比較飛行動作。展示頁不需要遊戲進度。

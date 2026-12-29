@@ -247,12 +247,20 @@ const academyExpress=(()=>{
  function kiosk(){
   const cap=0x2c4154;
   shadow(0,.01,0,5.87,3.81);
-  shadow(0,1.545,.241,1.31,.76);
-  box(0,.747,0,3.31,1.472,1.893,green);
-  for(const h of [.146,1.334,1.473]){
-   box(0,h,0,3.623,.149,2.174,h===1.334?wood:gold,metal)
+  // The brass sill wraps around a lower, recessed spot for the clerk.
+  box(0,.55,0,3.31,1.086,1.893,green);
+  box(0,1.103,0,2.094,.02,1.371,ink);
+  shadow(0,1.103,.19,1.31,.76);
+  box(0,.146,0,3.623,.149,2.174,gold,metal);
+  for(const s of [-1,1])box(0,1.214,s*.816,2.094,.242,.261,green);
+  for(const h of [1.334,1.473]){
+   const color=h===1.334?wood:gold,height=color===wood?.129:.149;
+   box(0,h,.887,3.623,height,.4,color,metal);
+   box(0,h,-.854,3.623,height,.466,color,metal);
+   for(const s of [-1,1])box(1.4115*s,h,.033,.8,height,1.308,color,metal)
   }
   for(const s of [-1,1]){
+   box(s*1.351,1.214,0,.608,.242,1.893,green);
    box(s*1.437,2.616,0,.159,2.409,1.541,wood);
    for(const k of [-1,1]){
     const x=1.591*s,z=.871*k;
@@ -291,8 +299,8 @@ const academyExpress=(()=>{
    orb(1.249*s,2.069,.806,.158,.288,.169,0xffdd79,unlit,1);
    glow(1.249*s,2.068,.881,1.62,0xff902e,.73)
   }
-  for(let i=0;i<5;i++){
-   box(-.78,1.562+.057*i,.554,.531,.054,.392,i%2?cream:0xfaaf65,base,i*.09)
+  for(let i=0;i<4;i++){
+   box(-.864,1.574+.054*i,.891,.38,.054,.25,i%2?cream:0xfaaf65,base,i*.055)
   }
  }
  function clerk(parent){
@@ -340,8 +348,8 @@ const academyExpress=(()=>{
    // visitor approaches so the main bridge spawn needs no extra download.
    if(!peach&&distance<10&&typeof mountCompanion==='function'){
     peach=mountCompanion('Peach',parent,body);
-    peach.root.position.set(0,-.019,.241);
-    peach.root.scale.setScalar(1.349)
+    peach.root.position.set(0,-.454,.19);
+    peach.root.scale.setScalar(1.74)
    }
    const near=distance<3.54;
    if(peach?.ready){

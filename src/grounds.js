@@ -143,7 +143,9 @@ function gardens(){
    shadow(s*x,0,z,1.7);pool(s*x,0,z,4.8,0xec7630)
   }
   for(let j=0;j<17;j++){
-   const x=(6.8+1.79*j)*s,z=12.27,d=rand(1.3,4.88);
+   // Re-space the same ivy clusters beside the open stair. Keep the seed
+   // sequence intact for the rest of the gardens.
+   const x=s>0?6.8+1.79*j:j<7?-6.8-1.52*j:-22.05-1.49*(j-7),z=12.27,d=rand(1.3,4.88);
    for(let k=0;k<14;k++){
     const size=rand(.22,.82)*(1-k/23);
     orb(x+rand(-.71,.71),.33-k/14*d,z+rand(-.22,.23),size,size,.51,pick([0x284742,0x34604c,0x557848,0x899346]),flat,0,rand(0,3))

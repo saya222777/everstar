@@ -81,7 +81,7 @@ const mountCompanion=(()=>{
   }
   return {model,rig,sample}
  }
- return function mountCompanion(key,parent,legacy){
+ return function mountCompanion(key,parent,legacy,prepare){
   const root=new T.Group();
   root.name='Companion:'+key;root.userData.ready=false;parent.add(root);
   const fallback=Array.isArray(legacy)?legacy:legacy?[legacy]:[];
@@ -91,6 +91,7 @@ const mountCompanion=(()=>{
    if(!library.has(key))library.set(key,load(key));
    library.get(key).then(data=>{
     const result=instance(data);
+    if(prepare)prepare(result.model);
     result.sample(time);root.add(result.model);
     for(const o of fallback)o.visible=false;
     current=result;root.userData.ready=true;renderer.shadowMap.needsUpdate=true

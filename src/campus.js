@@ -3,6 +3,10 @@ const wood=0x683e36,redwood=0x4d2a2b;
 const paths=[[0,0,76,24],[0,27,9,30],[0,47,22,10],[0,-25.5,22,27]];
 // Two broad refuges off the carriageway share the bridge's walking level.
 paths.push([0,31,15.4,5.44]);
+// The western stair and its jetty share one walk strip. The traveller's
+// .7 m bank clearance keeps feet inside both the rails and the planks.
+const mapleDock={x:-19,start:12,foot:21,end:26.073,deck:-4.9865,treads:21};
+paths.push([mapleDock.x,(mapleDock.start+mapleDock.end)/2,2.68,mapleDock.end-mapleDock.start]);
 // Three lakeside landings and a connected walk behind the castle.
 for(const side of [-1,1]){
  paths.push([41*side,-4,6.02,6],[56*side,-17,24,40],
@@ -18,6 +22,8 @@ function campusHeight(x,z) {
   return y*clamp((Math.abs(x)-38)/6,0,1)
  }
  if(z<=-53)return 4;
+ if(z>=mapleDock.start&&z<36&&Math.abs(x-mapleDock.x)<3.3)
+  return mapleDock.deck*clamp((z-mapleDock.start)/(mapleDock.foot-mapleDock.start),0,1);
  if(z>=12)return -clamp((z-12)*.20,0,1.6);
  if(z<=-9 && Math.abs(x)<=5.4)return clamp((-9-z)*.25,0,.75);
  return z<=-12?.75:0;
@@ -92,10 +98,15 @@ function bridge(){
  }
  box(0,-5.3,16,8.5,6.83,8,0x8e7764,stone);
  for(const s of [-1,1]){
-  parapet(21.25*s,0,11.82,33.5);parapet(37.8*s,0,5.5,13,PI/2);parapet(37.8*s,0,-9.5,5,PI/2);
+  const shore=s<0?[[-38,mapleDock.x-1.57],[mapleDock.x+1.57,-4.5]]:[[4.5,38]];
+  for(const [left,right] of shore){
+   const x=(left+right)/2;
+   parapet(x,0,11.82,right-left);
+   wall(x,11.9,right-left,.52,.95)
+  }
+  parapet(37.8*s,0,5.5,13,PI/2);parapet(37.8*s,0,-9.5,5,PI/2);
   parapet(24.45*s,0,-11.85,26.9);
   wall(24.45*s,-12.6,26.9,.9,14);
-  wall(21.25*s,11.9,33.5,.52,.95);
   wall(37.86*s,5.5,.54,13,.98);wall(37.86*s,-9.5,.54,5,.98);
   for(const z of [24.14,37.86]){
    wall(4.3*s,z,.49,8.28,-.67);parapet(4.26*s,-1.6,z,8.28,PI/2)

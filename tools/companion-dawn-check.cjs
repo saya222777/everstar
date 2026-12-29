@@ -6,6 +6,7 @@ async function visit(b,mode){
  const touch=mode==='touch',fail=mode==='fallback',errors=[],hits=[];
  const p=await b.newPage({viewport:touch?{width:390,height:844}:{width:1100,height:686},hasTouch:touch,isMobile:touch});
  p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
+ p.on('console',m=>{if(/shader error|failed to compile/i.test(m.text()))errors.push(m.text())});
  p.on('request',r=>{if(/(DawnMother|CloudCandy)\.glb/.test(r.url()))hits.push(r.url())});
  if(fail)await p.route(/(DawnMother|CloudCandy)\.glb/,r=>r.abort());
  await p.addInitScript(()=>{const next=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>f.name==='frame'?0:next(f)});
@@ -40,6 +41,15 @@ async function visit(b,mode){
   await p.goto(base+'#visit=campus&view=dawnmother',{timeout:120000});
   const entry=await near();
   const a=await wait('DawnMother');
+  for(const [k,name] of [['duoli','朵栗'],['meibing','莓餅']]){
+   const sibling=await wait(name);assert.equal(sibling[0],!fail);
+   if(!fail){assert.equal(sibling[3],19);assert.equal(sibling[2],1)}
+   const pos=await near(k);assert(!pos[2],'blocked viewpoint '+k);
+   await shot(k,1.26)
+  }
+  const family=await near('featherfamily');assert(!family[2]);
+  await shot('family',.08);
+  await near('dawnmother');
   await shot('mother',.72);if(!touch)await shot('wings',.1,['曦羽媽媽',1.78,-3.04,.28,-2.23]);
   const fruit=await near('sunfruit');await shot('orchard');await press();
   const feed=await near('dawnmother');await press();
@@ -55,6 +65,19 @@ async function visit(b,mode){
   }
   assert.equal(a[0],!fail);assert.equal(c[0],!fail);
   if(!fail){assert.equal(a[3],14);assert.equal(c[3],19);assert.equal(a[2],1);assert.equal(c[2],1)}
+  if(!fail){
+   const independent=await p.evaluate(()=>{
+    const bodies=['朵栗','莓餅','CloudCandy'].map(n=>{
+     const asset=scene.getObjectByName('Companion:'+n);
+     return asset.getObjectsByProperty('isSkinnedMesh',true).find(mesh=>mesh.material.map)
+    });
+    const [l,r,baby]=bodies;
+    return [new Set(bodies.map(o=>o.skeleton)).size,new Set(bodies.map(o=>o.material)).size,
+     new Set(bodies.map(o=>o.material.map)).size,l.geometry===r.geometry,l.geometry!==baby.geometry,
+     l.skeleton.getBoneByName('Head')!==r.skeleton.getBoneByName('Head')]
+   });
+   assert.deepEqual(independent,[3,3,1,true,true,true])
+  }
   assert.equal(hits.length,2);
   assert.deepEqual(errors,[])
  }finally{await p.close()}
