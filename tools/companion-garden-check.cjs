@@ -110,10 +110,19 @@ async function check(browser,phone,id,key){
    await p.evaluate(()=>{
     const {byName,part,advance,interact,check}=qa;
     const moth=byName('月露蛾');
+    const beds=byName('月露溫室・混植花徑'),rain=byName('紫藤落瓣');
+    check(beds?.visible&&beds.children.some(o=>o.isMesh&&o.geometry.index.count),'Missing mixed beds');
+    check(rain?.isInstancedMesh&&rain.count>0,'Missing wisteria petals');
+    const layers=[];
+    active.root.traverse(o=>{if(o.isMesh&&o.name==='眠月芙蕖・花輪')layers.push(o)});
+    check(layers.length===4&&layers.every(o=>o.material.map&&o.morphTargetInfluences[0]>.99),'Expected closed lotus');
     check(!moth.visible,'Moth before bloom');
     interact('收集夜露');interact('收集日蜜');
     for(let i=0;i<3;i++)interact('將月鏡轉向滿月');
-    interact('催開眠月芙蕖');advance(3);
+    interact('催開眠月芙蕖');advance(1);
+    check(layers[0].morphTargetInfluences[0]<layers[3].morphTargetInfluences[0],'Petals should open from outside in');
+    advance(2);
+    check(layers.every(o=>o.morphTargetInfluences[0]<.01),'Lotus did not finish opening');
     check(moth.visible&&moth.scale.x>.9,'Moth did not emerge');
     const angle=part('ForeL').quaternion.clone();
     advance(.187);

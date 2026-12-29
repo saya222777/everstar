@@ -72,9 +72,11 @@ function botany(){
  const frond=mat({side:T.DoubleSide});
  const templates={};
  function blade(w,h,angle,color,kind='leaf',roll=0){
-  const geo=templates[kind]??=kind==='fern'?form(2,4,'fern',(u,v)=>[
+  const geo=templates[kind]??=kind==='vine'?form(2,4,'vine',(u,v)=>[
+   (u-.5)*sin(PI*v)**.61,.146*sin(v*PI)-.17*Math.abs(u-.5),v
+  ]):kind==='fern'?form(2,3,'fern',(u,v)=>[
    (u-.5)*Math.pow(sin(PI*v),.731),-.163*Math.sin(v*PI)-.053*Math.abs(u-.5),v
-  ]):form(4,9,kind,(u,v)=>{
+  ]):form(4,7,kind,(u,v)=>{
    const a=u-.5,w=kind==='leaf'?1+Math.sin(v*34)*.067:1;
    return [a*w*sin(PI*v)**.716,.123*sin(PI*v)-.16*Math.abs(a)*sin(PI*v)+.071*sin(v*5.45),v]
   });
@@ -82,8 +84,9 @@ function botany(){
    [dimmer(color,.39),color,dimmer(color,1.57)],(u,v)=>.826+.21*Math.cos(PI*u)+.23*(u===.5))
  }
  function petal(w,h,pitch,colors,style='lotus',roll=0,big=true){
+  const hero=big&&style==='orchid';
   const key=style+(big?'big':'small');
-  const geo=templates[key]??=form(big?10:5,big?15:6,key,(u,v)=>{
+  const geo=templates[key]??=form(hero?10:big?8:4,hero?13:big?11:5,key,(u,v)=>{
    const x=u*2-1,t=v*PI,edge=x*x;
    const lip=style==='lip',orchid=style==='orchid',bell=style==='bell';
    const width=lip?.78*v+.33*sin(t*2)*sin(t):orchid?(1.36*v+.23)*sin(t)**.434:
@@ -131,7 +134,7 @@ function botany(){
  }
  function bell(x,y,z,s,shade){
   at(x,y,z,0,()=>{
-   for(let i=0;i<6;i++)at(0,0,0,i*TAU/6,()=>petal(.493,.676,-1.056,shade,'bell',0,false));
+   for(let i=0;i<5;i++)at(0,0,0,i*TAU/5,()=>petal(.578,.676,-1.056,shade,'bell',0,false));
    for(const d of [-.098,.052,.146]){
     beam(d*.366,0,0,d,-.738,.03,.012,pearl,unlit,4);
     pin(d,-.743,.03,.037,0xffe279)
@@ -147,15 +150,26 @@ function mural(){
  const tex=paint(phone?2048:3072,phone?384:576,c=>{
   const w=4096,h=768,f=phone?.5:.75;c.scale(f,f);
   const sky=c.createLinearGradient(0,0,0,h);
-  ['#090f36','#111b50','#182354','#254481','#6276b8','#da96ac','#4f6096'].forEach((a,i)=>sky.addColorStop(i/6,a));
+  ['#0a1535','#132048','#172655','#38548d','#726eaa','#cb8e9a','#685789'].forEach((a,i)=>sky.addColorStop(i/6,a));
   c.fillStyle=sky;c.fillRect(0,0,w,h);
   for(let j=0;j<w;j+=3){
-   const u=j*TAU/w,y=123+97*sin(3.32*u)+41*sin(8*u)+14*sin(u*24),d=rand(113,241);
+   const u=j*TAU/w,y=142+74*sin(3*u)+37*sin(7*u)+12*sin(u*18),d=197+26*sin(u*21)+rand(-6,6);
    const g=c.createLinearGradient(0,y-d*.225,0,y+d);
-   g.addColorStop(0,'#5b63d500');g.addColorStop(.57,'#8dcaff29');g.addColorStop(.79,'#5deed445');g.addColorStop(1,'#8bfabb00');
+   g.addColorStop(0,'#5b63d500');g.addColorStop(.47,'#8162ff24');g.addColorStop(.78,'#6ae1d535');g.addColorStop(1,'#8bfabb00');
    c.fillStyle=g;c.fillRect(j,0,3,h)
   }
-  for(let j=0;j<1479;j++)compassStar(c,rand(0,w),rand(0,h*.731),rand(.54,3.44),4,'#d6f9ffad');
+  for(let j=0;j<1479;j++)compassStar(c,rand(0,w),rand(0,h*.731),rand(.5,2.98),4,'#d6f9ffae');
+  // A bank of lit cloud, behind the far ridges. Broken edges stay soft at dusk.
+  c.save();
+  for(let i=0;i<76;i++){
+   const t=i*TAU/76,x=i*w/76,y=466+21*sin(5*t)+23*cos(3*t)+12*cos(13*t);
+   const r=146+69*sin(19*t+.7),b=21+17*cos(t*19);
+   c.save();c.translate(x,y);c.scale(r,b);
+   const g=c.createRadialGradient(0,0,.05,0,0,1);
+   g.addColorStop(0,'#ffd7bf32');g.addColorStop(1,'#fab6e100');
+   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  c.restore();
   for(let j=0;j<53;j++){
    const x=rand(0,w),y=rand(340,642);
    c.fillStyle='#c6f1ff1d';
@@ -187,7 +201,7 @@ function moonGarden(){
    }
   }
   const disc=cached('houseMoon',()=>new T.CircleGeometry(1,72));
-  b.emit(disc,matrix(0,30.92,-86,3.525,3.525,1,.314,0,0),0xfff6cd,dusk)
+  b.emit(disc,matrix(0,31.28,-86,3.85,3.85,1,.314,0,0),0xfff6cd,dusk)
  },scene,false);
  const shafts=paint(128,256,(ctx,w,h)=>{
   for(let x=0;x<w;x++){
@@ -202,20 +216,50 @@ function moonGarden(){
  const light=glowMap(halo),mist=glowMap(shafts);
  light.forceSinglePass=mist.forceSinglePass=true;
  batch('月下雙瀑',()=>{
-  plane(0,30.92,-85.6,45,45,0x70424c,light,0,.32);
-  plane(0,30.92,-85.5,18,18,0x89623c,light,0,.32);
+  plane(0,31.28,-85.6,54,54,0xb06472,light,0,.32);
+  plane(0,31.28,-85.5,23,23,0x986e44,light,0,.32);
   for(const s of sides){
    plane(s*8.46,2.86,-10.96,11,9.6,0x60b2b9,light);
    plane(s*8.49,7.86,-10,6.44,23.31,0x82c6fb,mist,0,.31,.316*s);
    plane(s*6.51,8.4,-9.86,1.39,24.36,0xa1ccf4,mist,0,.31,.332*s);
    plane(s*11.5,.78,2.26,8.3,1.69,s===1?0x49dbca:0xffb346,light)
+   plane(5.5*s,11.5,0,7.6,24.8,0x9275a4,mist,0,.14,s*.35)
   }
  },scene,false)
 }
 const ribs=24,radius=22.291,spring=10.33,rise=14.156;
 const domeArc=t=>[0,spring+rise*sin(t),radius*cos(t)];
+// Seen from below, the crown is a water lily in section. The ribs pass
+// through the centre of each leaf and the night sky shows in the gaps.
+function oculus(){
+ const pane=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,
+  transparent:true,opacity:.66});
+ pane.forceSinglePass=true;
+ const leaf=(u,v)=>{
+  const r=1.26+v*10.84,spread=2.127*sin(PI*v)**.83*(.53+.81*v);
+  return [(u*2-1)*spread,spring+rise*Math.sqrt(1-(r/radius)**2)-.638+.134*sin(PI*u)*sin(v*PI),r]
+ };
+ const geo=form(6,14,'moonpane',leaf);
+ for(let j=0;j<12;j++)at(0,0,0,TAU*(j+.75)/12,()=>{
+  gradient(geo,matrix(0,0,0,1,1,1,0,0,0),pane,
+   [0xffe6b5,0x58cbc9,0x7474d0],(u,v)=>.52+.46*sin(u*PI)+.36*v);
+  for(const s of [0,1]){
+   const path=Array.from({length:9},(_,k)=>leaf(s,k/8));
+   filament(path,.068,brass,base,5,11);
+   filament(path.map(([x,y,z])=>[x,y-.062,z]),.029,0xffdb91,unlit,4,11)
+  }
+  beam(0,23.163,7.53,0,22.06,7.53,.031,gold);
+  pin(0,21.826,7.53,.158,0xffdeb1);
+  at(0,23.956,1.365,0,()=>pin(0,0,0,.214,0xffe6aa))
+ });
+ for(const [r,y,c] of [[1.463,23.879,brass],[1.127,23.866,pearl],[.781,23.751,verdigris]])
+  band(0,y,0,r,.113,c,base,36);
+ orb(0,23.754,0,.843,.531,.843,pearl,unlit,1);
+ glow(0,23.224,0,10.4,0xffbf73,.71)
+}
 function brasshouse(plants){
  const graphic=mural(),n=ribs;
+ oculus();
  const shell=cached('glasshouse-shell',()=>{
   const g=new T.PlaneGeometry(1,1,96,24);
   const p=g.attributes.position;
@@ -229,8 +273,8 @@ function brasshouse(plants){
  b.emit(shell,matrix(0,-3,0,5.94,5.94,5.94,0,0,0),0xffffff,graphic);
  cyl(0,-.281,0,22.817,22.817,.554,0x828a8c,floor,64);
  for(const [y,r,t,c] of [[.3,22.205,.368,verdigris],[1.243,22.194,.148,gold],[1.489,22.181,.071,brass],[5.81,22.23,.101,ironwork],
- [9.812,22.29,.169,ironwork],[10.38,22.291,.239,gold],[14.86,21.217,.169,ironwork],[18.733,18.144,.284,ironwork],
- [21.327,14.078,.142,brass],[23.471,8.045,.14,verdigris],[24.253,4.057,.214,gold]])band(0,y,0,r,t,c,base,96);
+ [9.812,22.29,.169,ironwork],[10.38,22.291,.239,gold],[15.339,20.945,.147,ironwork],[18.733,18.144,.284,ironwork],
+ [21.327,14.078,.142,brass],[23.628,8.045,.12,verdigris],[24.253,4.057,.214,gold]])band(0,y,0,r,t,c,base,96);
  for(let j=0;j<n;j++)at(0,0,0,TAU*(j+.5)/n,()=>{
   const arc=Array.from({length:9},(_,k)=>domeArc(k*PI/16));
   filament(arc,j%3===0?.211:.125,ironwork,base,6,16);
@@ -249,12 +293,14 @@ function brasshouse(plants){
     pin(0,8.525,22.014,.201,0xffdd91)
    }
   });
+  // A climbing vine follows the ironwork rather than a string of beads.
   const end=rand(4.599,7.701);
+  const pos=v=>[.486*sin(v*6.27),10.357-v*(10.357-end),21.506+.286*cos(v*6.27)];
+  filament([0,.25,.5,.75,1].map(pos),.044,verdigris,base,4,12);
   for(let i=0;i<14;i++){
-   const v=i/14,a=v*6.27,x=.711*sin(a),y=10.357-v*(10.357-end),z=21.343+.344*cos(a);
-   beam(x,y,z,.711*sin(a+.45),y-(10.357-end)/14,21.343+.344*cos(a+.45),.041,verdigris,base,4);
-   orb(x,y,z,.241,.292,.163,pick(moss),flat,0,a);
-   if(i%4===3)plants.bell(x,y-.027,z-.213,.662,teardrop)
+   const [x,y,z]=pos(i/14),a=i*2.19;
+   at(x,y,z,a,()=>plants.blade(.42,.714,-.75,pick(moss),'vine'));
+   if(i===12||j%3===0&&i===6)plants.bell(x,y,z-.213,.631,teardrop)
   }
  });
  // Pendant pods suspended from the brass gallery, with lights trailing like rain.
@@ -263,8 +309,8 @@ function brasshouse(plants){
   for(let i=0;i<12;i++)at(0,0,0,TAU*(i+.5)/12,()=>{
    const h=y-rand(1.824,5.606);
    beam(0,h,r,0,y,r,.018,gold,base,5);
-   if(i%4===0)beam(0,y,r,0,y+4.914,r,.046,brass);
-   pin(0,h,r,.203,pearl);pin(0,h-.643,r,.112,i%2?0x77d8ff:0xff9ed3)
+   if(i%4===0)beam(0,y,r,0,spring+rise*Math.sqrt(1-(r/radius)**2)-.04,r,.046,brass);
+   hangingLamp(0,h,r,i%3?.64:.86)
   })
  }
 }
@@ -362,21 +408,57 @@ function tracery(){
   }
  })
 }
+// One folded brass cage, lit with a gradient instead of a point light.
+function hangingLamp(x,y,z,s){
+ const pod=form(9,8,'lantern',(u,v)=>{
+  const r=.293*sin(v*PI)**.68*(1.4-.76*v);
+  return [r*cos(TAU*u),v*.931-.476,r*sin(TAU*u)]
+ });
+ gradient(pod,matrix(x,y,z,s,s,s,0,0,0),unlit,[0xffae4e,0xfff4ab,0xffdb92],(u,v)=>.95+.06*cos(u*TAU*5));
+ at(x,y,z,0,()=>{
+  cyl(0,.404,0,.108,.205,.195,brass,base,8);cyl(0,.32,0,.206,.213,.058,gold,base,8);
+  cyl(0,-.406,0,.197,.078,.118,brass,base,8);
+  for(let i=0;i<4;i++)at(0,0,0,i*PI/2,()=>{
+   filament([[0,-.447,.068],[0,-.222,.304],[0,.049,.312],[0,.326,.185]],.018,brass,base,4,5)
+  });
+  pin(0,-.621,0,.102,pearl);
+  plane(0,0,0,3.1,3.1,0xf7a256,litMat)
+ },s)
+}
 function wisteria(plants){
- // Variable-length racemes hang in pairs from the inner brass canopy.
- for(let i=0;i<14;i++)at(0,0,0,(i+.5)*TAU/14,()=>{
-  const a=rand(-.718,.718);
-  const y=15.431,r=12.355;
-  for(let k=-2;k<=2;k++){
-   const w=k*.529,d=rand(1.179,3.881),a0=rand(0,TAU);
-   const pos=f=>[w+sin(a0+f*6.283)*.181,y-f*d,r+.293*cos(a0+f*3.142)];
-   filament([0,.24,.5,.75,1].map(pos),.029,verdigris,base,4,8);
-   for(let j=0;j<12;j++){
-    const f=j/12,[x,y,z]=pos(f),s=.26-.163*f;
-    orb(x,y,z,s,s*1.317,s,j<3?pick(moss):j<8?0x9264bc:0xd0a5eb,j<3?flat:unlit,0,2.4*j)
-   }
-   pin(...pos(1.047),.087,pearl);
-   at(w,y,r,a+k*1.26,()=>plants.blade(.432,1.098,-.541,pick(moss)))
+ // Draped between brass hooks. Each purple bloom is a shallow folded cup,
+ // with the palest buds on the tip of a raceme.
+ const floret=form(6,3,'wisteria',(u,v)=>{
+  const a=TAU*u+v*.58,w=sin(v*PI)*.64+.57*v;
+  return [w*cos(a),-v+.104*v*cos(u*TAU*3),w*sin(a)]
+ });
+ const stalk=(x,y,z,length,k)=>{
+  const pos=u=>[x+.137*sin(u*5+k),y-u*length,z+.153*cos(3*u+k)];
+  filament([0,.31,.66,1].map(pos),.024,verdigris,base,3,5);
+  const count=Math.ceil(length*3.95);
+  const hues=[0x603e97,0x7552a7,0x9b71c3,0xb48ade,0xd0a5ee,0xf1caff];
+  for(let i=0;i<count;i++){
+   const v=i/count,a=i*2.399+k,[x,y,z]=pos(v),w=(.266-.156*v)*(.93+.16*cos(i*3));
+   const col=hues[Math.min(5,Math.floor(v*5+.57+.49*sin(k*5+i*1.4)))];
+   gradient(floret,matrix(x+w*.72*sin(a),y,z+w*.72*cos(a),w,w*1.87,w,-.39,a,.2),unlit,
+    [dimmer(col,.47),col,dimmer(col,1.32)],(u,v)=>.92+.13*cos(u*TAU+k))
+  }
+  if(k%3===0)pin(...pos(1.072),.067,pearl)
+ };
+ for(let bay=0;bay<12;bay++)at(0,0,0,bay*TAU/12,()=>{
+  const path=t=>{
+   const a=(t-.5)*TAU/12,r=12.34-.29*sin(t*PI);
+   return [r*sin(a),15.421-(.92+.34*cos(bay*PI))*sin(t*PI),r*cos(a)]
+  };
+  filament([0,.25,.5,.75,1].map(path),.094,verdigris,base,5,10);
+  for(let j=0;j<18;j++){
+   const t=j/18,[x,y,z]=path(t),k=j+bay*18;
+   for(const d of sides)at(x,y,z,k*1.74+d*1.38,()=>plants.blade(.52,.9+.247*cos(k*1.3),-.53+.47*sin(k),moss[(k+3*d+6)%6],'vine'))
+  }
+  for(let j=0;j<8;j++){
+   const k=bay*8+j,t=(j+.456+.235*sin(5*k))/8,[x,y,z]=path(t);
+   const length=(1.94+1.46*cos(PI*t)**2+.865*sin(k*9.74)+.463*sin(k*4.12))*(bay===6?.64:1);
+   stalk(x,y,z+.306*sin(k*8),length,k)
   }
  })
 }
@@ -414,6 +496,33 @@ function terrace(){
    ctx.beginPath();ctx.moveTo(8,-.21);ctx.lineTo(22,-.62);ctx.lineTo(22,.62);ctx.lineTo(8,.21);ctx.fill();
    ctx.rotate(TAU/24)
   }
+  // Paint low, diffused reflections of the glass panes directly into
+  // the tile atlas. The larger uninterrupted shapes keep the aisle quiet.
+  ctx.save();
+  for(let j=0;j<24;j++){
+   ctx.rotate(TAU/24);
+   const glow=ctx.createRadialGradient(11.9,0,0,11.9,0,6.814);
+   glow.addColorStop(0,j%3?'#a4f0ed21':'#ffc8a831');glow.addColorStop(1,'#c7c4ed00');
+   ctx.fillStyle=glow;
+   ctx.beginPath();ctx.moveTo(6,-.72);ctx.lineTo(17.6,-1.97);ctx.lineTo(17.6,1.97);ctx.lineTo(6,.72);ctx.fill()
+  }
+  const shade=ctx.createRadialGradient(0,0,7.26,0,0,22.4);
+  for(const [p,col] of [[0,'#101430db'],[.037,'#1311348b'],[.124,'#15183700'],[.438,'#21123700'],[.776,'#1915357c'],[1,'#091f33d3']])shade.addColorStop(p,col);
+  ctx.fillStyle=shade;ctx.fillRect(-23,-23,46,46);
+  for(let i=0;i<20;i++){
+   if(i===0||i===19||i===9||i===10)continue;
+   ctx.save();ctx.rotate((i+.5)*TAU/20);
+   const g=ctx.createRadialGradient(0,19.2,1.95,0,19.2,4.219);
+   g.addColorStop(0,'#111229eb');g.addColorStop(1,'#13244800');
+   ctx.fillStyle=g;ctx.fillRect(-5,14,10,10);ctx.restore()
+  }
+  ctx.restore();
+  // A few petals have gathered just outside the inlaid ring.
+  for(let i=0;i<137;i++){
+   const a=i*2.399,r=12.46+2.282*cos(i*3.7)+.641*sin(22.26*i);
+   ctx.fillStyle=i%3?'#ffd4e45c':'#c6bdf275';ctx.beginPath();
+   ctx.ellipse(r*sin(a),r*cos(a),.094,.042,a*3.4,0,TAU);ctx.fill()
+  }
   for(let j=0;j<4;j++){
    // Four shallow moon inlays guide the eye from the door to the water.
    ctx.save();ctx.translate(11.93,0);ctx.scale(.77,.77);
@@ -439,6 +548,15 @@ function terrace(){
  }
  band(0,.618,0,7.285,.044,gold,base,96);
  band(0,.655,0,7.116,.033,0x85f8ef,unlit,96);
+ // Small copper lamps rest on the stone lip, clear of the aisles.
+ for(const side of sides)for(const a of [.926,2.19])at(0,0,0,side*a,()=>{
+  const z=7.211;
+  cyl(0,.652,z,.238,.285,.102,ironwork,base,12);
+  cyl(0,.747,z,.162,.235,.114,brass,base,12);
+  hangingLamp(0,1.063,z,.68);
+  pool(0,.664,z-.652,2.387,0xb06a3d);
+  for(const d of sides)at(d*.174,.721,z,0,()=>pin(0,0,0,.046,gold,base))
+ });
  obstacle(0,0,7.394,.65);
  for(const [w,z,d] of [[21.01,-16.737,4.14],[15.24,-19.424,1.719],[8.81,-20.832,1.279]]){
   box(0,1.421,z,w,2.84,d,0x536272,stone);
@@ -474,7 +592,36 @@ function terrace(){
   obstacle(24.611*sin(a),24.611*cos(a),2.666,25)
  }
 }
-function cascade(plants,s){
+// The cascades share a single piece of silk animated in the direction
+// of the drop. The water breaks into small ribbons at the two stone lips.
+function springWater(clock){
+ return new T.ShaderMaterial({uniforms:{clock},side:T.DoubleSide,
+  vertexShader:`
+   varying vec2 st;
+   void main(){
+    st=vec2(uv.x,1.-uv.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 st;
+   uniform float clock;
+   void main(){
+    float x=st.x, y=st.y, t=clock*1.1;
+    float q=x+.0024*sin(24.*x+7.*y-4.*t);
+    float silk=.47+.22*sin(73.*q)+.18*cos(136.*q)+.13*sin(248.*q);
+    float v=y-t+.17*sin(94.*q)+.12*cos(65.*q);
+    float thread=.7+.3*sin(v*5.9+sin(x*39.));
+    float froth=1.-smoothstep(.0,.13,min(y,1.-y));
+    float frosty=smoothstep(.76,.98,y+.035*sin(48.*x-t*6.));
+    vec3 c=mix(vec3(.012,.133,.242),vec3(.105,.642,.673),silk*thread+.12*y);
+    c+=vec3(.24,.6,.56)*(.58*froth+frosty*.5+.19*smoothstep(.7,1.,silk));
+    c+=vec3(.54,.77,.75)*smoothstep(.886,.974,silk)*(.5+.5*sin(22.*v));
+    gl_FragColor=vec4(c,1.);
+    #include <colorspace_fragment>
+   }`
+ })
+}
+function cascade(plants,s,waterfall){
  const x=7.991*s;
  at(x,0,-10.682,0,()=>{
   box(0,1.319,-2.025,6.487,2.731,4.052,0x4d7782,stone);
@@ -495,34 +642,49 @@ function cascade(plants,s){
    }
    plants.lotus(2.297*dir,1.517,2.114,.722,teardrop)
   }
-  const fall=form(33,16,'fall',(u,v)=>[(u-.5)*4.659,3.306-v*v*2.431,.082+1.651*v+.079*sin(u*21.784)]);
-  gradient(fall,matrix(0,0,0,1,1,1,0,0,0),unlit,[0x66f1f7,0x308fcf,0x9dfbf3],
-   (u,v)=>.692+.173*cos(296*u)+.159*sin(181*u+.245*v));
-  for(let i=0;i<24;i++)orb(rand(-2.214,2.214),.947,rand(1.67,1.883),rand(.11,.314),rand(.056,.279),.294,
-   pick([0xa2f1ff,0xb3ffe3,0x69dfe9]),unlit);
-  glow(0,1.01,2.119,5.432,0x78ffe2,.417)
+  // A shallow bronze arch, partly hidden in the moss.
+  for(const d of sides){
+   const pts=[[2.49,3.46],[2.01,4.18],[1.18,4.37],[.47,4.75],[0,5.071]];
+   for(const [r,y,col] of [[.087,0,verdigris],[.029,.091,gold]])
+    filament(pts.map(([x,h])=>[d*x,h+y,.339]),r,col,base,5,10);
+   for(let i=0;i<3;i++){
+    const x=d*(.887+i*.637);
+    plants.fern(x,3.231,.006,.93+i*.21,d*(i*.7-.63));
+    at(x,3.214,.086,.66*d,()=>plants.blade(.52,.913,-.454,moss[i]))
+   }
+  }
+  pin(0,4.997,.343,.162,gold,base);beam(0,4.772,.343,0,4.36,.343,.019,brass);
+  hangingLamp(0,3.933,.343,.838);
+  const fall=form(32,12,'fall',(u,v)=>[(u-.5)*(4.542+.107*v),3.314-v*v*2.432,.083+1.651*v+.051*sin(u*21.784)]);
+  b.emit(fall,matrix(0,0,0,1,1,1,0,0,0),0xffffff,waterfall);
+  for(let i=0;i<18;i++)orb(rand(-2.214,2.214),.949,rand(1.67,1.883),rand(.11,.263),rand(.036,.114),.198,
+   pick([0x94dfec,0xa2e4dc,0x74cede]),unlit);
+  glow(0,1.01,2.119,5.432,0x78ffe2,.292)
  });
  wall(x,-11.626,6.337,6.976,3.44)
 }
-function water(api){
- const surface=new T.ShaderMaterial({uniforms:{uTime:{value:0}},
+function water(api,clock){
+ const surface=new T.ShaderMaterial({uniforms:{uTime:clock},
  vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:[
   'varying vec2 p;uniform float uTime;void main(){',
-  'float t=uTime*.79;float r=length(p);',
-  'vec2 a=p*vec2(5.,11.)+vec2(1.87*sin(2.1*p.y+2.*t),1.66*cos(1.37*p.x-t));',
+  'float t=uTime*.67;float r=length(p);',
+  'vec2 a=p*vec2(3.,9.)+vec2(1.78*sin(2.1*p.y+t),1.36*cos(1.61*p.x-t));',
   'float y=.33*(sin(a.x+t)+sin(a.y+t*1.3)+sin((a.y-a.x)*1.45-t));',
-  'vec3 c=mix(vec3(.011,.036,.203),vec3(.014,.264,.346),smoothstep(.4,7.2,r));',
-  'c+=vec3(.046,.133,.172)*smoothstep(.02,.82,y);',
-  'c+=vec3(.042,.12,.145)*smoothstep(.635,1.,sin(7.*r-3.*t+y*2.2));',
-  'c+=vec3(1.,.74,.51)*smoothstep(.79,.975,y);',
-  'c+=vec3(.601,.073,.352)*exp(-.263*dot(p,p));',
+  'float shimmer=sin(7.6*r-4.2*t+y*1.37)*.5+.5;',
+  'vec3 c=mix(vec3(.016,.075,.167),vec3(.015,.268,.312),smoothstep(2.,7.1,r));',
+  'c+=vec3(.025,.086,.105)*smoothstep(.18,.85,y);',
+  'c+=vec3(.064,.18,.175)*smoothstep(.81,1.,shimmer)*(.16+.45*y+.31*cos(1.2*r-.91*t));',
+  'c+=vec3(1.,.81,.59)*smoothstep(.77,.958,y);',
+  'float lobe=clamp(1.-abs(r-2.21+.632*y)*.236,0.,1.);',
+  'c+=vec3(.47,.084,.167)*lobe*lobe*(.76+.33*sin(14.*p.y+3.2*y+t));',
+  'c+=vec3(.177,.42,.416)*smoothstep(7.,7.17,r);',
   'gl_FragColor=vec4(c,1.);',
   '#include <colorspace_fragment>', '}'
  ].join('\n')});
  const pool=new T.Mesh(new T.CircleGeometry(7.163,96),surface);
  pool.position.y=.658;pool.rotation.x=-PI/2;scene.add(pool);
- const spray=specks(278,0x84fbff,.397).points;
+ const spray=specks(166,0xaeffff,.237).points;
  api.tick(t=>{
   surface.uniforms.uTime.value=t;
   for(let i=0;i<spray.count;i++){
@@ -534,6 +696,157 @@ function water(api){
  })
 }
 
+// Pendulous flowers on a single bent stalk. The six curled lobes are
+// part of the cup itself, so the star-shaped stamens can be seen from below.
+function moonBells(plants,{i,large}){
+ const turn=i%2?1:-1,top=large?6.594:5.578+.588*sin(i*8);
+ const petal=form(36,9,'walkBell',(u,v)=>{
+  const a=u*TAU,flute=cos(a*6),edge=v**4;
+  const r=(.033+.693*sin(v*PI)**.61+.634*edge)*(.928+.078*flute+.131*edge*(1-flute));
+  return [r*cos(a),-1.45*v+.092*edge*flute,r*sin(a)]
+ });
+ const hues=[[0x5b4996,0xaa9ddd,0xffefc9],[0x326b84,0x7ec6c8,0xfff7c8],[0x66539d,0xcdabef,0xffdfce]];
+ function cup(x,y,z,s,k){
+  at(x,y,z,turn*.197,()=>{
+   gradient(petal,matrix(0,0,0,1,1,1,0,0,0),unlit,hues[k],
+    (u,v)=>.843+.211*cos(6*u*TAU)+.118*sin(TAU*u)+.053*v);
+   // Warm thread inside the open lip.
+   const line=[];
+   for(let j=0;j<=36;j++){
+    const a=j*TAU/36,c=cos(6*a),r=.667*(1.059-.053*c);
+    line.push([r*cos(a),-1.439+.092*c,r*sin(a)])
+   }
+   filament(line,.014,0xffd787,unlit,3,36);
+   for(let n=0;n<4;n++)at(0,0,0,n*PI/2,()=>{
+    const length=n===0?1.94:1.67+.12*sin(n*4);
+    beam(0,-.237,.093,0,-length,.213,.017,0xffcb73,unlit,4);
+    pin(0,-length,.213,.074,0xffeda6)
+   });
+   for(let n=0;n<5;n++)at(0,.066,0,n*TAU/5,()=>plants.blade(.224,.446,-.488,0x498e73,'vine'));
+   orb(0,-.023,0,.14,.108,.139,0x83b979,base,1)
+  },s,-.24,.127*turn)
+ }
+ const stem=[[0,.637,-.128],[-.388*turn,top*.535,-.26],[-.284*turn,top*.927,-.33],
+   [.47*turn,top+.32,.016],[1.04*turn,top,.574],[1.032*turn,top-.537,.896]];
+ filament(stem,.083,0x438263,base,7,22);
+ cup(...stem[5],large?1.14:.972,i%3);
+ const x=-1.663*turn,y=top*.67+1.29+.144*sin(i*3.48);
+ const twig=[stem[1],[-.934*turn,y-.038,-.135],[x,y+.235,.276],[x,y,.627]];
+ filament(twig,.04,0x609461,base,5,12);
+ cup(...twig[3],.618,(i+1)%3);
+ for(let n=0;n<4;n++){
+  const k=n%2?1:-1;
+  at(...stem[n<2?1:2],k*turn*(1.27+n*.33),()=>plants.blade(.76-.065*n,1.787-.141*n,.293+.107*n,[0x337963,0x278975,0x63a460,0x45947d][n]))
+ }
+ const bud=[-.63*turn,top-.276,-.64];
+ filament([stem[2],[-.484*turn,top+.094,-.471],[-.616*turn,top+.016,-.638],bud],.029,0x5b9469,base,4,8);
+ orb(...bud,.206,.364,.208,0x9fc4c2,base,1)
+}
+function hydrangea(plants,{i,h,large},mode='tall'){
+ const turn=i%2?1:-1;
+ const purple=[0x65518f,0xb29bdf,0xffddd2],blue=[0x3f6395,0x7dafdd,0xc5f3f2],rose=[0x965999,0xe6a2c1,0xffdfc5];
+ const mint=[0x51818b,0x99cdc0,0xffefc1],palette=[blue,purple,mint,rose,purple,blue];
+ // Four scalloped sepals share a centre and cup around the pollen.
+ const flower=cached('glasshouseFloret',()=>{
+  const g=new T.CircleGeometry(1,32),pos=g.attributes.position,uv=g.attributes.uv;
+  pos.setXYZ(0,0,.047,0);uv.setXY(0,.5,1);
+  for(let j=1;j<=33;j++){
+   const u=(j-1)/32,a=u*TAU,flute=Math.abs(sin(2*a))**.455;
+   const w=(.195+.81*flute)*(1-.058*cos(8*a));
+   pos.setXYZ(j,w*sin(a),.186+.091*sin(4*a)+.055*cos(a),w*cos(a));
+   uv.setXY(j,u,.33+.17*sin(a*4)-.14*flute)
+  }
+  g.computeVertexNormals();return g
+ });
+ const pollen=cached('glasshousePollen',()=>new T.OctahedronGeometry(1,0));
+ const cushion=form(12,7,'cloudShade',(u,v)=>[
+  .794*cos(u*TAU)*sin(v*PI),-.792*cos(v*PI),.794*sin(u*TAU)*sin(v*PI)
+ ]);
+ function head(x,y,z,r,colors,n){
+  const stem=[[x*.42,.63,-.112],[x*.74+.274,y*.572,-.016],[x,y-.196,z],[x,y,z]];
+  filament(stem,.053,0x397566,base,5,10);
+  for(const s of sides)at(...stem[1],1.347*s,()=>plants.blade(.956,1.664,.28,0x427e66));
+  // Place the florets on a dome. Give every one its own tangent frame,
+  // with the four bracts opening along the surface of the cluster.
+  at(x,y,z,0,()=>{
+   gradient(cushion,matrix(0,0,0,1,1,1,0,0,0),unlit,[colors[0],colors[0],colors[1]],(u,v)=>.613+.569*v);
+   for(let j=0;j<n;j++){
+    const v=1-1.996*(j+.472)/n,rad=Math.sqrt(1-v*v);
+    const spin=j*2.399+i,az=Math.acos(v);
+    const size=(.428+.041*sin(j*4.237+i))*Math.sqrt(32/n);
+    const level=.835+.249*v+.142*sin(j*2.654+i);
+    at(sin(spin)*rad*.896,v*.871,cos(spin)*rad*.896,spin,()=>{
+     gradient(flower,matrix(0,0,0,1,1,1,0,spin*.633,0),unlit,colors,
+      (u,t)=>level*(.803+.141*cos(TAU*u)+.21*t));
+     b.emit(pollen,matrix(0,.127,0,.138,.142,.138,0,.01*j,0),j%3===0?0xfff6bd:0xffcd7f,unlit)
+    },size,az)
+   }
+  },r,-.22)
+ }
+ if(mode==='back'){
+  head(i===12?1.04:-.89,4.018,-1.075,1.193,i===4?purple:blue,36);
+  return
+ }
+ if(mode==='low'){
+  head(-turn*1.13,2.242,.712,.794,palette[(i+2)%6],19);
+  head(turn*1.789,large?2.41:2.051,.355,.589,palette[(i+4)%6],14);
+  return
+ }
+ const tall=h?3.04:3.392+.571*cos(i*1.65);
+ head(.377*turn,tall,-.27,1.193,palette[i%6],36);
+ head(-1.167*turn,tall*.682,.521,.828,palette[(i+1)%6],21);
+ if(i%4===0)head(1.284*turn,tall*.568,1.081,.589,palette[(i+2)%6],14)
+}
+// Alternate upright bells, rounded clusters and low stars. Leave the two
+// specimen orchids as the highest, most saturated flowers around the pool.
+function mixedBed(plants,bed){
+ const {i}=bed,index=Math.min(i,19-i),turn=i%2?1:-1;
+ const colors=[0xc48053,0xffdd9a,0xfffadd];
+ function star(j,x,y,z,outward=true){
+  const a=j*2.399+i;
+  filament([[.184*x,.619,.184*z],[x*.65,y*.793,z*.62],[x,y,z]],.024,0x5ba476,base,4,7);
+  at(x,y,z,outward?Math.atan2(x,z)*.45+.209*sin(a):a*.117,()=>{
+   for(let k=0;k<6;k++)at(0,0,0,k*TAU/6,()=>plants.petal(.511,.887,.294,j%3===1?[0x685086,0xd9b5dc,0xffe7f1]:colors,'lotus',0,false));
+   orb(0,.024,0,.219,.169,.212,0xffaf48,unlit,1)
+  },.41+.102*sin(j*7.21),.964+.198*sin(j),.29*cos(i*2.6+j))
+ }
+ if(index===1||index===3||index===6){
+  moonBells(plants,bed);
+  hydrangea(plants,bed,'low');
+  star(2,turn*1.866,2.111+.107*cos(i),1.687);
+  star(4,turn*.854,2.268+.106*cos(i),1.762);
+  star(6,-turn*.146,1.918+.173*sin(i),1.911);
+  star(7,-turn*1.207,1.923+.144*cos(i),1.969)
+ }else if(index===2||index===5||index===8){
+  hydrangea(plants,bed);
+  star(1,turn*1.68,2.347+.19*cos(i),1.141);
+  star(3,turn*.577,1.92+.288*sin(i),1.824);
+  star(5,-turn*.189,1.684,1.967)
+ }else{
+  if(i!==15)hydrangea(plants,bed,'back');
+  for(let j=0;j<7;j++){
+   const a=j*2.399+i,r=j%2?1.5:.91;
+   star(j,r*sin(a),2.608+.788*cos(j*1.32+i),r*cos(a),false)
+  }
+  star(7,1.585,3.558,.347);
+  star(8,-1.219,2.85,1.448);
+  star(9,1.263,2.229,1.314);
+  for(const s of sides)plants.fern(s*.82,1.274,0,2.123,s*.879)
+ }
+ const leaf=form(3,5,'pathLeaves',(u,v)=>{
+  const a=u*2-1,s=sin(PI*v)**.716;
+  return [a*.39*s,.29*s+.129*v-.158*a*a*s,v]
+ });
+ for(let j=0;j<6;j++){
+  const a=j*TAU/6+i*.18;
+  const size=.713+.321*sin(3.6*j+i);
+  const shade=j%2?0x478874:0x367563;
+  at(1.458*sin(a),.768,1.458*cos(a),a+.319*sin(j),()=>{
+   for(const d of [-1,1])gradient(leaf,matrix(0,0,0,size*.724,size,size,d*.111,d*.49,.231*d),
+    unlit,[0x23474c,shade,0x76b88b],(u,v)=>.618+.226*v+.13*(u===.5))
+  })
+ }
+}
 function garden(plants){
  for(let i=0;i<20;i++){
   const a=(i+.5)*TAU/20,s=sin(a),c=cos(a);
@@ -546,22 +859,20 @@ function garden(plants){
     cyl(0,.254,0,diam,diam*.835,.519,0x254352,stone,18);
     cyl(0,.514,0,diam*1.04,diam,.136,brass,base,18);
     cyl(0,.595,0,diam-.052,diam,.138,0x39402c,base,18);
-    const col=pick([[0x5f437e,0xb77cc5,0xffacda],[0x512f69,0xbd748e,0xffccac],[0x293586,0x6888cf,0x9ce8e5],[0x575bbc,0x8c95ef,0xffebb7]]);
-    const height=h?4.654:large?7.064:rand(4.562,6.557),d=rand(.114,1.219);
-    const control=[[0,.562,0],[-.773,height*.398,-.32],[.367,height*.791,-.774],[d,height+.343,.119],[d-.247,height,1.017]];
-    filament(control,.126,0x338256,base,7,18);
-    filament(control.map(([x,y,z])=>[x+.116,y,z]),.025,gold,base,4,17);
-    for(let k=0;k<3;k++){
-     const [x,y,z]=control[k+1];
-     at(x,y,z,k%2?.977:-1.239,()=>plants.blade(1.178,2.381,.167+.19*k,pick(moss)))
-    }
-    plants.orchid(d-.247,height,1.017,-.444,large?2.033:1.48,col);
-    filament([control[1],[-1.637,height*.737,.151],[-1.697,height*.686,1.657]],.084,0x5aad67);
-    plants.orchid(-1.697,height*.686,1.657,-.141,.892,col);
-    plants.rosette(0,.722,0,2.56,9);
+    const col=pick([[0x4c3c70,0x9461a3,0xe695bd],[0x512f69,0xb07287,0xfac59d],[0x323e74,0x617fbd,0x89cfcc],[0x494f88,0x7f87ca,0xf1d8b3]]);
+    // Keep each bed's seeded colours and the spacing of the pond lilies.
+    // The old orchids used one or two stem samples, then five for leaves
+    // and flowers. The mixed bed's extra ferns draw from a separate stream.
+    for(let j=0;j<(h||large?1:2);j++)rand();
+    const bedSeed=seed;
+    mixedBed(plants,{i,h,large});
+    seed=bedSeed;
+    for(let j=0;j<5;j++)rand();
+    const nearDoor=i===1||i===18;
+    plants.rosette(0,.722,0,nearDoor?1.93:2.56,9);
     for(let k=0;k<4;k++){
-     const x=1.841*sin(k*1.569),z=1.833*cos(k*1.569);
-     plants.fern(x,.677,z,rand(1.531,2.524),1.571*k+.142);
+     const spread=nearDoor?1.59:1.833,x=spread*sin(k*1.569),z=spread*cos(k*1.569);
+     plants.fern(x,.677,z,rand(1.531,2.524)*(nearDoor?.632:1),1.571*k+.142);
      if(k<2)plants.rosette(x,.699,z,.924,5);
      for(let j=0;j<3;j++){
       const height=rand(.476,1.478),px=x+rand(-.5,.5),pz=z+rand(-.4,.4);
@@ -573,19 +884,120 @@ function garden(plants){
   });
   obstacle(s*r,c*r,diam,3.564+h)
  }
- // Floating discs and the asymmetric cleft at the base of each water lily.
- for(let j=0;j<42;j++){
-  const a=j*2.399,r=rand(3.4,6.794),x=r*sin(a),z=r*cos(a),s=rand(.357,.762);
-  at(x,.674+rand(.001,.029),z,rand(0,TAU),()=>{
-   const points=[[0,0]];
-   for(let i=0;i<=22;i++){
-    const a=i*6.034/22;points.push([cos(a),sin(a)])
-   }
-   at(0,0,0,0,()=>face(points,0,pick(moss),dark,.041),1,-PI/2);
-   for(let k=1;k<8;k++)beam(0,.054,0,cos(k*.793)*.911,.047,sin(k*.793)*.911,.012,0x82c66a,base,3);
-   if(j%3===0)plants.lotus(0,.069,0,rand(.74,1.15),j%2?plum:teardrop)
+ // Each curled pad has a notch, a soft contact shadow and a free
+ // margin around the neighbouring pads, even after the flowers open.
+ const pad=form(24,4,'pad',(u,v)=>{
+  const a=.146+u*5.99,k=v*(.97-.084*cos(a)+.028*sin(5*a));
+  return [k*sin(a),.009+.046*v**4*(1+.53*cos(a*3)),k*cos(a)]
+ });
+ // The two flowers flanking the mixing bowl also need room on the
+ // water. Reserve their pads before scattering the others.
+ const pads=sides.map(s=>({x:s*.994,z:6.584,s:.417}));
+ for(const {x,z,s} of pads)
+  gradient(pad,matrix(x,.671,z,s,s,s,0,PI,0),unlit,[0x1b4a50,0x499879,0x87c893],()=>.77);
+ for(let j=0;j<80&&pads.length<39;j++){
+  const a=j*2.4,r=rand(4.068,6.49),x=r*sin(a),z=r*cos(a),s=rand(.393,.765);
+  if(r+s>7.023||pads.some(p=>Math.hypot(x-p.x,z-p.z)<1.082*(s+p.s)))continue;
+  pads.push({x,z,s});
+  at(x,.671,z,rand(0,TAU),()=>{
+   const hue=pick([0x389889,0x499879,0x58a682,0x3b8371]);
+   gradient(pad,matrix(0,0,0,1,1,1,0,0,0),unlit,[0x1b4a50,hue,0x87c893],(u,v)=>.55+.227*v+.109*sin(9*u)+.073*cos(u*TAU*8));
+   shadow(0,-.017,0,2.66);
+   if((pads.length-2)%3===0)plants.lotus(0,.042,0,.937,pads.length%2?plum:teardrop)
   },s)
  }
+}
+// The two small stations by the door catch warm light from the same
+// lanterns as the canopy. Tools are silhouettes first, with a few brass rims.
+function pottingBench(plants,side){
+ const timber=0x81443a,oak=0xb66e4a,ink=0x265155,clay=0xc96d48;
+ function pot(x,y,z,scale,flower){
+  at(x,y,z,x,()=>{
+   shadow(0,0,0,.947);
+   cyl(0,.224,0,.321,.234,.432,clay,base,12);
+   cyl(0,.411,0,.349,.349,.106,0xf3a16c,base,12);
+   cyl(0,.469,0,.315,.311,.018,0x4b3634,base,12);
+   for(let i=0;i<6;i++)at(0,.465,0,i*2.393,()=>plants.blade(.27,.49+.153*cos(i*1.4),.24+.126*i,moss[i],'vine'));
+   if(flower){
+    filament([[0,.412,0],[.086,.913,-.07],[-.014,1.006,.071]],.021,verdigris,base,4,5);
+    plants.lotus(-.014,1.006,.071,.324,flower)
+   }
+  },scale)
+ }
+ function can(){
+  cyl(0,.276,0,.339,.392,.521,0x397673,base,20);
+  for(const y of [.067,.526])cyl(0,y,0,y>.2?.357:.401,y>.2?.357:.401,.038,gold,base,20);
+  cyl(0,.554,0,.292,.294,.022,0x123746,base,18);
+  beam(-.248,.132,0,-.846,.684,0,.112,verdigris,base,10,.047);
+  beam(-.816,.657,0,-.936,.768,0,.051,brass,base,10,.131);
+  beam(-.932,.764,0,-.952,.782,0,.136,gold,base,12);
+  filament([[.308,.479,0],[.529,.541,0],[.623,.356,0],[.573,.193,0],[.364,.129,0]],.043,gold,base,5,12);
+  filament([[.18,.49,-.23],[0,.872,-.305],[-.086,.983,0],[0,.872,.305],[.18,.49,.23]],.034,gold,base,5,11);
+  pin(0,.282,.372,.078,pearl,base)
+ }
+ function journal(){
+  for(const s of sides)at(0,0,0,0,()=>{
+   box(.318*s,.036,0,.635,.072,.786,0x663342);
+   box(.318*s,.087,0,.586,.085,.726,0xffde96);
+   box(.318*s,.133,0,.604,.012,.738,0xfff0be);
+   if(s===1){
+    for(let i=0;i<6;i++)box(.297,.142,-.226+.083*i,.439-.052*(i%3),.008,.014,0x845651)
+   }else{
+    beam(-.27,.147,.241,-.374,.147,-.159,.012,ink,base,4);
+    for(const d of sides)orb(-.315+.063*d,.148,.082*d,.106,.009,.041,0x458678,base,0,.441*d);
+    for(let j=0;j<5;j++)orb(-.374+.077*sin(j*TAU/5),.149,-.136+.077*cos(j*TAU/5),.057,.009,.059,0xca5475,base)
+   }
+  },1,0,s*.113);
+  box(.153,.14,.384,.04,.023,.248,0xbd3b4d)
+ }
+ at(side*4.541,0,1.641,-.214*side,()=>{
+  shadow(0,0,0,5.86,2.658);
+  for(const d of sides)for(const v of sides){
+   box(d*1.473,.533,.419*v,.143,1.066,.149,timber);
+   box(d*1.473,.111,.419*v,.168,.119,.174,brass)
+  }
+  for(let j=-1;j<2;j++)box(0,1.036,j*.402,3.451,.13,.391,oak);
+  box(0,.913,.487,3.245,.176,.076,timber);
+  box(0,.224,0,3.224,.082,1.039,timber);
+  box(0,.989,.585,3.442,.032,.049,gold);
+  // Uprights frame a lamp and support a small tray of seedlings.
+  for(const d of sides){
+   box(d*1.502,1.978,-.495,.121,1.842,.11,ink);
+   beam(d*1.502,2.148,-.495,d*.921,2.789,-.495,.029,brass)
+  }
+  box(0,2.837,-.495,3.269,.124,.143,ink);
+  const lx=-1.191*side;
+  beam(lx,2.853,-.401,lx,2.459,-.401,.015,brass);
+  hangingLamp(lx,2.141,-.409,.661);
+  plane(lx,2.111,-.576,4,4,0xde7750,litMat);
+  pool(lx,.002,.755,4.945,0x8a5324);
+  shadow(side*.194,1.102,.01,1.664,1.193);
+  plane(lx,1.116,0,2.49,1.165,0x71361d,litMat,0,-PI/2);
+  if(side===1){
+   at(.266,1.108,.029,.573,can,.931);
+   pot(1.191,1.103,.044,.783,mango);
+   pot(-1.236,1.103,.043,.73,null);
+   pot(.154,.269,.136,.78,null);
+   for(let i=0;i<3;i++)at(.923,.27+i*.176,-.048,.087*i,()=>{
+    cyl(0,.218,0,.316,.216,.428,clay);
+    cyl(0,.41,0,.342,.341,.086,0xef9854)
+   })
+  }else{
+   at(.288,1.109,.023,-.129,journal);
+   pot(-1.187,1.102,-.011,.869,plum);
+   at(1.286,1.101,.023,0,()=>bottle(0,0,0,0x409e93),.563);
+   for(let i=0;i<3;i++)at(-.61,.336+.152*i,-.021,.11*i,()=>{
+    box(0,0,0,.858,.137,.635,[timber,ink,0x6f3c4c][i]);
+    box(0,0,.014,.817,.09,.636,0xf4cd90)
+   })
+  }
+  const sx=side*.734;
+  box(sx,2.207,-.384,1.518,.107,.48,oak);
+  for(const d of sides){
+   beam(sx+d*.622,2.25,-.229,sx+d*.62,2.817,-.497,.014,gold,base,4);
+   pot(sx+d*.371,2.264,-.37,d===1?.526:.489,null)
+  }
+ })
 }
 function entrance(plants){
  at(0,0,21.457,PI,()=>{
@@ -601,10 +1013,20 @@ function entrance(plants){
    box(.921*s,1.883,.137,1.551,3.676,.144,0x5b3938);
    box(.921*s,1.845,.206,1.417,3.355,.039,brass);
    box(.921*s,1.849,.229,1.327,3.244,.058,0x4b3240);
+   box(.92*s,2.66,.277,1.129,1.492,.029,brass);
+   box(.92*s,2.66,.297,1.032,1.389,.028,0x235962);
+   for(const d of sides){
+    const stem=[[.92,2],[.92+d*.348,2.571],[.92+d*.26,2.997],[.92,3.346]];
+    filament(stem.map(([x,y])=>[x*s,y,.327]),.021,gold,base,4,9)
+   }
+   pin(.92*s,2.671,.332,.115,pearl);
+   box(.92*s,.953,.273,1.076,.678,.057,0x75443b);
+   orb(.457*s,1.725,.321,.068,.078,.066,brass,base,1);
    ring(.457*s,1.567,.332,.171,.028,gold);
    for(const y of [.513,2.393,3.259])beam(1.694*s,y,.301,1.147*s,y,.301,.052,ironwork);
-   plants.fern(2.403*s,0,.241,1.942,s*.471);
-   plants.rosette(2.316*s,0,.327,1.477)
+   pottingBench(plants,s);
+   plants.fern(2.265*s,0,.16,1.214,s*.429);
+   plants.rosette(2.294*s,0,.374,.826)
   }
   ring(0,4.316,.187,1.016,.056,gold);
   ring(0,4.316,.193,.893,.044,pearl,unlit);
@@ -614,7 +1036,27 @@ function entrance(plants){
   pin(0,4.316,.311,.127,pearl);
   glow(0,4.313,.779,4.183,0xff9352,.581)
  });
+ for(const s of sides)wall(s*4.541,19.816,3.451,1.688,2.941);
  wall(0,21.457,3.896,.546,5.449)
+}
+function ampoule(){
+ // Rolled glass shoulder, narrow throat and a warm cork.
+ const flask=form(20,12,'phial',(u,v)=>{
+  const a=u*TAU,w=.343*sin(PI*v)**.57;
+  return [w*cos(a),.84*v-.417,w*sin(a)]
+ });
+ const colors=[0x203b53,0x356478,0x98d6cf];
+ gradient(flask,matrix(0,0,0,1,1,1,0,0,0),unlit,colors,(u,v)=>.63+.24*sin(TAU*u)+.1*cos(u*TAU*3));
+ cyl(0,-.457,0,.313,.168,.288,ironwork,base,12);
+ cyl(0,-.334,0,.268,.319,.077,brass,base,16);
+ cyl(0,.35,0,.123,.169,.134,brass,base,12);
+ cyl(0,.43,0,.157,.119,.058,gold,base,16);
+ cyl(0,.51,0,.107,.086,.106,0xa75734,base,12);
+ band(0,-.107,0,.344,.022,gold,base,24);
+ for(const d of sides)at(0,0,0,d*.857,()=>{
+  filament([[0,.237,.283],[0,.177,.327],[0,.058,.352]],.014,0xd4fff9,unlit,4,5)
+ });
+ pin(0,-.117,.354,.064,pearl)
 }
 function bottle(x,y,z,c){
  cyl(x,y+.19,z,.254,.171,.352,0x485577,base,10);
@@ -632,6 +1074,7 @@ function specimen(plants,s){
   for(const [y,ra,rb,h,c] of [[.093,1.973,2.046,.177,ironwork],[.186,1.947,1.949,.116,gold],[.449,1.357,1.756,.487,verdigris],
    [.741,1.866,1.346,.244,0x23747c],[.896,1.969,1.826,.098,gold],[.978,1.913,1.813,.085,0x21464d]])cyl(0,y,0,ra,rb,h,c,base,24);
   band(0,.971,0,1.917,.024,shade[2],unlit,32);
+  band(0,.313,0,1.624,.049,brass,base,32);
   const curve=[[0,.964,0],[.563,2.372,-.804],[-.341,3.781,-.737],[-.511,4.719,-.299],[.009,4.434,.277]];
   filament(curve,.192,0x359466,base,8,21);
   filament(curve.map(([x,y,z])=>[x+.171,y,z+.063]),.038,0xffd467,base,5,19);
@@ -644,7 +1087,7 @@ function specimen(plants,s){
    plants.fern(dir*.957,.961,.938,1.958,dir*.735)
   }
   cyl(0,1.161,1.793,.44,.274,.641,ironwork,base,10);
-  bottle(0,1.459,1.793,0x213d58)
+  at(0,2.117,1.793,0,ampoule)
  });
  obstacle(x,1.863,1.944,4.978)
 }
@@ -768,32 +1211,139 @@ function wakeSpirit(){
  }
  return {spirit,fly}
 }
+// The sleeping flower and the full bloom share the same petal mesh and
+// UVs. Two hand-shaped profiles keep the tip and the rolled lip continuous.
+function lotusSilk(){
+ // Four neighbouring panels vary the veins and freckles without extra
+ // draws. Keep the seed local so the pond and the rest of the house stay put.
+ const map=paint(768,512,(ctx,w,h)=>{
+  const panel=w/4;
+  let state=7181;
+  function between(lo,hi){
+   state=(Math.imul(state,1664525)+1013904223)>>>0;
+   return lo+(hi-lo)*state/4294967296
+  }
+  for(let tile=0;tile<4;tile++){
+   ctx.save();ctx.translate(panel*tile,0);
+   ctx.beginPath();ctx.rect(0,0,panel,h);ctx.clip();
+   const wash=ctx.createLinearGradient(0,0,panel,0);
+   for(const [u,c] of [[0,'#ffffef'],[.08,'#f6d7e2'],[.31,'#fff7f1'],[.5,'#fffef9'],
+     [.74,'#fff6ee'],[.94,'#f5d2df'],[1,'#fffdf3']])wash.addColorStop(u,c);
+   ctx.fillStyle=wash;ctx.fillRect(0,0,panel,h);
+   // Each vein fans out from the foot and tapers towards the bright tip.
+   // The mesh narrows there too, so leave the last few millimetres clear.
+   const stroke=(p,width,color)=>{
+    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.bezierCurveTo(...p.slice(2));
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+   };
+   for(let i=0;i<57;i++){
+    const main=i%8===4,x=(i+between(.12,.88))*panel/57;
+    const v=main?between(.858,.961):between(.561,.974),bend=between(-5,6);
+    const pts=[.31*panel+.38*x,0,x*1.14-.07*panel+bend,.27*h,
+     x*1.18-.09*panel+bend,.66*h,x*.944+.028*panel,h*v];
+    if(main){
+     stroke(pts,4.6,'#cb59811b');
+     stroke(pts,1.46,'#91366260');
+     stroke(pts.map((a,k)=>k%2?a:a+1.35),1.18,'#fff8e7c2')
+    }else stroke(pts,between(.58,1.42),i%3?'#ac476e3d':'#a84e762b')
+   }
+   const light=ctx.createLinearGradient(0,0,0,h);
+   light.addColorStop(0,'#fff4e600');light.addColorStop(.568,'#fff4e600');
+   light.addColorStop(.814,'#fff6e935');light.addColorStop(.953,'#fffcf5ba');
+   light.addColorStop(1,'#fffefa');
+   ctx.fillStyle=light;ctx.fillRect(0,0,panel,h);
+   for(let i=0;i<66;i++){
+    const x=between(.09,.91)*panel,y=(.139+.618*between(0,1)**.73)*h;
+    const r=between(.74,2.96);
+    ctx.fillStyle=i%3?'#a63e633f':'#ffce76a3';
+    ctx.beginPath();ctx.ellipse(x,y,r,r*1.43,0,0,TAU);ctx.fill()
+   }
+   for(let i=0;i<4;i++){
+    const x=between(.21,.79)*panel,y=between(.37,.761)*h,r=i?between(1.38,2.54):between(3.48,5.08);
+    const g=ctx.createLinearGradient(x,y-r,x,y+r);
+    g.addColorStop(0,'#9f365c7a');g.addColorStop(.53,'#fff4e257');g.addColorStop(1,'#fffde9');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+    ctx.fillStyle='#fffef4';ctx.beginPath();ctx.arc(x-r*.32,y-r*.42,r*.275,0,TAU);ctx.fill()
+   }
+   ctx.restore()
+  }
+ });
+ map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
+ return new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map})
+}
+// Small drifting petals are animated as a single draw. Centred above the
+// walkway, their glide never obscures the moth's flight over the water.
+function petalRain(api){
+ const shape=form(3,3,'rainpetal',(u,v)=>{
+  const w=sin(v*PI)**.46;
+  return [(u-.5)*.122*w,.046*(u-.5)**2+.028*cos(v*4),v*.175]
+ });
+ const count=48,mesh=new T.InstancedMesh(shape,new T.MeshBasicMaterial({side:T.DoubleSide}),count);
+ const col=new T.Color(),pose=new T.Object3D();
+ for(let i=0;i<count;i++)mesh.setColorAt(i,col.set([0xc794d5,0xfed3bc,0xe6b6ec][i%3]));
+ mesh.name='紫藤落瓣';mesh.boundingSphere=new T.Sphere(V(0,7,0),18.9);
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ scene.add(mesh);
+ api.tick(t=>{
+  for(let i=0;i<count;i++){
+   const age=(i*.71482+t*(.052+.012*cos(i*53)))%1,a=2.399*i+age*.126;
+   const r=12.34+1.119*sin(i+t*.438)+.848*sin(i*21+age*5.826);
+   pose.position.set(r*sin(a),12.362*(1-age)-.133,r*cos(a));
+   pose.rotation.set(.84*sin(i+2.73*t),2.456*i+t,1.39*cos(i*.276+t*1.913));
+   pose.scale.setScalar((.92+.332*cos(i*3.358))*Math.min(1,age*12,(1-age)*8));
+   pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix)
+  }
+  mesh.instanceMatrix.needsUpdate=true
+ })
+}
 function moonLily(plants){
- const layers=[];
+ const layers=[],silk=lotusSilk();
  for(let j=0;j<4;j++){
-  const count=[14,12,9,8][j],length=[5.04,4.632,3.727,2.961][j];
-  const col=[[0x393082,0xad458a,0xffbea2],[0x941779,0xff6398,0xffb1c5],
-  [0xce3b76,0xff93a4,0xffead0],[0xd26e55,0xffc67a,0xffffcc]][j];
+  const count=[12,11,9,7][j],length=[4.84,4.43,3.47,2.77][j];
+  const col=[[0x513178,0xd3487f,0xffa4a2],[0x802968,0xf46399,0xffbec0],
+   [0xc54d78,0xff92b5,0xffe3c3],[0xd76b42,0xffc67e,0xfffbd2]][j];
+  const petal=form(12,17,'moonflower'+j,(u,v)=>{
+   const a=u*2-1,w=sin(v*PI)**.726*(1.03-.24*v),cup=j*.634;
+   const y=length*(-.031*sin(PI*v)+.126*v**3+.062*a*a*w)+cup*v**1.53;
+   return [a*w*[1.52,1.397,1.243,1.102][j],y+.221*a*w+(.042*cos(v*9+j)+.024*cos(a*11+2*v))*w,.228+length*v]
+  });
   const group=batch('眠月芙蕖・花輪',()=>{
-   for(let i=0;i<count;i++)at(0,0,0,i*TAU/count,()=>{
-    at(0,0,.213,0,()=>plants.petal(length*.584,length,.024+j*.246,col,'lotus',.156))
-   })
+   for(let i=0;i<count;i++){
+    const a=i*TAU/count;
+    gradient(petal,matrix(0,0,0,1,1,1,0,a,0),silk,col,
+     (u,v)=>.62+.348*sin(u*PI)+.094*v+.11*cos(PI*2*u+1.3)+.052*cos(i*4+v*5));
+    const channel=b.parts.get(silk).color,uv=petal.attributes.uv,offset=channel.length-uv.count*3;
+    for(let k=0;k<uv.count;k++){
+     const edge=Math.abs(2*uv.getX(k)-1),v=1-uv.getY(k);
+     // A narrow rim catches warm light even when the bud is closed.
+     const amount=(edge**14*.665+v**7*.33)*v**.5;
+     channel[offset+k*3]+=amount;channel[offset+k*3+1]+=amount*.52;channel[offset+k*3+2]+=amount*.29
+    }
+   }
   },scene,false);
-  // Fold every petal about its own tangent, keeping the outer silhouette smooth in motion.
-  const mesh=group.children[0],geo=mesh.geometry,pos=geo.attributes.position,bud=pos.clone(),n=pos.count/count;
-  const tilt=1.09-j*.165;
+  const mesh=group.children[0],geo=mesh.geometry,pos=geo.attributes.position,bud=pos.clone(),uv=geo.attributes.uv,n=pos.count/count;
+  const rise=[2.41,3.22,3.83,4.08][j],width=[2.56,2.09,1.47,.86][j];
   for(let i=0;i<pos.count;i++){
-   const a=Math.floor(i/n)*TAU/count,x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-   const d=x*sin(a)+z*cos(a)-.213,k=x*cos(a)-z*sin(a);
-   const f=i%n/n,edge=d*cos(tilt)-y*sin(tilt)+.213-1.423*f**3+.221*sin(f*PI);
-   bud.setXYZ(i,k*cos(a)+edge*sin(a),y*cos(tilt)+d*sin(tilt),-k*sin(a)+edge*cos(a))
+   const k=Math.floor(i/n),u=uv.getX(i)*2-1,v=1-uv.getY(i);
+   const arch=sin(PI*v)**.72;
+   const a=k*TAU/count+u*arch*PI/count*1.38+v*.21;
+   const edge=.26+width*sin(PI*v*[.74,.836,.92,1][j])**.82+
+     .149*u*arch+.122*v**5+.045*v*sin(k*2.36);
+   const y=(rise+.105*sin(k*2.399))*v-.221*sin(PI*v*2)+.042*arch*u**2;
+   bud.setXYZ(i,edge*sin(a),y,edge*cos(a))
+  }
+  for(let i=0;i<uv.count;i++){
+   const k=Math.floor(i/n),tile=(k+2*j)%4;
+   const u=(k+j)%3?uv.getX(i):1-uv.getX(i);
+   uv.setX(i,(tile+.019+.962*u)/4)
   }
   geo.morphAttributes.position=[bud];mesh.updateMorphTargets();
-  group.position.y=1.239+j*.091;group.rotation.y=.218*j;
+  group.position.y=1.239+j*.091;group.rotation.y=.267*j;
   layers.push(group)
  }
  const heart=batch('琥珀花心',()=>{
-  orb(0,0,0,.959,1.089,.952,0xffdfa6,unlit,1);
+  const pearlstone=cached('moonPearl',()=>new T.SphereGeometry(1,24,12));
+  b.emit(pearlstone,matrix(0,0,0,.859,.904,.859,0,0,0),0xffedab,unlit);
   for(let i=0;i<27;i++)at(0,0,0,2.399*i,()=>{
    const y=rand(1.114,1.832),d=rand(.857,1.384);
    beam(0,-.492,.277,0,y,d,.022,gold,base,5);
@@ -801,31 +1351,46 @@ function moonLily(plants){
   })
  },scene,false);
  heart.position.y=1.98;
- batch('碧荷',()=>{
-  plants.rosette(0,.694,0,2.508,15);
-  cyl(0,1.231,0,.618,.964,1.313,0x4cae7c,base,12);
-  for(let i=0;i<10;i++)at(0,.733,0,i*.628,()=>{
-   plants.blade(1.973,3.872,.226,0x58c791)
+ // The packed, untextured mesh drops UVs, so use the original template
+ // as the reference for each sepal's bend.
+ const sepals=form(6,9,'sepal',(u,v)=>{
+  const a=u*2-1,w=sin(v*PI)**.72;
+  return [a*1.071*w,.057*sin(v*PI)+.08*a*a*w+.13*v**6,3.876*v]
+ });
+ const calyx=batch('碧荷',()=>{
+  cyl(0,.983,0,.913,.372,.806,0x2c735f,base,20);
+  for(let i=0;i<10;i++)at(0,.733,0,i*TAU/10+.316,()=>{
+   gradient(sepals,matrix(0,0,0,1,1,1,0,0,0),unlit,[0x19425b,0x218572,0xa0d386],(u,v)=>.69+.178*cos(7*u)+.06*v+.21*(u===.5))
   })
  });
- return {heart,layers}
+ const leaf=calyx.children.find(o=>o.material===unlit),pos=leaf.geometry.attributes.position,bud=pos.clone();
+ for(let i=0;i<pos.count;i++){
+  const uv=sepals.attributes.uv,index=i%uv.count,v=1-uv.getY(index),u=uv.getX(index)*2-1;
+  const blade=Math.floor(i/uv.count),bias=sin(3*blade),height=.68+.31*bias;
+  const curl=.51-.49*cos(v*PI)-.517*v**7-.046*sin(v*PI*2);
+  bud.setXYZ(i,pos.getX(i)*(1+.065*bias),
+   pos.getY(i)+height*curl+(.146*u*u+.066*u+.085)*sin(v*PI),
+   pos.getZ(i)*(1+.065*bias))
+ }
+ leaf.geometry.morphAttributes.position=[bud];leaf.updateMorphTargets();
+ return {heart,layers,leaf}
 }
 
 registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths:steps,terrain,
  viewpoints:{get moth(){return camera.aspect<.88?[2.98,14.63,-.201,-.203]:[2.39,9.78,-.24,-.317]}},
  outdoor:false,fog:[0x373259,.0124],light:[0xbcf5ff,1.787,0xaf9adb,0xffdba6,1.34],
  build(api){
-  const plants=botany();moonGarden();
+  const plants=botany(),waterClock={value:0},waterfall=springWater(waterClock);moonGarden();
   batch('月露溫室・拱頂與花架',()=>brasshouse(plants));
   batch('月露溫室・鏡池和雙瀑',()=>{
-   terrace();for(const s of sides)cascade(plants,s);
+   terrace();for(const s of sides)cascade(plants,s,waterfall);
    lunarClock(plants);entrance(plants)
   });
-  batch('月露溫室・蘭花徑',()=>{
+  batch('月露溫室・混植花徑',()=>{
    garden(plants);for(const s of sides)specimen(plants,s)
   });
   batch('月露溫室・琉璃窗與紫藤',()=>{tracery();wisteria(plants)},scene,false);
-  water(api);
+  water(api,waterClock);petalRain(api);
   const lily=moonLily(plants),moth=wakeSpirit();
   let found=api.get('found',false),essence=api.get('essence',0),phase=api.get('phase',0);
   let opening=found?1:0,dance=0,angle=(phase-3)*PI/6;
@@ -840,18 +1405,29 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
   },scene,false);
   hand.position.set(0,6.253,-18.548);
   const gleam=glow(0,6.253,-18.337,10.234,0xffc85f,.54);
-  const chest=glow(0,4.328,0,10.147,0xff76b5,.643);
+  const chest=glow(0,4.848,0,11.743,0xff9a77,.643);
   const waterLight=poolGlow(0,4.232,1.912,0xff63bc,27,14);
   const light=poolGlow(0,5.438,-16.732,29,10);
   const ingredient=[];let now=0;
   batch('盛露盤',()=>{
-   cyl(0,.641,7.387,.224,.483,1.264,ironwork);
-   cyl(0,1.263,7.387,.548,.279,.264,brass);
-   cyl(0,1.418,7.387,.664,.512,.133,verdigris);
-   band(0,1.53,7.387,.643,.067,gold,base,26);
+   const z=7.387;
+   cyl(0,.118,z,.43,.51,.223,ironwork,base,24);
+   cyl(0,.261,z,.334,.442,.1,brass,base,24);
+   cyl(0,.751,z,.175,.336,.931,verdigris,base,24);
+   cyl(0,1.196,z,.297,.181,.132,gold,base,24);
+   cyl(0,1.328,z,.544,.302,.17,ironwork,base,32);
+   cyl(0,1.429,z,.639,.537,.103,verdigris,base,32);
+   cyl(0,1.49,z,.618,.618,.026,0x73d6d2,unlit,40);
+   band(0,1.488,z,.637,.043,gold,base,40);
+   band(0,1.507,z,.423,.011,pearl,unlit,36);
+   for(let i=0;i<7;i++)at(0,0,z,i*TAU/7,()=>{
+    filament([[0,.261,.389],[0,.534,.308],[0,.882,.265],[0,1.193,.274],[0,1.369,.505],[0,1.481,.653]],.019,brass,base,4,9);
+    pin(0,1.409,.607,.052,pearl)
+   });
+   glow(0,1.529,z,1.887,0xffc587,.343);
    for(const s of sides){
-    plants.fern(.489*s,.587,7.112,.868,1.67*s);
-    plants.lotus(.994*s,.584,7.054,.546,s===1?teardrop:mango)
+    plants.fern(.467*s,.682,7.115,.637,1.935*s);
+    plants.lotus(.994*s,.711,6.584,.496,s===1?teardrop:mango)
    }
   });
   obstacle(0,7.387,.526,1.565);
@@ -873,10 +1449,18 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
    const bit=s<0?1:2,color=s<0?honey:0x45e3ff,noun=s<0?'日蜜':'夜露';
    const x=11.617*s;
    const vial=batch('採集瓶・'+noun,()=>{
-    orb(x,2.117,2.457,.349,.409,.351,color,unlit,1);
+    const orbGlass=cached('bottledDew',()=>new T.SphereGeometry(1,20,12));
+    b.emit(orbGlass,matrix(x,2.117,2.457,.341,.368,.341,0,0,0),color,unlit);
     pin(.389*s,1.771,7.385,.128,color)
    },scene,false);
-   const drop=batch('凝露・'+noun,()=>pin(0,0,0,.133,color),scene,false);
+   const drop=batch('凝露・'+noun,()=>{
+    const tear=form(12,9,'drop',(u,v)=>{
+     const r=.144*(1.54-v*1.247)*sin(PI*v)**.61;
+     return [r*sin(TAU*u),v*.41-.189,r*cos(TAU*u)]
+    });
+    gradient(tear,matrix(0,0,0,1,1,1,0,0,0),unlit,[pearl,color,color],(u,v)=>.83+.18*sin(9*u));
+    orb(-s*.114,.025,.042,.027,.039,.027,0xfffbdf,unlit,1)
+   },scene,false);
    drop.position.set(x,2.842,2.457);
    const spark=glow(x,2.353,2.501,2.751,color,.46);
    let rain=0;
@@ -934,7 +1518,7 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
     ink.points.needsUpdate=true
    }
   };
-  const pollen=specks(483,0xffca77,.262),dust=specks(147,0xffbbcf,.548);
+  const pollen=specks(324,0xffca77,.262),dust=specks(147,0xffbbcf,.548);
   api.tick((t,dt,player)=>{
    now=t;animateStreams(t);
    for(const update of ingredient)update(t);
@@ -958,8 +1542,9 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
     g.children[0].morphTargetInfluences[0]=1-v;
     g.position.y=1.291+.091*j+.076*cos(t*1.622+j*.254)
    }
+   lily.leaf.morphTargetInfluences[0]=1-ease(clamp(opening*1.81,0,1));
    lily.heart.position.y=2.094+.099*sin(2.212*t);
-   chest.material.opacity=(.419+.195*cos(1.313*t))*(1-.61*opening);
+   chest.material.opacity=(.569+.143*cos(1.313*t))*(1-.56*opening);
    waterLight.intensity=17.139-9.216*opening+4*sin(t*1.637);
    dance=Math.max(0,dance-dt);
    const emerged=ease(clamp((opening-.386)*1.628,0,1));
@@ -980,4 +1565,3 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
  }
 });
 })();
-
