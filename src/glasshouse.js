@@ -745,7 +745,9 @@ function wakeSpirit(){
  },original,false));
  // Both skins inherit the same emergence and figure-eight path. Place the
  // new thorax at the old wing hinge; do not apply the legacy flap twice.
- const dew=mountCompanion('DewMoth',spirit,original);
+ const dew=mountCompanion('DewMoth',spirit,original,model=>{
+  if(typeof paintPortraitSmile==='function')paintPortraitSmile(model,'DewMoth')
+ });
  dew.root.scale.setScalar(2.78);
  dew.root.position.y=-1.29;
  function fly(t,dance,phase){

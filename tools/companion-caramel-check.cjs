@@ -4,7 +4,8 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs');
 const site=process.argv[2]||'http://127.0.0.1:8394/';
-const dir=path.resolve(__dirname,'../checks/companion-caramel');
+const lite=new URL(site).searchParams.get('caramel')==='lite';
+const dir=path.resolve(__dirname,'../checks/companion-caramel'+(lite?'-lite':''));
 fs.mkdirSync(dir,{recursive:true});
 async function visit(browser,mode){
  const phone=mode==='phone',fallback=mode==='fallback',errors=[],warnings=[],loads=[];
@@ -15,8 +16,8 @@ async function visit(browser,mode){
   if(m.type()==='error'&&/THREE|WebGL/.test(m.text()))errors.push(m.text());
   if(m.type()==='warning'&&m.text().includes('Keeping the original'))warnings.push(m.text())
  });
- page.on('request',r=>{if(/Caramel\.glb\b/.test(r.url()))loads.push(r.url())});
- if(fallback)await page.route(/Caramel\.glb\b/,r=>r.abort());
+ page.on('request',r=>{if(/Caramel(?:Lite)?\.glb\b/.test(r.url()))loads.push(r.url())});
+ if(fallback)await page.route(/Caramel(?:Lite)?\.glb\b/,r=>r.abort());
  await page.addInitScript(()=>{
   const raf=requestAnimationFrame.bind(window);
   window.requestAnimationFrame=fn=>fn.name==='frame'?0:raf(fn)
@@ -51,6 +52,7 @@ async function visit(browser,mode){
    window.qa={advance,check,chef,model,old,stars,rig};
    advance(.83);frame(last+25);
    const maps=[];let tri=0;
+   if(mesh)check(mesh.material.customProgramCacheKey().endsWith('-portrait-Caramel'),'Missing portrait');
    model.traverse(o=>{
     if(o.isSkinnedMesh){
      if(o.material.map)maps.push(o.material.map.image.width);
@@ -64,7 +66,10 @@ async function visit(browser,mode){
   console.log(mode,touch?'#touchInteract':'keyboard',data);await photo('arrival');
   assert(data.id==='sugar'&&data.first&&!data.blocked);
   assert(data.model===!fallback&&data.old===fallback);
-  if(!fallback)assert(data.bones>=12&&data.maps[0]>=1024&&data.tri<75000);
+  if(!fallback){
+   assert(data.bones>=12&&data.maps[0]>=1024);
+   assert.equal(data.tri,lite?20018:42278)
+  }
   if(!data.near){
    const reached=await page.evaluate(()=>{
     stop();keys.add('KeyW');
@@ -132,6 +137,7 @@ async function visit(browser,mode){
    await photo('return')
   }
   assert.equal(loads.length,1);
+  assert.equal(path.basename(new URL(loads[0]).pathname),lite?'CaramelLite.glb':'Caramel.glb');
   assert.equal(warnings.some(x=>x.includes('Caramel')),fallback);
   assert.deepEqual(errors,[]);
   console.log(mode,'OK')

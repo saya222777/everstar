@@ -21,6 +21,7 @@ function fluffSides(rig){
 
 function makeMian(){
  const {root,mesh,rig}=creatureSkin(mianData,'綿綿','plush');
+ if(typeof paintPortraitSmile==='function')paintPortraitSmile(root,'Mian');
  const {Chest,Head,Tail,Curl,Tip}=rig,{sin,cos}=Math;
  root.name='翼貓・綿綿';
  const sides=fluffSides(rig);

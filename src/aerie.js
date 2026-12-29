@@ -528,8 +528,10 @@ function buildAerie(api){
   let portrait;
   function approach(){
    if(portrait||typeof mountCompanion!=='function')return;
-   portrait=mountCompanion(index?'CloudCandy':'DawnMother',group,group.children.slice(),
-    little?model=>dressSibling(model,index):null);
+   portrait=mountCompanion(index?'CloudCandy':'DawnMother',group,group.children.slice(),model=>{
+    if(!index)installCompanionPortrait(model,'DawnMother');
+    else if(little)dressSibling(model,index)
+   });
    if(little)portrait.root.name='Companion:'+name;
    portrait.root.scale.setScalar(index?2.46:2.734)
   }
