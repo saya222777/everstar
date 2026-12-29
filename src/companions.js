@@ -21,7 +21,7 @@ const companionVersions={
  Ember:'64fac6b2b7',
  BellDeer:'6e3592969a',
  BlueFox:'a53edcc7fd',DawnMother:'e9088768c1',CloudCandy:'af7ec63912',IcingBear:'6ba0aac5f0',
- Peach:'7fae851221',Chestnut:'a9b8378b7a',Caramel:'90b6122e67',
+ Peach:'7fae851221',Chestnut:'a9b8378b7a',Caramel:'65a15ee59c',
  WarmHart:'334fb4e3b2',DewMoth:'216d53a45f',NightDragon:'88e13944fe',
  Chengxiao:'cc82b2a192',Button:'5c38c33b0a',Yuzu:'423ab27201',CloudKoi:'bfcfd1438f'
 };
