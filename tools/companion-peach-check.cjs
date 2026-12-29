@@ -41,7 +41,7 @@ async function check(browser,mode){
    }
    await step(1);
    if(!fallback)await p.waitForFunction(()=>active.root.getObjectByName('Companion:Peach')?.userData.ready,null,{timeout:30000});
-   else await p.waitForTimeout(200);
+   else await p.waitForFunction(()=>active.root.getObjectByName('站務員 • 桃子')?.visible);
    await step(33);
    const state=await p.evaluate(()=>{
     const root=active.root,pet=root.getObjectByName('Companion:Peach'),label=nearby()?.label;

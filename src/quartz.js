@@ -71,14 +71,17 @@ const chordGLSL=`
   return (1.-smoothstep(.0,1.34,f))*(1.-smoothstep(27.,43.,chord));
  }
 `;
-function create(small,{rose=false,mist=.00072}={}){
+function inclusions(small){
  // Keep the cave's original texture whichever district is visited first.
  if(!maps.has(small)){
   const prior=seed;
   try{seed=zoneSeed('cave');maps.set(small,mineralMap(small))}
   finally{seed=prior}
  }
- const uniforms={t:clockUniform,ore:{value:maps.get(small)},bloomTex:{value:halo},
+ return maps.get(small)
+}
+function create(small,{rose=false,mist=.00072}={}){
+ const uniforms={t:clockUniform,ore:{value:inclusions(small)},bloomTex:{value:halo},
   feet:{value:new T.Vector2()},chord:{value:48},spectrum:{value:rose?1:0},mist:{value:mist}};
  // A prism needs just three triangles per face, including the pointed cap.
  // Separate vertices on the bevel keep its normal independent of the shaft.
@@ -193,5 +196,5 @@ function create(small,{rose=false,mist=.00072}={}){
  }
  return {uniforms,shard,vein,mount}
 }
-return {create,colors,chordGLSL,setRefraction,get refraction(){return refraction}}
+return {create,inclusions,colors,chordGLSL,setRefraction,get refraction(){return refraction}}
 })();

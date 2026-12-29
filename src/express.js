@@ -342,6 +342,7 @@ const academyExpress=(()=>{
    for(const y of [-.049,0,.049])box(.098,y,.037,.146,.014,.011,cream);
    
   },body,false);
+  if(usesCompanion('Peach'))body.visible=false;
   let peach,clock=0,turn=0,nod=0;
   return (t,dt,distance,side,front)=>{
    // Both booths point out from the platform. Defer the clerk until a

@@ -1,8 +1,8 @@
 'use strict';
-// A small light marks the interaction until the character is fully loaded.
-// The forest and train no longer carry an extra character rig or atlas.
+// One local sprite texture for slow arrivals. No extra asset request.
+let companionGlow;
 function companionStar(parent,x,y,z,size){
- const map=paint(96,96,ctx=>{
+ companionGlow??=paint(96,96,ctx=>{
   const bloom=ctx.createRadialGradient(48,48,0,48,48,48);
   bloom.addColorStop(0,'#fff3c8');bloom.addColorStop(.34,'#ffcd72a0');bloom.addColorStop(1,'#ffc35900');
   ctx.fillStyle=bloom;ctx.fillRect(0,0,96,96);
@@ -13,7 +13,7 @@ function companionStar(parent,x,y,z,size){
    ctx.fill()
   }
  });
- const star=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));
+ const star=new T.Sprite(new T.SpriteMaterial({map:companionGlow,depthWrite:false}));
  star.name='Companion star';star.scale.setScalar(size);star.position.set(x,y,z);parent.add(star);
  return star
 }
@@ -25,6 +25,11 @@ const companionVersions={
  WarmHart:'334fb4e3b2',DewMoth:'216d53a45f',NightDragon:'88e13944fe',
  Chengxiao:'cc82b2a192',Button:'5c38c33b0a',Yuzu:'423ab27201',CloudKoi:'bfcfd1438f'
 };
+// The booth and the nursery are visible long before their proximity triggers.
+// Reserve their places without fetching distant GLBs at the bridge spawn.
+function usesCompanion(key){
+ return location.protocol!=='file:'&&Object.hasOwn(companionVersions,key)
+}
 const mountCompanion=(()=>{
  const library=new Map(),base=new URL('./',document.baseURI);
  function material(source){
@@ -105,16 +110,37 @@ const mountCompanion=(()=>{
   const fallback=Array.isArray(legacy)?legacy:legacy?[legacy]:[];
   let current=null,time=0;
   function pose(seconds){time=seconds;if(current)current.sample(time)}
-  if(location.protocol!=='file:'&&Object.hasOwn(companionVersions,key)){
+  if(usesCompanion(key)){
+   // Only a failed download should expose the offline figure. A cached
+   // rig normally arrives before a frame, so don't flash a loading sprite.
+   for(const o of fallback)o.visible=false;
+   const permanent=fallback[0]?.isSprite?fallback[0]:null;
+   let marker;
+   const delay=setTimeout(()=>{
+    if(permanent){permanent.visible=true;return}
+    // The long dragon already has a trail that follows the flight path.
+    if(key==='Chengxiao')return;
+    const point=key==='Ember'?[0,0,0,.69]:key==='CloudKoi'?[.48,0,0,.28]:
+     key==='Yuzu'?[0,.76,.92,.45]:[0,.54,0,.44];
+    marker=companionStar(root,...point)
+   },450);
+   function finish(){
+    clearTimeout(delay);
+    if(permanent)permanent.visible=false;
+    if(marker){marker.removeFromParent();marker.material.dispose()}
+   }
    if(!library.has(key))library.set(key,load(key));
-   library.get(key).then(data=>{
+   const request=library.get(key);
+   request.then(data=>{
     const result=instance(data);
     if(prepare)prepare(result.model);
-    result.sample(time);root.add(result.model);
-    for(const o of fallback)o.visible=false;
+    result.sample(time);finish();root.add(result.model);
     current=result;root.userData.ready=true;renderer.shadowMap.needsUpdate=true
    }).catch(err=>{
-    library.delete(key);
+    finish();
+    for(const o of fallback)o.visible=true;
+    renderer.shadowMap.needsUpdate=true;
+    if(library.get(key)===request)library.delete(key);
     console.warn(fallback[0]?.isSprite?'Keeping the star for '+key:'Keeping the original '+key+' model.',err)
    })
   }

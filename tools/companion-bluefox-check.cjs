@@ -22,7 +22,8 @@ async function visit(browser,mode){
  if(fallback)await p.route('**/BlueFox.glb*',r=>r.abort());
  async function start(){
   await p.waitForFunction(()=>active.id==='express'&&!!active.root.getObjectByName('Companion star')?.material.map?.image?.width);
-  if(!fallback)await p.waitForFunction(()=>active.root.getObjectByName('Companion:BlueFox')?.userData.ready,null,{timeout:45000});
+  if(fallback)await p.waitForFunction(()=>active.root.getObjectByName('Companion star')?.visible);
+  else await p.waitForFunction(()=>active.root.getObjectByName('Companion:BlueFox')?.userData.ready,null,{timeout:45000});
   await p.evaluate(fallback=>{
    const star=active.root.getObjectByName('Companion star');
    const model=active.root.getObjectByName('Companion:BlueFox');

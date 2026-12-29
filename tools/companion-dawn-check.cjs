@@ -29,7 +29,8 @@ async function visit(b,mode){
   return [player.x,player.z,blocked(player.x,player.z,player.y+.42,.34),typeof lab==='function'?lab():lab]
  },key);console.log(mode,key,d);return d};
  const wait=async k=>{
-  if(!fail)await p.waitForFunction(k=>scene.getObjectByName('Companion:'+k)?.userData.ready,k,{timeout:30000});
+  if(fail)await p.waitForFunction(k=>scene.getObjectByName('Companion:'+k)?.parent.children.some(o=>o.visible&&o.name!=='Companion:'+k),k);
+  else await p.waitForFunction(k=>scene.getObjectByName('Companion:'+k)?.userData.ready,k,{timeout:30000});
   return p.evaluate(k=>{
    frame(last+35);
    const r=scene.getObjectByName('Companion:'+k);

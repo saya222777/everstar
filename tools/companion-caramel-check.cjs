@@ -36,7 +36,8 @@ async function visit(browser,mode){
   const touch=await page.evaluate(()=>typeof touchTravel==='undefined'?null:touchTravel.enabled);
   if(touch!==null)assert.equal(touch,phone);
   const press=()=>touch?page.locator('#touchInteract').tap():page.keyboard.press('e');
-  if(!fallback)await page.waitForFunction(()=>active.root.getObjectByName('Companion:Caramel')?.userData.ready,null,{timeout:40000});
+  if(fallback)await page.waitForFunction(()=>active.root.getObjectByName('烘焙師')?.visible);
+  else await page.waitForFunction(()=>active.root.getObjectByName('Companion:Caramel')?.userData.ready,null,{timeout:40000});
   const data=await page.evaluate(()=>{
    const chef=active.root.getObjectByName('焦糖'),model=chef.getObjectByName('Companion:Caramel');
    const old=chef.getObjectByName('烘焙師'),stars=chef.getObjectsByProperty('name','星糖').filter(s=>s.isGroup);

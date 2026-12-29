@@ -633,7 +633,115 @@ const elixirClass=(()=>{
    moon.rotation.z=.13*Math.sin(t*1.218);orbits.rotation.set(.38*Math.cos(t*.751),t*(.736+f*.002),.319)
   }
  }
- function butterfly(g){
+ // A single atlas holds the forewing and the swallowtail. Gold follows
+ // the outside edge; each crescent follows the leading fan of veins.
+ function dreamSilk(){
+  return paint(512,768,c=>{
+   c.lineCap=c.lineJoin='round';
+   const gradient=(x,y,r,colors)=>{
+    const brush=c.createRadialGradient(x,y,0,x,y,r);
+    for(const [t,v] of colors)brush.addColorStop(t,v);
+    return brush
+   };
+   const fill=(path,col)=>{c.fillStyle=col;c.fill(new Path2D(path))};
+   const stroke=(path,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(path))};
+   function tear(x,y,angle,w,h,color){
+    c.beginPath();c.ellipse(x,y,w,h,angle,0,TAU);c.fillStyle=color;c.fill()
+   }
+   const edge='#292056',vanilla='#fff4c1';
+   function panel(path,brush){
+    stroke(path,edge,14);fill(path,brush);stroke(path,'#f9cb7c',4.5);
+    c.save();c.clip(new Path2D(path))
+   }
+   panel('M13 344 C34 240 87 150 211 87 C309 38 436 9 475 17 C509 24 484 103 473 131 Q453 164 458 183 Q450 201 436 218 Q420 234 418 253 Q402 276 378 289 Q355 303 346 320 C244 373 81 377 13 344Z',
+    gradient(39,333,475,[[0,'#ffe7a9'],[.15,'#a6ffef'],[.35,'#47dfed'],[.64,'#4287e4'],[.85,'#5942a4'],[1,edge]]));
+   fill('M18 335 Q125 95 438 54 C257 105 187 151 18 335 M20 342 Q178 162 382 166 Q220 171 20 342 M21 345 Q192 254 318 265 Q168 274 21 345','#efffff4f');
+   fill('M451 37 Q433 95 412 116 Q420 135 393 164 Q392 196 353 215 Q352 241 302 266 Q296 289 248 305 Q225 341 129 365 L507 391 L525 2Z','#211b61a6');
+   for(const path of [
+    'M17 340 Q203 119 462 49','M125 233 Q154 156 255 75',
+    'M25 341 Q154 243 296 254 Q365 253 419 209',
+    'M66 330 Q138 292 248 307 Q301 317 363 286'
+   ]){
+    stroke(path,'#1d458a7d',6);stroke(path,'#f3fdd293',2)
+   }
+   for(const [x,y,a] of [[453,77,.39],[428,144,.69],[393,201,.81],[347,254,1],[286,303,1.16],[205,338,1.29]]){
+    tear(x,y,a,7.3,19,'#94e8ff');tear(x-2,y-3,a,3.75,11,vanilla)
+   }
+   fill('M298 131 C245 136 212 204 267 228 C303 246 341 221 344 192 C304 224 249 178 298 131Z',vanilla);
+   compassStar(c,315,158,32,4,'#fffad6',.29);
+   for(const [x,y,r] of [[350,143,7],[226,170,10],[197,236,8],[366,112,13],[304,284,7]])compassStar(c,x,y,r,4,vanilla,.32);
+   c.restore();
+
+   panel('M15 420 C118 397 370 385 437 421 Q459 438 424 477 Q384 499 378 527 Q365 558 329 570 Q306 577 298 609 C281 690 337 698 293 750 C278 706 242 687 226 644 Q208 613 184 616 Q150 620 134 594 Q94 594 87 572 C40 553 24 473 15 420Z',
+    gradient(53,436,343,[[0,'#ffe7a9'],[.15,'#87fcf0'],[.44,'#44cbe6'],[.68,'#8e77ea'],[.86,'#47398f'],[1,edge]]));
+   fill('M17 423 C94 426 277 477 286 605 Q248 490 17 423 M23 428 Q160 474 192 589 Q149 500 23 428','#f4edff69');
+   for(const path of ['M26 423 Q155 466 193 606','M30 423 Q254 463 293 610','M72 433 Q216 440 390 445']){
+    stroke(path,'#3828766b',7);stroke(path,'#fff3c0ab',2)
+   }
+   fill('M33 506 Q177 655 254 538 Q302 512 313 486 Q351 482 384 414 L462 384 L484 785 L55 780Z','#231c628c');
+   for(const [x,y,r] of [[229,551,14],[186,580,7],[339,467,9],[116,553,6],[370,432,5]])compassStar(c,x,y,r,4,'#eeffff',.35);
+   fill('M292 722 C269 669 213 622 261 544 Q270 570 285 571 Q267 638 292 722Z','#8ae3ff');
+   fill('M299 567 Q282 494 258 485 Q295 480 306 451 Q307 488 350 495 Q314 509 299 567Z','#4c2d7e');
+   compassStar(c,301,495,49,4,vanilla,.39);compassStar(c,301,495,27,4,'#55ceda',.47);
+   c.restore()
+  })
+ }
+ // Separate, cupped panels all share a draw. The trailing edge follows the
+ // stroke with a slight delay. Side and camber are in the mesh's rest pose.
+ function dreamWings(){
+  const vertices=[],uv=[],indices=[],cols=10,rows=6,stride=cols+1;
+  for(const side of [-1,1])for(const hind of [false,true]){
+   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const u=i/cols,v=j/rows,a=vertices.length/3;
+    vertices.push(side*(512*u+2)*.00193,(hind?62-384*v:351-384*v)*.00193,
+     (hind?-.037:.007)+.095*u*(1-u)-.142*u*(v-.41)**2);
+    uv.push(u,(hind?.5:1)-.5*v);
+    if(i&&j)indices.push(a-stride-1,a-stride,a,a-stride-1,a,a-1)
+   }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);
+  const beat=new T.InstancedBufferAttribute(new Float32Array(9),3);
+  beat.setUsage(T.DynamicDrawUsage);geo.setAttribute('beat',beat);
+  const material=new T.ShaderMaterial({
+   uniforms:{silk:{value:dreamSilk()},...T.UniformsUtils.clone(T.UniformsLib.fog)},
+   side:T.DoubleSide,fog:true,
+   vertexShader:`
+    attribute vec3 beat;
+    varying vec2 st;varying vec3 sheen;
+    #include <fog_pars_vertex>
+    void main(){
+     st=uv;
+     vec3 p=position;
+     float u=abs(p.x);
+     float fold=beat.x-beat.y*(.22*u*u-.12*p.y);
+     float c=cos(fold),s=sin(fold);
+     p.x=sign(p.x)*(u*c+p.z*s);
+     p.z=p.z*c-u*s;
+     vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(p,1.);
+     gl_Position=projectionMatrix*mvPosition;
+     float flash=max(0.,1.-abs(fold+1.15*u-.86)*2.);
+     sheen=mix(vec3(.91,.97,1.),vec3(1.18,.78,1.14),beat.z)+vec3(.22,.26,.1)*flash*flash;
+     #include <fog_vertex>
+    }`,
+   fragmentShader:`
+    uniform sampler2D silk;
+    varying vec2 st;varying vec3 sheen;
+    #include <fog_pars_fragment>
+    void main(){
+     vec4 dye=texture2D(silk,st);
+     if(dye.a<.42)discard;
+     gl_FragColor=vec4(sheen*dye.rgb,1.);
+     #include <colorspace_fragment>
+     #include <fog_fragment>
+    }`
+  });
+  const wings=new T.InstancedMesh(geo,material,3);wings.name='夢蝶・月弧與星尾';
+  return {wings,beat}
+ }
+ function butterfly(g,mix){
   const leafColors=[0x195542,0x37a874,0x279eac,0x53c791];
   batch('夢蝶棲處',()=>{
    for(let i=0;i<21;i++)at(0,.042,0,i*2.391,()=>crop(0,.005,0,rand(.46,.997),pick(leafColors)),1,rand(.692,1.316));
@@ -645,46 +753,57 @@ const elixirClass=(()=>{
     jewel(x,h+.056,z,.043,.059,cream)
    }
   },g,false);
-  const flock=[];
-  const wing=paint(512,640,(c,w,h)=>{
-   const shape=new Path2D('M 22 370 Q -3 261 88 145 Q 182 18 456 20 Q 495 30 481 119 Q 453 275 306 364 Q 476 485 292 616 Q 256 575 207 584 Q 134 567 93 504 Z');
-   const grad=c.createRadialGradient(46,319,22,271,278,318);grad.addColorStop(0,'#fbffff');grad.addColorStop(.35,'#4ffffa');grad.addColorStop(.73,'#1789da');grad.addColorStop(1,'#20275e');
-   c.fillStyle=grad;c.fill(shape);c.lineWidth=18;c.strokeStyle='#202049';c.stroke(shape);c.save();c.clip(shape);
-   for(const end of [[398,11],[498,124],[478,212],[491,316],[354,366],[397,427],[222,657],[131,549]]){
-    c.lineWidth=6;c.strokeStyle='#133257';c.beginPath();c.moveTo(22,371);c.quadraticCurveTo(135,281,...end);c.stroke()
+  const body=batch('夢蝶',()=>{
+   const bead=cached('dreamPearl',()=>new T.SphereGeometry(1,9,6));
+   function pearl(x,y,z,w,h,d,col){
+    b.emit(bead,matrix(x,y,z,w,h,d,0,0,0),col,base)
    }
-   for(let i=0;i<11;i++)compassStar(c,172+255*Math.sin(i*.259),53+265*(1-Math.cos(i*.167)),14,4,'#fff6b2');
-   for(const [x,y,r] of [[313,178,55],[244,478,47],[261,278,22]]){
-    for(const [f,col] of [[1,'#f3dc83'],[.816,'#14365a'],[.537,'#72eafd']]){
-     c.fillStyle=col;c.beginPath();c.arc(x,y,r*f,0,TAU);c.fill()
-    }
-    compassStar(c,x,y,r*.43,5,'#fff6bd')
-   }c.restore()
-  });
-  const wings=new T.MeshBasicMaterial({map:wing,vertexColors:true,side:T.DoubleSide,alphaTest:.42});
-  for(let j=0;j<3;j++){
-   const butterfly=new T.Group();g.add(butterfly);butterfly.scale.setScalar(j?.359:1);
-   const wingSet=[];
-   batch('夢蝶',()=>{
-    oval(0,0,0,.051,.32,.067,ink);
-    for(const s of [-1,1]){
-     beam(0,.174,0,s*.153,.354,0,.014,honey,unlit);
-     jewel(s*.153,.354,0,.026,.039,cream)
-    }
-   },butterfly,false);
+   pearl(0,-.133,0,.043,.169,.043,0x472e69);
+   pearl(0,.017,0,.079,.126,.081,0x604979);
+   pearl(0,.152,.022,.077,.071,.072,0x564075);
+   cyl(0,.097,.009,.067,.077,.02,gold,base,10);
    for(const s of [-1,1]){
-    const obj=batch('翅上的細星',()=>plane(.407,.046,0,.89,1.073,j?0xffd4ff:0xffffff,wings),butterfly,false);
-    wingSet.push([obj,s])
+    line([[s*.029,.179,.034],[s*.043,.295,.066],[s*.123,.391,.093],[s*.168,.428,.102],[s*.174,.454,.107]],.0075,honey,unlit,4,9);
+    orb(s*.043,.154,.077,.025,.031,.019,0x1c173c,base,1);
+    jewel(s*.046,.166,.094,.009,.011,0xfff1c5);
+    jewel(s*.174,.454,.107,.016,.026,cream);
+    flake(0,.018,s*.083,.068,cream);
+    jewel(0,.018,s*.085,.023,.029,0x6fe7fa)
    }
-   flock.push([butterfly,wingSet])
+   for(const [y,w] of [[-.116,.045],[-.208,.04],[-.284,.02]])cyl(0,y,0,w,w,.01,honey,unlit,10)
+  },new T.Group(),false);
+  const {wings,beat}=dreamWings(),pose=new T.Object3D();
+  const flock=[wings,...body.children.map(m=>{
+   const bodies=new T.InstancedMesh(m.geometry,m.material,3);
+   bodies.name=m.name;return bodies
+  })];
+  for(const layer of flock){
+   layer.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   layer.boundingSphere=new T.Sphere(V(0,1.47,0),2.33);
+   g.add(layer)
   }
-  return t=>{
-   for(const [i,[fly,parts]] of flock.entries()){
-    const a=t*1.19+i*PI,r=i?.955:.135;
-    fly.position.set(Math.cos(a)*r,1.257+(i?.467:.129)*Math.cos(a*1.674),r*Math.sin(a));
-    fly.rotation.set(.077*Math.sin(t),i?-a:.637*Math.cos(a),.258*Math.cos(t*2.17+i));
-    for(const [w,s] of parts)w.rotation.y=(s<0?PI:0)+s*(.498+.565*Math.sin(t*(i?10.18:6.58)+i))
+  let changed=-10,selected;
+  return (t,f)=>{
+   const held=mix.batch().includes('2');
+   if(selected!==undefined&&held!==selected)changed=t;
+   selected=held;
+   const {sin,cos}=Math,lift=Math.sin(PI*clamp((t-changed)/1.34,0,1))**2;
+   for(let i=0;i<3;i++){
+    const a=t*(i?1.08:.87)+i*PI,small=i>0;
+    const stroke=t*(small?12.67:8.41)+.47*sin(2.35*t+i)+i*2.41+lift*.43;
+    const spread=small?.546:.567-.097*f;
+    const fold=.298+spread*(sin(stroke)-.141*cos(stroke*2))+.089*lift;
+    beat.setXYZ(i,fold,cos(stroke),i*.46);
+    const r=small?1.271+.107*lift:.095;
+    pose.position.set(r*cos(a),1.443+(small?.296:.074)*cos(a*1.56)+.044*sin(stroke-.72)+.345*lift,
+     (small?.94:.128)*sin(a));
+    pose.rotation.set((small?.114:.251)+.086*cos(stroke-.53),small?-.85*sin(a):.187*cos(a)-.21,
+     .147*cos(a*1.78+i)+.124*lift,'YXZ');
+    pose.scale.setScalar(small?.311:1);pose.updateMatrix();
+    for(const layer of flock)layer.setMatrixAt(i,pose.matrix)
    }
+   for(const layer of flock)layer.instanceMatrix.needsUpdate=true;
+   beat.needsUpdate=true
   }
  }
  function mirror(g){
@@ -717,7 +836,7 @@ const elixirClass=(()=>{
  function station(i,x,z,api,mix){
   const glint=desk(x,z,i);
   const g=new T.Group();scene.add(g);g.position.set(x,1.712,z);
-  const animate=[flower,moonwell,butterfly,mirror][i](g);
+  const animate=[flower,moonwell,butterfly,mirror][i](g,mix);
   const seen=()=>i===3?unlocked():mix.batch().includes(String(i));
   api.action({x,z,y:3.942,r:3.29,element:i,done:seen,
    label:()=>i===3?(unlocked()?'換色鏡　·　'+coats[coat()]:'看看換色鏡'):seen()?'取回'+names[i]:'送入釜中　·　'+names[i],
@@ -862,6 +981,7 @@ const elixirClass=(()=>{
   update()
  }
  registerZone({id:'elixir',name:'星釀魔藥課',spawn:[-2.479,10.036,.003,-.104],paths:[[0,0,21.173,31.387]],
+  viewpoints:{get dreamwing(){return [5.773,.84,.133,shifting()?-.574:-.405]}},
   light:[0xe2e3ff,1.717,0xa482b4,0xffbc81,1.73],fog:[0x55425e,.012],build:classroom});
  return {unlocked,shifting,isCat,salute,starGate,cast,wave,hub,actorPose,coatName:()=>coats[coat()]}
 })();

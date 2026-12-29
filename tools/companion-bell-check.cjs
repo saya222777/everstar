@@ -63,7 +63,8 @@ async function visit(browser,mode){
    }
   }
   await checkStation('bells');
-  if(!fallback)await p.waitForFunction(()=>{
+  if(fallback)await p.waitForFunction(()=>active.root.getObjectByName('馴鹿・絨毛與轡飾')?.visible);
+  else await p.waitForFunction(()=>{
    const roots=active.root.getObjectsByProperty('name','Companion:BellDeer');
    return roots.length===2&&roots.every(o=>o.userData.ready)
   },null,{timeout:40000});

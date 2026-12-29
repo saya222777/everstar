@@ -35,7 +35,8 @@ fs.mkdirSync(out,{recursive:true});
    ]){
     const key=id+'-'+name;
     if(id!=='campus')await p.evaluate(([id,name])=>{first=true;transfer(id,zones.get(id).viewpoints[name.toLowerCase()])},[id,name]);
-    if(!fallback)await p.waitForFunction(name=>active.root.getObjectByName('Companion:'+name)?.userData.ready,name,{timeout:60000});
+    if(fallback)await p.waitForFunction(key=>active.root.getObjectByName(key)?.visible,legacy);
+    else await p.waitForFunction(name=>active.root.getObjectByName('Companion:'+name)?.userData.ready,name,{timeout:60000});
     const row=await p.evaluate(([name,legacy])=>{
      const pet=active.root.getObjectByName('Companion:'+name);
      for(let j=0;j<44;j++){time+=.05;tickZone(.05)}

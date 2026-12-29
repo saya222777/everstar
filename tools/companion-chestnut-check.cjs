@@ -37,7 +37,8 @@ async function visit(browser,mode){
  try{
   await p.goto(base+'#visit=elixir&view=chestnut',{timeout:140000});
   await p.waitForFunction(()=>active?.id==='elixir'&&active.root.getObjectByName('Companion:Chestnut'));
-  if(!fallback)await p.waitForFunction(()=>active.root.getObjectByName('Companion:Chestnut').userData.ready,null,{timeout:35000});
+  if(fallback)await p.waitForFunction(()=>active.root.getObjectByName('栗博士 • 栗色小爪')?.visible);
+  else await p.waitForFunction(()=>active.root.getObjectByName('Companion:Chestnut').userData.ready,null,{timeout:35000});
   const start=await p.evaluate(()=>{
    frame(last+30);
    const actor=active.root.getObjectByName('Companion:Chestnut');

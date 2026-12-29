@@ -722,12 +722,11 @@ function poseEmber(r,t,role,heat,pulse,work=0){
 // Ember motion end
 const levels={ore:1.034,bellows:1.106,smith:1.093};
 function forgeKeeper(api,x,y,z,scale,role,heat){
- // The painted model replaces the little flame only after the GLB and its
- // atlas are decoded. Keep the very same hit targets on a slow connection.
+ // Keep the hit target and the light in place even before the first pose.
  const metal=role==='ore';
  const old=ember(api,x,y,z,scale,metal,heat);
  if(typeof mountCompanion!=='function')return ()=>{};
- const anchor=new T.Group();anchor.name='工坊精靈・'+role;scene.add(anchor);
+ const anchor=new T.Group();anchor.name='工坊精靈・'+role;anchor.position.set(x,y,z);scene.add(anchor);
  const sprite=mountCompanion('Ember',anchor,old.shell,m=>dressEmber(m,role));
  let last=-99,launchYaw=0;
  const phase=metal?1.77:role==='bellows'?3.04:.694;
@@ -763,7 +762,7 @@ function forgeKeeper(api,x,y,z,scale,role,heat){
  });
  return ()=>{last=active.elapsed;launchYaw=anchor.rotation.y}
 }
-// Lightweight stand-in for the floating flame while its atlas loads.
+// Offline flame and the light shared by both versions.
 function ember(api,x,y,z,scale,metal,heat){
  const palette=metal?[0x3c55b6,0x19b9db,0xf3ffff]:[0xd5300d,0xff8d1b,0xfff294];
  const shell=batch(metal?'星屑精靈':'爐火精靈',()=>{

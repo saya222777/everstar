@@ -420,6 +420,83 @@ const sunGarden=(()=>{
    })
   }
  }
+ // The dial and four winged suns share a single sheet of enamel. The
+ // fixed hour marks echo the rotating hands on Jinling's breast.
+ function dawnPerch(perch){
+  const blue=0x183358,foil=0xffcf72;
+  const enamel=mat({map:paint(512,624,c=>{
+   const fill=(x,y,r,col)=>{
+    c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()
+   };
+   function wash(g,...cols){
+    cols.forEach((col,i)=>g.addColorStop(i/(cols.length-1),col));return g
+   }
+   const gold=wash(c.createLinearGradient(0,0,0,512),'#f5be65','#fff0ad','#eda94b');
+   c.fillStyle='#193553';c.fillRect(0,0,512,624);
+   c.save();c.translate(256,256);
+   fill(0,0,187,wash(c.createRadialGradient(0,0,0,0,0,186),'#2c778b','#266d85','#123356'));
+   for(const r of [184,193,245])strokeCircle(c,0,0,r,gold,r===193?5:2);
+   for(let i=0;i<24;i++){
+    if(i%6){
+     c.fillStyle=i%3?gold:'#7ee2da';
+     c.beginPath();c.moveTo(-5,-229);c.lineTo(0,i%3?-204:-198);
+     c.lineTo(5,-229);c.closePath();c.fill()
+    }else compassStar(c,0,-218,24,4,'#ffe393',.32);
+    c.rotate(PI/12)
+   }
+   fill(0,0,55,gold);
+   fill(0,0,51,wash(c.createRadialGradient(0,-9,0,0,0,51),'#ffd175','#e37c37','#973b27'));
+   compassStar(c,0,0,47,4,'#ffdf8d',.25);c.restore();
+   c.translate(256,568);
+   c.fillStyle=wash(c.createLinearGradient(0,-42,0,42),'#0e213d','#214c64','#132643');
+   c.fillRect(-256,-48,512,104);
+   const rim=wash(c.createLinearGradient(0,-29,0,32),'#ffed9d','#ffc761','#cf7935');
+   for(const s of sides){
+    c.save();c.scale(s,1);
+    // Long turquoise primaries curve upward under the gold leading edge.
+    for(let j=0;j<6;j++){
+     const x=21+j*28,y=33-j*j*1.51;
+     c.fillStyle=wash(c.createLinearGradient(x,-16,x,y),'#086475','#2ebea7','#a9edc6');
+     c.beginPath();c.moveTo(x,-14);c.lineTo(x+24,-14);
+     c.quadraticCurveTo(x+31,y-16,x+49,y-2);
+     c.quadraticCurveTo(x+24,y+7,x,-14);c.fill()
+    }
+    c.fillStyle=rim;c.beginPath();c.moveTo(21,-20);
+    c.quadraticCurveTo(145,-13,230,-34);
+    c.quadraticCurveTo(169,-1,20,-7);c.fill();
+    c.restore()
+   }
+   fill(0,0,39,'#142844');fill(0,0,35,rim);
+   fill(0,0,30,wash(c.createRadialGradient(-5,-6,2,0,0,31),'#fff5b2','#ffb743','#c04420'));
+   compassStar(c,0,0,27,4,'#ffe296',.28);
+   compassStar(c,0,-1,26,4,'#873e20',.28)
+  })});
+  // Turn the mouldings as open profiles. No hidden end caps or
+  // overlapping decals, including where the frieze meets the gold lip.
+  const n=48;
+  batch('曙光之巢',()=>{
+   function turn(color,...rows){
+    const g=new T.LatheGeometry(rows.map(([r,y])=>new T.Vector2(r,y)),n);
+    b.emit(g,matrix(0,0,perch.z,1,1,1,0,0,0),color,base);g.dispose()
+   }
+   turn(navy,[2.595,4.191],[2.595,4.334],[2.504,4.416]);
+   turn(foil,[2.504,4.416],[2.504,4.454],[2.445,4.481]);
+   turn(blue,[2.445,4.481],[2.311,4.552],[2.27,4.596]);
+   turn(gilt,[2.27,4.596],[2.18,4.624]);
+   turn(gilt,[2.18,5.182],[2.255,5.209],[2.255,5.243]);
+   turn(navy,[2.255,5.243],[2.198,5.268],[2.151,5.312]);
+   turn(foil,[2.151,5.312],[2.199,5.339],[2.199,5.368],[2.158,perch.y]);
+   const wall=new T.CylinderGeometry(2.18,2.18,.558,n,1,true,PI/4);
+   const cap=new T.CircleGeometry(2.158,n);
+   for(const g of [wall,cap]){
+    const uv=g.attributes.uv,side=g===wall;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(side?4:1),
+     side?(14+84*uv.getY(i))/624:(112+512*uv.getY(i))/624);
+    b.emit(g,matrix(0,side?4.903:perch.y,perch.z,1,1,1,side?0:-PI/2,0,0),0xffffff,enamel);
+    g.dispose()
+   }
+  })
+ }
  const amberGold=0xfcbd46;
  function build(api){
   if(typeof buildRuinSky==='function')buildRuinSky(api);
@@ -587,14 +664,7 @@ const sunGarden=(()=>{
   });
   // The raised plinth stands clear of the animated temple door.
   const perch=V(0,5.384,-25.697);
-  batch('曙光之巢',()=>{
-   for(const [r,y,h,c] of [[2.614,4.382,.372,navy],[2.444,4.596,.087,gilt],[2.259,4.862,.457,water],[2.333,5.118,.084,bronze],[2.13,5.234,.224,navy],[2.179,5.364,.064,gilt]]){
-    cyl(0,y,perch.z,r,r,h,c,base,24)
-   }
-   for(let j=0;j<20;j++)at(0,4.78,perch.z,j*PI/10,()=>{
-    box(0,.05,2.249,.227,.227,.091,marble,base,0,0,PI/4)
-   })
-  });
+  dawnPerch(perch);
   obstacle(0,perch.z,2.484,6.25);
   const ritual=typeof buildSundancer==='function'?buildSundancer(api,perch,open):null;
   batch('遺庭南門',()=>{
@@ -653,7 +723,10 @@ const sunGarden=(()=>{
  }
  return registerZone({id:'solarium',name:'時砂遺庭',spawn:[0,31.698,0,-.073],paths,
   // A shared photo should never strand a new traveller beyond the locked river.
-  viewpoints:{get bird(){return journal.state['solarium/bridge']?(camera.aspect<.8?[0,-20.25,0,-.458]:[4.2,-22.26,-.749,-.397]):null}},
+  viewpoints:{
+   get bird(){return journal.state['solarium/bridge']?(camera.aspect<.8?[0,-20.25,0,-.458]:[4.2,-22.26,-.749,-.397]):null},
+   get roost(){return journal.state['solarium/bridge']?(camera.aspect<.8?[0,-14.3,0,-.352]:[0,-18.55,0,-.336]):null}
+  },
   fog:[0xf6bc9b,.0063],terrain:level,light:[0xd0deff,1.933,0xd098a0,0xffde9b,2.2],build})
 })();
 

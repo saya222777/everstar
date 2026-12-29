@@ -35,14 +35,19 @@ function toggleCrown(){
 }
 function buildSundancer(api,perch,open){
  const {cos,sin}=Math,{smoothstep}=T.MathUtils,bird=buildSunbird(scene),obj=bird.root;
- const star=batch('日羽・棲所',()=>{
-  shadow(0,.023,0,4.43,4.417);
-  for(let i=0;i<8;i++)at(0,0,0,i*PI/4,()=>{
-   box(0,.014,1.73,.286,.028,.286,0x285571,base,PI/4);
-   box(0,.033,1.73,.146,.019,.146,0xffeb85,unlit,PI/4)
-  })
+ // Leave the sundial clear once the talons have lifted.
+ const contactShade=aoMat.clone();
+ const feet=batch('日羽・棲所',()=>{
+  for(const s of [-1,1])plane(.744*s,.008,.162,1.54,1.554,0xffffff,contactShade,0,-PI/2);
+  for(const [x,z] of [[-1.09,.437],[-.697,.601],[.49,.604],[.965,.564]])
+   plane(x,.008,z-.071,.39,.45,0xffffff,contactShade,0,-PI/2)
  },scene,false);
- star.position.copy(perch);
+ feet.position.copy(perch);
+ function footfall(){
+  const lift=obj.position.y-perch.y;
+  feet.visible=lift<.92;feet.rotation.y=obj.rotation.y;
+  contactShade.opacity=.82*(1-smoothstep(lift,0,.92))
+ }
  const stream=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),294);
  scene.add(stream);stream.frustumCulled=false;stream.visible=false;
  const tailPoints=Array.from({length:100},()=>V());
@@ -95,7 +100,7 @@ function buildSundancer(api,perch,open){
   const angle=clamp(Math.atan2(x,Math.max(.1,z)),-1.053,1.053);
   restYaw=.091*sin(t*.52)*(1-.784*focus)+.196*focus*angle;
   turn=angle-restYaw;
-  obj.position.copy(perch);obj.rotation.set(0,restYaw,0);bird.animate(t,0,turn,focus)
+  obj.position.copy(perch);obj.rotation.set(0,restYaw,0);bird.animate(t,0,turn,focus);footfall()
  };
  rest(0);
  function frame(age,dt,ride){
@@ -110,6 +115,7 @@ function buildSundancer(api,perch,open){
   obj.rotation.set(-Math.atan2(ahead.y,Math.max(1.937,Math.hypot(ahead.x,ahead.z)))*.443*k,heading+restYaw*(1-k),roll*k,'YXZ');
   obj.position.copy(pos);
   if(obj.userData.sunbird==='classic')obj.position.y+=.096*sin(age*4.451)*k;
+  footfall();
   // Coast over the far bank and on the long descent after the high turn.
   // Use flight time so seeking and the two cameras see the same wing pose.
   const glide=smoothstep(age,17.46,18.82)-smoothstep(age,20.59,21.78)

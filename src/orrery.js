@@ -907,6 +907,85 @@ function flights(api,power){
  return ()=>{elapsed=0;firstFrame=true;glitter.attributes.position.array.fill(0)}
 }
 
+// The small floating stones share the cave's inclusions. One outward shell
+// gives the four moving cuts a clear waist without a full-screen refraction pass.
+function starQuartz(power){
+ const shape=new T.BufferGeometry(),points=[],coords=[],triangles=[];
+ const point=(j,r,y)=>[r*sin((j+.5)*PI/4),y,r*cos((j+.5)*PI/4)];
+ for(let i=0;i<8;i++){
+  for(const s of sides){
+   // Reverse the lower half to keep the facets facing out. Alternate
+   // the shoulder height as on a tide crystal.
+   const j=s>0?i:i+1,h=j%2?.257:.321,g=.578-h;
+   const k=points.length/3,l=i+.5-.499*s,r=i+.5+.499*s;
+   const a=point(j,.297,0),b=point(j+s,.297,0);
+   const c=point(j+s,.237,g*s),d=point(j,.237,h*s);
+   points.push(...a,...b,...c,...d,...d,...c,0,.542*s,0);
+   const u=.5+h*s/1.084,v=.5+g*s/1.084;
+   coords.push(l,.5,r,.5,r,v,l,u,l,u,r,v,i+.5,.5+.5*s);
+   triangles.push(k,k+1,k+2,k,k+2,k+3,k+4,k+5,k+6)
+  }
+ }
+ shape.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ shape.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
+ shape.setIndex(triangles);shape.computeVertexNormals();
+ const material=new T.ShaderMaterial({
+  uniforms:{ore:{value:tideQuartz.inclusions(portable)},t:clockUniform,power},transparent:true,
+  vertexShader:`
+   varying vec2 v; varying vec3 ray,n,pigment;
+   void main(){
+    vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
+    n=normalize(mat3(modelMatrix*instanceMatrix)*normal);
+    ray=world.xyz-cameraPosition; v=uv; pigment=instanceColor;
+    gl_Position=projectionMatrix*viewMatrix*world;
+   }`,
+  fragmentShader:`
+   uniform sampler2D ore;
+   uniform float t,power;
+   varying vec2 v; varying vec3 ray,n,pigment;
+   void main(){
+    vec3 eye=normalize(ray),normalDir=normalize(n);
+    float fresnel=1.-abs(dot(eye,normalDir));
+    float light=dot(reflect(eye,normalDir),vec3(.45,.79,-.41));
+    float rim=smoothstep(.474,.5,abs(fract(v.x)-.5));
+    float tip=abs(2.*v.y-1.);
+    float flare=4.*power*(1.-power);
+    vec3 grain=texture2D(ore,vec2(v.x*.25,v.y)).rgb;
+    vec2 slide=vec2(dot(eye.xz,normalDir.zx*vec2(.1,-.1)),.07*eye.y);
+    vec3 inner=texture2D(ore,vec2(.5-v.x*.25,.94*v.y)+slide).rgb;
+    vec3 edge=mix(vec3(.22,.32,.99),vec3(.72,1.,1.),v.y);
+    float flash=pow(max(0.,light),14.);
+    float facet=.5+.5*normalDir.y+.35*light+.33*fresnel;
+    float strike=max(.0,1.-abs(fract(.96*v.y+.18*light+.17*grain.r+.09*sin(.65*t))-.68)*6.);
+    float fire=(facet+grain.r)*(.23+v.y*.64)+.25*strike;
+    vec3 col=vec3(.012,.017,.097)+pigment*fire;
+    col+=edge*(.42*rim+.21*grain.g+.13*inner.g+.21*fresnel*fresnel+.46*flash);
+    col+=vec3(1.,.77,.43)*grain.b*(.66+.39*sin(t*2.2));
+    col+=pow(tip,4.)*vec3(.63,.86,.91)+(.22+pigment)*flare*.67;
+    float alpha=.76+.23*clamp(rim+grain.g+tip+flash+flare,.0,1.);
+    gl_FragColor=vec4(col,alpha);
+    #include <colorspace_fragment>
+   }`
+ });
+ const gems=new T.InstancedMesh(shape,material,4);
+ gems.name='星鶴・雙尖晶';gems.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ gems.boundingSphere=new T.Sphere(V(0,high+2,0),1.95);
+ gems.setColorAt(0,tint(0x2ebeff));gems.count=0;
+ scene.add(gems);
+ const small=V(.49,.49,.49),pose=new T.Matrix4();
+ return (spindle,stones)=>{
+  spindle.updateMatrix();gems.setMatrixAt(0,spindle.matrix);
+  let next=1;
+  for(let i=0;i<stones.length;i++)if(stones[i].visible){
+   stones[i].updateMatrix();
+   gems.setColorAt(next,tint(dialColors[i]));
+   gems.setMatrixAt(next++,pose.copy(stones[i].matrix).scale(small))
+  }
+  if(next!==gems.count)gems.instanceColor.needsUpdate=true;
+  gems.count=next;gems.instanceMatrix.needsUpdate=true
+ }
+}
+
 function summit(api,remaining,power){
  const project=flights(api,power),complete=()=>remaining.every(n=>n===0);
  const starShape=[
@@ -938,7 +1017,7 @@ function summit(api,remaining,power){
    }
   })
  }
- const stones=[];
+ const stones=[],placeCrystals=starQuartz(power);
  batch('寫星臺',()=>{
   at(0,high+.054,0,0,()=>{
    for(const [y,r,h,c] of [[.12,1.59,.24,brass],[.28,1.41,.09,ink],[.37,1.36,.1,copper],[.61,.76,.56,peacock],[.82,1.29,.1,brass],[.92,1.48,.11,ink],[1,1.5,.069,brass],[1.073,1.38,.08,deep]])disc(0,y,0,r,h,c,base,48);
@@ -962,21 +1041,19 @@ function summit(api,remaining,power){
  },scene,false);
  for(let k=0;k<3;k++){
   const gem=batch('星石',()=>{
-   orb(0,0,0,.143,.261,.143,dialColors[k],unlit);
-   hoop(0,0,0,.188,.021,warm,unlit,24);
-   for(const s of sides)at(0,.23*s,0,0,()=>glint(0,0,0,.138,warm))
+   hoop(0,0,0,.182,.013,warm,unlit,24);
+   for(const s of sides)at(0,.291*s,0,0,()=>glint(0,0,0,.079,warm))
   },scene,false);
   gem.position.set(...polar(k*TAU/3,high+1.56,1.27));
   stones.push(gem)
  }
  const spindle=batch('心願星盤',()=>{
   ring(0,0,0,.61,.053,brass);
-  ring(0,0,0,.77,.039,warm,unlit,1.15);
-  ring(0,0,0,.77,.031,0x86effd,unlit,-1.15);
+  ring(0,0,0,.77,.028,warm,unlit,1.15);
+  ring(0,0,0,.77,.024,0x86effd,unlit,-1.15);
   for(let i=0;i<8;i++)at(0,0,0,0,()=>orb(0,.624,0,.073,.116,.07,warm,unlit),1,0,i*PI/4);
-  orb(0,0,0,.32,.539,.32,0x89edff,unlit);
   for(const s of sides){
-   cyl(0,.39*s,0,s>0?.01:.23,s>0?.23:.01,.38,s>0?pearl:brass,base,5);
+   disc(0,.498*s,0,.072,.031,brass,base,8);
    at(s*.539,0,0,0,()=>pinion(s,.891,mist,true))
   }
  },scene,false);
@@ -987,7 +1064,8 @@ function summit(api,remaining,power){
    g.rotation.y=t*1.14;g.position.y=high+1.74+.093*sin(t*1.52+2.4*i)
   }
   spindle.position.y=high+2.27+.17*sin(t*1.38);
-  spindle.rotation.set(.17*sin(t),t*.91,.22*sin(t*.8))
+  spindle.rotation.set(.17*sin(t),t*.91,.22*sin(t*.8));
+  placeCrystals(spindle,stones)
  });
  const found=()=>api.get('found',false);
  api.action({x:0,z:0,y:high+3.11,r:3.97,done:found,

@@ -68,15 +68,20 @@ async function visit(browser,mode){
   const target=new URL(base);target.hash='visit=forge&view=ore';
   await page.goto(target.href,{timeout:120000});
   if(release){
+   await page.waitForFunction(()=>active.root.getObjectsByProperty('name','Companion star').length===3);
    const initial=await page.evaluate(()=>{
     const props=active.root.getObjectsByProperty('name','Companion:Ember');
     let legacy=0;
     active.root.traverseVisible(o=>{if(o.isGroup&&['星屑精靈','爐火精靈'].includes(o.name))legacy++});
-    return {ready:props.filter(o=>o.userData.ready).length,legacy}
+    const stars=props.map(p=>p.getObjectByName('Companion star'));
+    return {ready:props.filter(o=>o.userData.ready).length,legacy,
+     markers:stars.filter(s=>s.visible&&s.getWorldPosition(V()).y>1).length,
+     textures:new Set(stars.map(s=>s.material.map)).size}
    });
+   await move('ore');await shoot('waiting');
    release();
    console.log('Model request pending',initial);
-   assert.deepEqual(initial,{ready:0,legacy:3});
+   assert.deepEqual(initial,{ready:0,legacy:0,markers:3,textures:1});
    await state('000',/收集星鐵/)
   }
   const taps=touch&&await page.locator('#touchInteract').count()>0;
@@ -85,13 +90,15 @@ async function visit(browser,mode){
    console.log('Local source uses keyboard in portrait. Run against Pages to test touch controls.')
   }
   const interact=()=>taps?page.tap('#touchInteract'):page.keyboard.press('e');
-  if(!fallback)await page.waitForFunction(()=>{
+  if(fallback)await page.waitForFunction(()=>['星屑精靈','爐火精靈'].every(name=>active.root.getObjectByName(name)?.visible));
+  else await page.waitForFunction(()=>{
    const roots=active.root.getObjectsByProperty('name','Companion:Ember');
    return roots.length===3&&roots.every(r=>r.userData.ready)
   },null,{timeout:40000});
   await move('ore');
   const info=await page.evaluate(fallback=>{
    const roots=active.root.getObjectsByProperty('name','Companion:Ember');
+   if(active.root.getObjectByName('Companion star'))throw Error('Loading marker still present');
    const visible=[];active.root.traverseVisible(o=>visible.push(o));
    const old=visible.filter(o=>o.isGroup&&['星屑精靈','爐火精靈'].includes(o.name));
    const ready=roots.filter(r=>r.userData.ready);

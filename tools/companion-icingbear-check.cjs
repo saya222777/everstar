@@ -57,7 +57,8 @@ async function visit(browser,mode){
     if(!nearby().label().includes('糖霜熊'))throw Error('Failed to return to the counter')
    })
   };
-  if(!fallback)await page.waitForFunction(()=>active.root.getObjectByName('Companion:IcingBear')?.userData.ready,null,{timeout:40000});
+  if(fallback)await page.waitForFunction(()=>active.root.getObjectByName('糖霜熊')?.visible);
+  else await page.waitForFunction(()=>active.root.getObjectByName('Companion:IcingBear')?.userData.ready,null,{timeout:40000});
   const data=await page.evaluate(()=>{
    const chef=active.root.getObjectByName('第一口留給你'),model=chef.getObjectByName('Companion:IcingBear');
    const old=chef.getObjectByName('糖霜熊'),winner=active.root.getObjectByName('春釀千層塔');

@@ -525,10 +525,12 @@ function buildAerie(api){
    for(let j=-1;j<=1;j++)beam(...path.at(-1),-1.122+j*.16,-.097,1.428,.107,fur,base,7,.017)
   },0,.596,-.674);
   // All three chicks share one download, with independent animation clocks.
+  const original=group.children.slice();
+  if(usesCompanion(index?'CloudCandy':'DawnMother'))for(const o of original)o.visible=false;
   let portrait;
   function approach(){
    if(portrait||typeof mountCompanion!=='function')return;
-   portrait=mountCompanion(index?'CloudCandy':'DawnMother',group,group.children.slice(),model=>{
+   portrait=mountCompanion(index?'CloudCandy':'DawnMother',group,original,model=>{
     if(!index)installCompanionPortrait(model,'DawnMother');
     else if(little)dressSibling(model,index)
    });

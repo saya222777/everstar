@@ -697,7 +697,7 @@ function buildElixirTutor(api){
    }
  },desk,false);
 
- // Keep the old teacher until the atlas and rig are ready. The book,
+ // The offline teacher also works if the rig fails to load. The book,
  // orrery, quill and board scripts all keep their original timing.
  const professor=typeof mountCompanion==='function'?mountCompanion('Chestnut',tutor,[body,feet]):null;
  const height=3.47;

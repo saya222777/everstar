@@ -28,13 +28,16 @@ function creatureSkin(data,name,kind){
  const warm=plush||kind==='hart'||kind==='fox'||kind==='solar';
  const material=new T.MeshLambertMaterial({color:kind==='fox'?0xd57848:warm?0xfff2dd:0x597dd0,side:T.DoubleSide});
  const image=new Image();
+ // Avoid a flash of unpainted fur while the embedded JPEG is decoding.
+ material.visible=false;
+ image.onerror=()=>{material.visible=true};
  image.onload=()=>{
   if(compact){
    const c=tex.image;c.width=Math.min(1024,image.naturalWidth);c.height=Math.min(1024,image.naturalHeight);
    const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,c.width,c.height)
   }else tex.image=image;
   tex.needsUpdate=true;
-  material.color.set(0xffffff);material.map=tex;material.needsUpdate=true
+  material.color.set(0xffffff);material.map=tex;material.needsUpdate=true;material.visible=true
  };
  image.src='data:image/jpeg;base64,'+data.texture;
  material.customProgramCacheKey=()=>kind;
