@@ -518,7 +518,183 @@ function exit(api){
  api.portal(0,z,'dungeon',3.42,[-8,-11.14,PI,.02])
 }
 
-// Glossy eyes, charcoal feet and a translucent-looking tapered flame crest.
+// Ember motion begin
+function dressEmber(model,role){
+ const ore=role==='ore',smith=role==='smith';
+ const mood={value:new T.Vector4()};
+ const materials=new Map();
+ model.traverse(o=>{
+  if(o.isBone&&o.name==='Body')o.userData.emberMood=mood;
+  if(!o.isSkinnedMesh)return;
+  if(o.name==='OreProp'){o.visible=ore;return}
+  if(o.name==='HammerProp'){o.visible=smith;return}
+  const source=o.material;
+  if(materials.has(source)){o.material=materials.get(source);return}
+  const hand=o.name==='Hands',mat=source.clone();
+  materials.set(source,mat);
+  mat.customProgramCacheKey=()=>hand?'forge-hands':'forge-flames';
+  mat.onBeforeCompile=(shader,gl)=>{
+   source.onBeforeCompile(shader,gl);
+   shader.uniforms.emberMood=mood;
+   shader.uniforms.emberDye={value:ore?-1:smith?1:0};
+   shader.vertexShader='varying vec3 home;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nhome=position;');
+   shader.fragmentShader='varying vec3 home;uniform float emberDye;uniform vec4 emberMood;\n'+shader.fragmentShader.replace('#include <color_fragment>',hand?`
+    #include <color_fragment>
+    if(emberDye<-.5)diffuseColor.rgb=vec3(.79,.887,.993)*diffuseColor.r;`:`
+    #include <color_fragment>
+    vec3 c=diffuseColor.rgb;
+    // Work in rest coordinates so dye and eye shapes stay registered
+    // with the atlas when the lobes stretch or the body tilts.
+    vec3 v=home;
+    float warm=smoothstep(.47,.84,c.r)*(1.-smoothstep(.37,.68,c.b/max(.02,c.r)));
+    float orange=clamp(c.g/max(c.r,.01),0.,1.);
+    float coat=smoothstep(.13,.63,orange);
+    float buckle=abs(v.x+.002)+abs(v.y+.239);
+    warm*=mix(1.,smoothstep(.106,.12,buckle),smoothstep(.32,.38,v.z));
+    if(emberDye<-.5){
+     vec3 sky=mix(vec3(.203,.303,.948),vec3(.347,.682,1.06),coat);
+     sky=mix(sky,vec3(.847,.957,1.),smoothstep(.61,.918,orange));
+     c=mix(c,sky*max(c.r,.51),warm);
+    }else if(emberDye>.5){
+     vec3 rose=mix(vec3(1.065,.208,.151),vec3(1.067,.572,.33),coat);
+     c=mix(c,rose*c.r,.89*warm);
+    }
+    // A little light gathers at the roots, trailing the breathing crest.
+    c+=vec3(.039,.033,.024)*warm*smoothstep(.26,.72,v.y)*(1.2+emberMood.w);
+    if(v.z>.155&&v.y>-.195&&v.y<.388){
+     vec2 q=vec2(abs(v.x+.002),v.y);
+     vec3 cream=emberDye<-.5?vec3(.974,.857,.723):vec3(1.,.803,.548);
+     float patchDist=length((q-vec2(0.,.082))/vec2(.407,.256));
+     float face=(1.-smoothstep(.656,1.14,patchDist))*smoothstep(.16,.298,v.z);
+     vec2 eye=q-vec2(.182,.154);
+     float fill=1.-smoothstep(.78,1.26,length(eye/vec2(.077,.1)));
+     c=mix(c,cream,max(face,fill));
+     float cheek=length((q-vec2(.275,.063))/vec2(.091,.072));
+     c=mix(c,vec3(.991,.311,.22),.47*(1.-smoothstep(.02,1.,cheek)));
+
+     float blink=clamp(emberMood.x+emberMood.z*.79,0.,1.);
+     float bend=clamp(eye.x/.047,-1.,1.);
+     vec2 e=vec2(eye.x,eye.y+blink*(bend*bend*.016+.004));
+     float oval=length(e/vec2(.043,mix(.065,.008,blink)));
+     float edge=min(.18,fwidth(oval)*.45+.018);
+     vec3 cacao=mix(vec3(.251,.084,.038),vec3(.081,.022,.013),smoothstep(-.058,.033,e.y));
+     float shine=length((e-vec2(-.008,.029*(1.-blink)))/vec2(.012,.0135-.01*blink));
+     cacao=mix(cacao,vec3(1.,.969,.829),(1.-smoothstep(.82,1.09,shine))*(1.-blink));
+     c=mix(c,cacao,1.-smoothstep(1.-edge,1.+edge,oval));
+     if(emberDye==0.){
+      // The waving keeper has an open, laughing mouth.
+      vec2 m=vec2(v.x+.001,v.y-.083);
+      c=mix(c,cream,1.-smoothstep(.076,.091,length(m)));
+      float lip=m.y-.028-.008*pow(abs(m.x)*15.,2.);
+      float d=max(lip, length(vec2(m.x,m.y-.026))-.063);
+      vec3 smile=mix(vec3(.971,.227,.099),vec3(.539,.066,.022),smoothstep(-.021,-.015,m.y+.45*m.x*m.x*16.));
+      c=mix(c,smile,1.-smoothstep(-.002,.003,d));
+     }else{
+      float sx=clamp(v.x,-.054,.054);
+      float lip=length(vec2(v.x-sx,v.y-.089-4.95*sx*sx));
+      c=mix(c,vec3(.798,.154,.054),1.-smoothstep(.005,.011,lip));
+     }
+     if(emberDye>.5){
+      vec2 a=v.xy-vec2(.264,.061);
+      a.y-=a.x*.42;
+      float dust=1.-smoothstep(.39,1.1,length(a/vec2(.061,.033)));
+      c=mix(c,vec3(.247,.074,.037),dust*(.43+.099*sin(372.*a.y+sin(a.x*233.))));
+     }
+    }
+    diffuseColor.rgb=c;`).replace('#include <opaque_fragment>',`
+     outgoingLight=mix(outgoingLight,diffuseColor.rgb,.61)+diffuseColor.rgb*(.136+.13*emberMood.w);
+     #include <opaque_fragment>`)
+  };
+  o.material=mat
+ })
+}
+function poseEmber(r,t,role,heat,pulse){
+ const ore=role==='ore',wave=role==='bellows',smith=role==='smith';
+ // The bellows and hammer have their own clocks. A response must work
+ // even when it begins halfway through an idle loop.
+ const u=t*TAU/6,h=clamp(heat,0,1.2);
+ const ease=q=>{q=clamp(q,0,1);return q*q*(3-2*q)};
+ const hello=ease(pulse/.32)*(1-ease((pulse-1.19)/.65));
+ const beat=(pulse/.83)%1;
+ const forge=smith&&pulse>=0&&pulse<2.49;
+ const down=forge?(beat<.484?(beat/.484)**2:((1-beat)/.516)**2):0;
+ const hit=forge?Math.exp(-Math.abs(beat-.484)*21):0;
+ const jump=ore?.095*hello:wave?.165*hello:-.091*down;
+ const tilt=ore?.138:wave?-.126:-.117;
+ r.Body.position.set(.022*sin(2*u),.042*sin(3*u)+jump,.016*cos(2*u));
+ r.Body.rotation.set(.032*sin(3*u-.29)+.135*down-.071*hello,.049*sin(2*u),tilt+.049*cos(2*u-.364)+.099*hello*tilt-.142*down,'YXZ');
+ // Each lobe inherits the body, with a slower bend near the roots.
+ // A delayed, lighter tip folds after the central tongue changes direction.
+ const breeze=.061*sin(4*u)+.029*sin(7*u+.54)+.014*cos(13*u-.77);
+ const pulseFire=.068*sin(5*u+.45)+.036*sin(9*u-.48)+.021*cos(14*u);
+ const push=h*(wave?.29:.14)+.079*hello+.084*hit;
+ r.FlameMid.rotation.set(.046*cos(4*u),0,breeze*(1+.55*h)+.081*down);
+ r.FlameMid.scale.set(1-.19*pulseFire-.118*push,1+pulseFire+push,1-.227*pulseFire);
+ r.FlameTip.rotation.set(.071*cos(4*u-.57),.061*sin(3*u),.161*sin(4*u-.64)+.09*sin(7*u-.47)+.049*cos(12*u)+.108*down);
+ r.FlameTip.scale.set(1,1+.09*sin(5*u-.41)+.036*cos(12*u-.8)+.31*push,1);
+ for(const s of [-1,1]){
+  const tongue=r[s<0?'FlameL':'FlameR'];
+  tongue.rotation.set(.081*sin(6*u+s),0,breeze+.137*sin(5*u+s*1.31)+s*.039*cos(11*u));
+  tongue.scale.set(1,1+.112*sin(6*u+s*1.24)+.063*cos(11*u+s)+push*.64,1)
+ }
+ const L=r.HandL,R=r.HandR;
+ const bob=.022*cos(u*3-.89);
+ L.rotation.set(0,0,-.1);R.rotation.set(0,0,.1);
+ r.Ore.scale.setScalar(ore?.887:.0001);
+ r.Hammer.scale.setScalar(smith?1:.0001);
+ r.Hammer.rotation.set(0,0,0);
+ if(ore){
+  const y=-.096+bob+.042*hello,z=.517+.131*hello;
+  r.Ore.position.set(0,y,z);
+  r.Ore.rotation.set(-.069+.039*sin(3*u),.105*sin(2*u),.046*cos(4*u));
+  L.position.set(-.152,y-.037,z+.022);R.position.set(.152,y-.037,z+.022)
+ }else if(wave){
+  const flick=sin(8*u+.48)+.32*sin(13*u+.31);
+  L.position.set(-.448-.039*flick,.13+.061*cos(8*u)+hello*.102,.25+.062*sin(4*u));
+  L.rotation.z=.365*flick;
+  R.position.set(.466,-.117+bob,.213+.033*cos(3*u))
+ }else{
+  L.position.set(-.421,-.12+bob+.095*down,.325);
+  R.position.set(.414+.013*down,-.113+bob-.072*down,.356+.078*down);
+  r.Hammer.rotation.set(.139*down,.033*cos(2*u),.079*sin(3*u-.33)+.27*hello-1.352*down)
+ }
+ const mood=r.Body.userData.emberMood;
+ if(mood)mood.value.set(ease((cos(2*u+.34*sin(u))-.982)/.018),hello,hit,push+pulseFire)
+}
+// Ember motion end
+const levels={ore:1.034,bellows:1.106,smith:1.093};
+function forgeKeeper(api,x,y,z,scale,role,heat){
+ // The painted model replaces the little flame only after the GLB and its
+ // atlas are decoded. Keep the very same hit targets on a slow connection.
+ const metal=role==='ore';
+ const old=ember(api,x,y,z,scale,metal,heat);
+ if(typeof mountCompanion!=='function')return ()=>{};
+ const anchor=new T.Group();anchor.name='工坊精靈・'+role;scene.add(anchor);
+ const sprite=mountCompanion('Ember',anchor,old.shell,m=>dressEmber(m,role));
+ let last=-99;
+ const phase=metal?1.77:role==='bellows'?3.04:.694;
+ anchor.rotation.order='YXZ';
+ anchor.scale.setScalar(levels[role]);
+ api.tick((t,dt,p)=>{
+  if(!sprite.ready)return;
+  const sec=t+phase,pulse=t-last;
+  const a=t*2.71+.67*x;
+  anchor.position.set(x+.112*cos(a*.44),y+.085*sin(a)+.044*heat.value,z+.072*sin(a*.48));
+  const dx=p.x-anchor.position.x,dz=p.z-anchor.position.z;
+  const angle=Math.atan2(dx,dz);
+  const f=anchor.userData.placed?1-Math.exp(-7*dt):1;
+  anchor.userData.placed=true;
+  anchor.rotation.y+=Math.atan2(sin(angle-anchor.rotation.y),cos(angle-anchor.rotation.y))*f;
+  const look=clamp(Math.atan2(y-p.y-1.61,Math.max(.1,Math.hypot(dx,dz)))*.73,-.18,.47);
+  anchor.rotation.x+=(look-anchor.rotation.x)*f;
+  poseEmber(sprite.rig,sec,role,heat.value,pulse);
+  old.sheen.position.copy(anchor.position);
+  old.sheen.material.opacity=.31+.07*cos(a)+.119*heat.value
+ });
+ return ()=>{last=active.elapsed}
+}
+// Lightweight stand-in for the floating flame while its atlas loads.
 function ember(api,x,y,z,scale,metal,heat){
  const palette=metal?[0x3c55b6,0x19b9db,0xf3ffff]:[0xd5300d,0xff8d1b,0xfff294];
  const shell=batch(metal?'星屑精靈':'爐火精靈',()=>{
@@ -526,7 +702,6 @@ function ember(api,x,y,z,scale,metal,heat){
   orb(0,-.109,.055,.441,.361,.442,palette[2],unlit,1);
   for(const s of signs){
    orb(.204*s,-.101,.411,.075,.045,.042,metal?0x80e6fc:0xff864a,unlit,1);
-   orb(s*.162,-.421,-.014,.126,.107,.16,obsidian,unlit,1);
    orb(s*.471,-.169,.05,.108,.129,.116,palette[1],unlit,1)
   }
   beam(-.068,-.075,.49,0,-.117,.497,.015,obsidian,unlit);
@@ -555,6 +730,7 @@ function ember(api,x,y,z,scale,metal,heat){
  },shell,false);
  const sheen=glow(x,y,z,3.45*scale,palette[1],.5);
  api.tick((t,dt,p)=>{
+  if(!shell.visible)return;
   const a=t*2.71+.67*x,bob=.134*sin(a)+heat.value*.081;
   shell.position.set(x+.144*cos(a*.44),y+bob,z+.08*sin(a*.48));
   shell.rotation.y=Math.atan2(p.x-x,p.z-z);
@@ -564,7 +740,8 @@ function ember(api,x,y,z,scale,metal,heat){
   crown.scale.y=1+.12*sin(t*5.71)+heat.value*.33;
   eyes.scale.y=.08+.92*clamp(29*(1-cos(.4*a)),0,1);
   sheen.position.copy(shell.position);sheen.material.opacity=.39+.11*cos(a)
- })
+ });
+ return {shell,sheen}
 }
 function smithTools(){
  const blueprint=new T.MeshBasicMaterial({vertexColors:true,map:paint(288,224,c=>{
@@ -721,7 +898,7 @@ function mineCart(api,heat,state){
  },scene,false);
  const haloGem=glow(home,3.12,z,4.18,ice,.81);
  const caveLight=new T.PointLight(0x38a6ff,24,8.7);caveLight.position.set(home+.86,3.27,z);scene.add(caveLight);
- ember(api,home+1.34,3.216,z+1.02,.773,true,heat);
+ const offer=forgeKeeper(api,home+1.34,3.216,z+1.02,.773,'ore',heat);
  wall(home,z,4.12,2.37,2.72);
  let motion=12;
  api.tick((t,dt)=>{
@@ -737,7 +914,7 @@ function mineCart(api,heat,state){
  api.action({x:home+1.03,z,y:3.94,r:3.85,done:()=>state.ore,
   label:()=>state.ore?'和星屑精靈打招呼':'收集星鐵',
   run(){
-   motion=0;api.burst(home+1.97,2.438,z,ice);
+   offer();motion=0;api.burst(home+1.97,2.438,z,ice);
    if(state.ore){api.say(state.forged?'星屑精靈又把整輛車裝滿了。下一盞提燈會陪誰遠行呢？':'星鐵已經在鐵砧上等你了。');return}
    state.ore=true;api.set('ore',true);
    api.say('星屑精靈送了你一塊星鐵。'+(state.flame?'回到中央鐵砧，敲出屬於你的提燈。':'穿過中央廣場，到另一頭的風箱借火。'),4600)
@@ -810,7 +987,7 @@ function windchest(api,heat,state){
  },scene,false);
  jet.position.set(x,3.939,z-1.75);
  const shine=glow(x,4.12,z-1.75,4.33,fire,.79);
- ember(api,x-.42,3.292,z+.319,.86,false,heat);
+ const wave=forgeKeeper(api,x-2.08,3.42,z+1.1,.86,'bellows',heat);
  wall(x-.31,z,4.614,3.745,3.46);
  let pulse=9;
  api.tick((t,dt)=>{
@@ -827,7 +1004,7 @@ function windchest(api,heat,state){
  });
  api.action({x:x-1.82,z,y:4.38,r:3.51,done:()=>state.flame,label:()=>state.flame?'再鼓一次風':'轉動風箱，向火精靈借火',
   run(){
-   pulse=0;api.burst(x,4.141,z-1.75,apricot);
+   wave();pulse=0;api.burst(x,4.141,z-1.75,apricot);
    if(state.flame){api.say('齒輪轉快了，熔星爐的火光也跟著亮了起來。');return}
    state.flame=true;api.set('flame',true);
    api.say('火精靈分了你一點火苗。'+(state.ore?'星鐵正等著你，到中央鐵砧鍛造提燈吧。':'過橋到另一頭，向礦車旁的精靈取星鐵。'),4600)
@@ -899,7 +1076,7 @@ function smithy(api,heat,state){
   })
  },scene,false);
  const flash=new T.PointLight(0xffa049,0,7.6);flash.position.set(x,3.14,z+.76);scene.add(flash);
- ember(api,2.91,1.983,z+.18,.863,false,heat);
+ const strike=forgeKeeper(api,2.91,1.983,z+.18,.863,'smith',heat);
  let elapsed=20,strokes=3;
  api.tick((t,dt)=>{
   elapsed+=dt;
@@ -935,7 +1112,7 @@ function smithy(api,heat,state){
     const hint=!state.ore&&!state.flame?'到礦車取一塊星鐵，再到另一側的風箱借火。':!state.ore?'到礦車找藍色的星屑精靈，帶回一塊星鐵。':'還差一點火，到另一側的風箱借火吧。';
     api.say(hint,4700);return
    }
-   elapsed=0;strokes=0;
+   strike();elapsed=0;strokes=0;
    if(!state.forged){
     state.forged=true;api.set('forged',true);
     api.say('星火提燈認得你了。它會一路跟著你，按 L 就能收起或喚回。',6000)
@@ -950,6 +1127,8 @@ function workshop(api){
  const forged=api.get('forged',false),state={forged,ore:forged||api.get('ore',false),flame:forged||api.get('flame',false)};
  mineCart(api,heat,state);windchest(api,heat,state);smithy(api,heat,state)
 }
-registerZone({id:'forge',name:'熔星工坊',paths:[[0,13.4,6.2,16.2],[0,1.7,14.8,13.4],[0,1.7,39.6,4.8],[-17,1.7,9.3,13],[17,1.7,9.3,13]],spawn:[.35,14.1,0,-.126],fog:[0x1c2a44,.0204],light:[0x89cffc,2.35,0xb55551,0xffc58e,1.73],build:workshop});
+registerZone({id:'forge',name:'熔星工坊',
+ viewpoints:{ore:[-14.26,3.19,-1.383,-.606],bellows:[13.97,3.5,1.273,-.649],get smith(){return camera.aspect<.86?[2.37,3.56,.229,-.162]:[3,2.93,-.034,-.197]}},
+ paths:[[0,13.4,6.2,16.2],[0,1.7,14.8,13.4],[0,1.7,39.6,4.8],[-17,1.7,9.3,13],[17,1.7,9.3,13]],spawn:[.35,14.1,0,-.126],fog:[0x1c2a44,.0204],light:[0x89cffc,2.35,0xb55551,0xffc58e,1.73],build:workshop});
 })();
 

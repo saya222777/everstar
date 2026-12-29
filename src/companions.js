@@ -2,6 +2,7 @@
 // GLBs are fetched once per visitor on first use. Districts retain their
 // original actors until every mesh, material and animation is ready.
 const companionVersions={
+ Ember:'f866e494a7',
  BellDeer:'a8afc5d71d',
  BlueFox:'fdd45f8fb7',DawnMother:'330f0de473',CloudCandy:'6e4aa8f37b',IcingBear:'22f054257d',
  Peach:'1e45360192',Chestnut:'0559c1a8d6',Caramel:'5d59257bac',

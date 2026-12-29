@@ -20,6 +20,7 @@
 
 **魔法生物相遇**　用電腦按 **E**，或點手機右下角的「互動」。觀景連結會切到第一人稱，按 **V** 或點「視角」可以切回來。
 
+- [熔星工坊的三隻精靈](https://saya222777.github.io/everstar/#visit=forge&view=ore)　向藍色精靈取星鐵，去[風箱旁](https://saya222777.github.io/everstar/#visit=forge&view=bellows)看看金色精靈頭上的火苗竄多高，再跟著[鐵砧旁](https://saya222777.github.io/everstar/#visit=forge&view=smith)的小鐵匠敲出一盞星火提燈。
 - [跟著棉月飛越雲海](https://saya222777.github.io/everstar/#visit=haven&view=moonflight)　從星絨宿舍的月門到雲眠小築，碰一下露臺欄杆上的小兔燈。飛過觀星亭與雲城鐘樓，按 **V** 看棉月眼前的風景。
 - [紅栗與杏糖](https://saya222777.github.io/everstar/#visit=frost&view=bells)　在霜星舞會向兩隻鈴鹿打招呼，再到[紅雪橇旁](https://saya222777.github.io/everstar/#visit=frost&view=sleigh)搭飛車。
 - [售票員桃子](https://saya222777.github.io/everstar/#visit=campus&view=peach)　在映月長橋看桃子揮手，進站後到[暮星驛站售票口](https://saya222777.github.io/everstar/#visit=station&view=peach)挑一張車票。
