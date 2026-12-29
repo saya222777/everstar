@@ -1,11 +1,11 @@
 'use strict';
-function buildSunGate(api){
+function buildSunGate(api,addFlame){
  const {sin,cos}=Math,half=PI/2,both=[-1,1];
  const sand=0xe0a569,red=0xad6244,ochre=0xbf774c,limestone=0xffcf87,ivory=0xffedbf;
  const navy=0x162947,blue=0x1b4f85,lapis=0x113561,violet=0x362442,ink=0x211932;
  const bronze=0xaa5f32,gold=0xf8b341,foil=0xffdc79,turq=0x22b9b6,cobalt=0x297791;
  const amber=0xffac2a,fire=0xffefa4,mint=0x7dfff0;
- const torches=[],eyes=[],sources=[];
+ const eyes=[],sources=[];
  function spokes(n,fn,phase=0){
   for(let i=0;i<n;i++)at(0,0,0,0,()=>fn(i),1,0,phase+i*TAU/n)
  }
@@ -75,11 +75,8 @@ function buildSunGate(api){
    cyl(0,0,0,.72,.27,.403,bronze);
    cyl(0,.21,0,.745,.726,.11,foil);
    cyl(0,-.566,0,.158,0,.889,gold,base,7);
-   orb(0,.491,0,.505,.504,.505,amber,unlit,1);
-   for(let j=0;j<8;j++)at(0,0,0,j*PI/4,()=>{
-    beam(0,.343,.26,.107,.879+.429*sin(5*j),.321,.213,j%2?fire:amber,unlit,5,.001)
-   });
-   torches.push(glow(0,.738,.23,4.871,amber,.787))
+   cyl(0,.266,0,.604,.604,.02,amber,unlit,12);
+   addFlame(.263,1.214,glow(0,.738,0,4.871,amber,.651))
   },r)
  }
  function sentinel(x,z){
@@ -482,7 +479,6 @@ function buildSunGate(api){
  function animate(t,open){
   const u=clamp(open,0,1),k=u*u*(3-2*u);
   clock.value=t;
-  for(let i=0;i<torches.length;i++)torches[i].material.opacity=.784+.087*sin(8.47*t+i)+.046*cos(17.11*t+3*i);
   for(const eye of eyes)eye.material.opacity=.334+.086*sin(1.756*t)+k*.532;
   for(let i=0;i<sources.length;i++)sources[i].material.opacity=(i%2?.415:.037)+k*(.632+.116*cos(1.889*t));
   talismans.visible=k>.57;

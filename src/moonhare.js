@@ -176,7 +176,166 @@ function buildMoonHare(api){
    wish=active.elapsed;api.burst(x,1.32,z+.62,0xffdb7f)
   }
  });
- api.tick((t,dt)=>{
+ // A rabbit lantern marks a separate departure point. The tour borrows
+ // the same hare, leaving the bell, snack and wish states untouched.
+ const lantern=batch('棉月的引路燈',()=>{
+  egg(0,0,0,.36,.386,.345,0xffc05a);
+  for(const s of sides){
+   egg(.146*s,.395,0,.095,.25,.089,0xffda87,base,-s*.241);
+   egg(.146*s,.395,.053,.055,.196,.051,0xff9979,base,-s*.241);
+   egg(s*.137,.011,.319,.032,.051,.029,ink,unlit);
+   egg(s*.144,.028,.346,.01,.011,.009,0xfffcdb,unlit);
+   egg(s*.208,-.048,.275,.049,.026,.021,rose,unlit);
+   beam(0,-.063,.35,s*.038,-.042,.348,.009,chestnut,unlit);
+   cyl(0,s*.348,0,.201,.201,.067,russet,base,16);
+   cyl(0,s*.316,0,.218,.218,.018,amber,unlit,16)
+  }
+  for(let i=0;i<8;i++)at(0,0,0,i*PI/4,()=>star(0,-.231,.284,.035,0xffe89e));
+  gem(0,-.451,0,.089);
+  glow(0,0,0,2.24,0xffab49,.63)
+ },scene,false);
+ const lx=-2.42,lz=-16.22;
+ lantern.scale.setScalar(.94);
+ lantern.rotation.y=.21;
+ batch('繫在欄杆上的月兔燈',()=>{
+  beam(lx,1.04,lz,lx,1.58,lz,.039,brass);
+  for(const s of sides){
+   beam(lx,1.06,lz,lx+s*.382,1.06,lz,.024,amber);
+   star(lx+s*.297,1.048,lz+.042,.112,0xffde83)
+  }
+  pool(lx,.029,lz,2.012,amber)
+ },scene,false);
+ obstacle(lx,lz,.287,2.69);
+ const tour=moonCircuit();
+ api.action({x:lx,z:lz,y:2.95,r:2.17,moonflight:true,label:'跟著棉月飛越雲海',run:tour});
+ function moonCircuit(){
+  // Points on the near side of each island keep the cascade, moon
+  // gallery, clock and windmill in view. The last dive turns toward
+  // the moon, revealing the balcony in the foreground again.
+  const keys=[
+   // seconds, xyz at feet, camera azimuth, elevation, distance
+   [0,-1,1.73,-19.2,-.23,.45,6.93],
+   [2.2,-2.2,3.78,-24,.19,.65,7.34],
+   [5,-11,6.89,-41,.33,1.84,9],
+   [8,-28,1.13,-54,.41,1.19,9.4],
+   [10.8,-46,-1.54,-61,.15,-1.33,9],
+   [13.8,-62,6,-74,-.66,1.74,10.13],
+   [16.6,-54,13,-95,-1.51,3.34,11.78],
+   [20,-27,4.93,-99,-1.95,3.32,9.54],
+   [23,-5,8.18,-98,-1.25,2.17,9.64],
+   [26,18,11.94,-99,-.53,.75,9.47],
+   [29.1,41,15.16,-94,-.23,2.85,11.9],
+   [32.3,58,8.79,-74,1.24,3.02,11.32],
+   [35.2,44,3.41,-52,2.12,1.32,9.82],
+   [38.6,22,7.61,-35,1.22,.54,10],
+   [41.3,5,4.48,-24,.31,-.79,8.65],
+   [43.5,0,1.96,-19.72,.04,.163,6.38]
+  ];
+  const duration=keys.at(-1)[0];
+  // Cubic Hermite tangents use seconds, so speed is continuous even
+  // when two points are timed differently to linger above an island.
+  function sample(time){
+   let i=0;
+   while(i<keys.length-2&&keys[i+1][0]<time)i++;
+   const a=keys[Math.max(0,i-1)],b=keys[i],c=keys[i+1],d=keys[Math.min(keys.length-1,i+2)];
+   const len=c[0]-b[0],u=clamp((time-b[0])/len,0,1),v=1-u;
+   return b.map((k,j)=>k+(c[j]-k)*u*u*(1+2*v)+len*u*v*(
+    v*(c[j]-a[j])/(c[0]-a[0])-u*(d[j]-k)/(d[0]-b[0])))
+  }
+  const atTime=t=>{const p=sample(t);return V(p[1],p[2],p[3])};
+  let trail,returnView;
+  const dust=new T.Object3D();
+  function stardust(t,k){
+   if(!trail){
+    const shape=new T.Shape();
+    shape.moveTo(0,1);
+    for(let i=1;i<=8;i++){
+     const r=i%2?.251:1;
+     shape.lineTo(r*sin(i*PI/4),r*cos(i*PI/4))
+    }
+    trail=new T.InstancedMesh(new T.ShapeGeometry(shape),new T.MeshBasicMaterial({side:T.DoubleSide}),84);
+    trail.name='棉月灑下的星砂';trail.frustumCulled=false;
+    trail.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    for(let i=0;i<trail.count;i++)trail.setColorAt(i,tint([0xffdd93,0xfff8da,0xffc2ae,0xc5edff][i%4]));
+    scene.add(trail)
+   }
+   trail.visible=!first&&k>.001;
+   if(!trail.visible)return;
+   // Reconstruct the trail by age, with no history to clear.
+   for(let j=0;j<28;j++){
+    const u=(j/28+t*.57)%1,p=atTime(t-1.47*u),a=TAU*2*u+t*1.382;
+    for(let i=0;i<3;i++){
+     const l=3*j+i,s=i===0?-1:1,sz=(i===2?.032:.071)*k*(1-u)*(.67+.33*cos(l*7.4+t*4));
+     dust.position.set(p.x+s*(.51+u)*cos(a+l),p.y+.74+.39*sin(t*3.68-u*4+l)-u*.62,p.z+.71*sin(a+l));
+     dust.quaternion.copy(camera.quaternion);dust.rotateZ(l*.21+t*.6);
+     dust.scale.set(sz,1.59*sz,sz);dust.updateMatrix();trail.setMatrixAt(l,dust.matrix)
+    }
+   }
+   trail.instanceMatrix.needsUpdate=true
+  }
+  function frame(t,dt,ride){
+   actor.visible=contact.visible=cloudShade.visible=snack.visible=false;
+   const [,px,py,pz,pan,rise,dist]=sample(t);
+   const p=V(px,py,pz),d=atTime(t+.39).sub(atTime(t-.39)).normalize();
+   const k=gentle(0,2.13,t)*gentle(0,2.73,duration-t);
+   const dir=V(d.x,0,d.z).normalize(),right=V(-dir.z,0,dir.x);
+   const bank=clamp(atTime(t+.83).sub(p).dot(right)*.25,-.36,.36);
+   const age=active.elapsed;
+   p.y+=.134*sin(5.52*age)+.216*sin(t*2.29);
+   // Two small glances back at the traveller, then face home.
+   const turn=gentle(.57,3.8,t)-gentle(38,42.38,t);
+   const glance=gentle(16.2,19.1,t)-gentle(20.3,23.6,t);
+   const heading=Math.atan2(d.x,d.z);
+   const bearing=t<19.6&&heading>0?heading-TAU:heading;
+   hare.position.copy(p);
+   hare.rotation.set(-.33*d.y*k,T.MathUtils.lerp(bearing*turn,pan,glance)+.13*cos(t*1.56),bank*k+.074*sin(t*2),'YXZ');
+   hare.scale.setScalar(3.23+.58*k);pose(age,1,0,99);
+   const portrait=clamp((1.03-camera.aspect)/.61,0,1);
+   const fov=first?71+portrait*15:52+portrait*16;
+   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+   const swivel=ride.yaw-yaw,tilt=clamp(pitch-ride.pitch,-1.1,1.08);
+   if(first){
+    camera.position.copy(p).addScaledVector(dir,1.52);camera.position.y+=1.93;
+    camera.rotation.set(clamp(d.y*.46-.139-tilt,-1.28,1.28),heading+PI+swivel,bank*.24,'YXZ')
+   }else{
+    const a=pan+swivel,r=dist*(1+.13*portrait),look=p.clone();
+    look.y+=1.71;
+    const high=clamp(Math.atan2(rise,dist)+tilt,-1.07,1.16);
+    camera.position.set(r*sin(a)*cos(high),r*sin(high),r*cos(a)*cos(high)).add(look);
+    camera.lookAt(look)
+   }
+   // Halfway home she turns to watch the wish lanterns floating
+   // over the bridge. Reuse the balcony's instanced lanterns.
+   const rising=gentle(13,17,t)-gentle(23,28,t);
+   if(rising>0){
+    for(const m of flotilla)m.visible=true;
+    lamps.forEach(({x,offset,size,speed},j)=>{
+     const u=(j+.5)/count;
+     const a=(t-19.5)*speed;
+     const r=rising*size;
+     const mx=matrix(-36+38*u+sin(j*1.71+t),a+offset*1.18-2.69,
+      -89.65-17*u+.17*x,r,r,r,.088*cos(j+t),-1.89,.081*sin(j+t));
+     for(const m of flotilla)m.setMatrixAt(j,mx)
+    });
+    for(const m of flotilla)m.instanceMatrix.needsUpdate=true
+   }
+   stardust(t,k)
+  }
+  return ()=>{
+   if(riding)return;
+   returnView=first;first=false;
+   api.ride({name:'棉月　·　月兔巡雲',title:'和棉月一起飛',duration,moonflight:true,frame,
+    controls:'拖曳環顧　·　V 兔耳視角　·　Q 明信片　·　Esc 回露臺',
+    farewell:'棉月把你送回了露臺。欄杆上那盞小兔燈，還在一晃一晃地等你。',
+    end(){
+     first=returnView;if(trail)trail.visible=false;
+     hare.rotation.set(0,0,0);
+     settle(active.elapsed,1);floatWishes(active.elapsed)
+    }
+   })
+  }
+ }
+ function settle(t,dt){
   const f=gentle(0,3.777,t-switchAt),landed=home?f:1-f;
   const flap=1-landed,bounce=sin(PI*f);
   bell.rotation.x=sin((t-bellAt)*6.44)*.902*Math.exp(-1.02*(t-bellAt));
@@ -189,7 +348,7 @@ function buildMoonHare(api){
   hare.rotation.z=-.183*flap*sin(a);
   hare.scale.setScalar(3.18+1.25*flap);
   cloudShade.visible=landed>.84;
-  pose(t,flap,chew,motion)
+  pose(t,flap,chew,motion);
   snack.visible=chew>.006;
   if(snack.visible){
    const bite=chew*cos(motion*9.84),portion=clamp(1-dinner*.218,.065,1);
@@ -197,6 +356,15 @@ function buildMoonHare(api){
    snack.rotation.set(-.36-.067*bite,0,-.062+.041*bite);
    snack.scale.setScalar(.345*portion*chew)
   }
+ }
+ api.tick((t,dt)=>{
+  lantern.position.set(lx,2.077+.084*sin(2.42*t),lz);
+  lantern.rotation.z=.11*sin(t*1.754);
+  if(!riding?.moonflight)settle(t,dt);
+  floatWishes(t)
+ });
+ function floatWishes(t){
+  const motion=t-wish;
   const lighting=motion<33;
   for(const m of flotilla)m.visible=lighting;
   if(lighting){
@@ -209,6 +377,6 @@ function buildMoonHare(api){
    });
    for(const m of flotilla)m.instanceMatrix.needsUpdate=true
   }
- })
+ }
 }
 

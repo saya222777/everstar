@@ -326,6 +326,100 @@ function buildFrostSleigh(api){
  light(sled,0,1.191,2.09,.877,ice,.332);
  light(sled,0,1.427,-2.179,1.133,lemon,.387);
  const X=V(1,0,0),Y=V(0,1,0);
+ // Bell motion begin
+ function dressBellDeer(model,russet){
+  // The atlas and geometry are shared. Dye only the red velvet and
+  // chestnut fur in bind space so the colour follows all five shells.
+  model.traverse(o=>{
+   if(!o.isSkinnedMesh)return;
+   const source=o.material,mat=source.clone();
+   mat.customProgramCacheKey=()=>'bell-deer';
+   mat.onBeforeCompile=(shader,gl)=>{
+    source.onBeforeCompile(shader,gl);
+    shader.uniforms.bellHoney={value:russet?0:1};
+    shader.vertexShader='varying vec3 velvet;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nvelvet=position;');
+    shader.fragmentShader='varying vec3 velvet;uniform float bellHoney;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     vec3 v=velvet;
+     vec3 c=diffuseColor.rgb;
+     float amber=c.g/max(.01,c.r);
+     float red=(1.-smoothstep(.085,.205,amber))*smoothstep(.04,.19,c.r);
+     float warm=smoothstep(.17,.45,c.r)*smoothstep(.135,.255,amber)*(1.-smoothstep(.43,.65,amber));
+     float coat=warm*(1.-smoothstep(.79,.87,v.y));
+     c=mix(c,c*mix(vec3(.87,.64,.68),vec3(1.16,1.31,1.49),bellHoney),coat);
+     if(v.y<.555){
+      vec3 pine=vec3(.021,.52,.47)*c.r+vec3(.003,.012,.017);
+      c=mix(c,pine,red*bellHoney);
+     }else if(v.z>.285 && v.y<.665 && abs(v.x)<.071){
+      c=mix(c,c*vec3(.27,.83,.48)+vec3(.016,.011,.007),red*bellHoney);
+     }
+     diffuseColor.rgb=c;`)
+   };
+   o.material=mat
+  })
+ }
+ // A stride starts in full extension. After the two front catches the
+ // fetlocks fold, then the hocks gather and drive the next leap. Angles
+ // are joint-local degrees in the deer's +Z-forward bind pose.
+ const strideKeys=[
+  // shoulder, carpus, hoof, thigh, stifle, hock, hoof
+  [-56,12,13, 31,10,  5,12],
+  [-39, 3,19, 10,39,  5,19],
+  [-13, 1, 9,-23,67,-10,22],
+  [ 12, 3,-6,-41,63,-36,24],
+  [ 14,26, 9,-39,36,-27,16],
+  [ -7,62,10,-29,13, -6,14],
+  [-33,84,10,-22, 6, -3,10],
+  [-55,89,19, -7, 3,  1, 1],
+  [-69,77,23,  9, 1, -1, 3],
+  [-76,62,25, 26, 3,  0, 8],
+  [-74,36,28, 39, 6,  0,11],
+  [-68,19,22, 41, 7,  5,11]
+ ];
+ // A periodic cubic gives each hoof continuous velocity through the seam.
+ function strideAt(p,i){
+  const n=strideKeys.length,x=n*(p-Math.floor(p)),j=Math.floor(x)%n,u=x-Math.floor(x);
+  const a=strideKeys[(j+n-1)%n][i],b=strideKeys[j][i],c=strideKeys[(j+1)%n][i],d=strideKeys[(j+2)%n][i];
+  return b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))
+ }
+ function gallop(r,t,side,run){
+  // Opposite leads and a small cadence drift keep the team together
+  // without making them march in lockstep. Sample absolute time so
+  // pausing or resuming on a slower device cannot desynchronise the rig.
+  const p=t*1.36+.091*side+.038*sin(t*1.51+.88*side);
+  const a=TAU*p,k=run*PI/180;
+  for(const s of both){
+   const key=s<0?'L':'R',f=p-s*side*.074,h=p-s*side*.061;
+   const gather=.5-.5*cos(TAU*(h+.13));
+   const pass=gather*gather;
+   r['Front'+key].rotation.set(k*strideAt(f,0),0,s*k*(2.6-6*pass));
+   r['Carpus'+key].rotation.set(k*strideAt(f,1),0,0);
+   r['ForeHoof'+key].rotation.set(k*strideAt(f,2),0,0);
+   r['Thigh'+key].rotation.set(k*strideAt(h,3),0,s*k*(2.5+13*pass));
+   r['Shin'+key].rotation.set(k*strideAt(h,4),0,0);
+   r['Hock'+key].rotation.set(k*strideAt(h,5),0,0);
+   r['HindHoof'+key].rotation.set(k*strideAt(h,6),0,0);
+   r['Ear'+key].rotateX(k*(-13+5*sin(a-.9+s*.21)))
+  }
+  // The shoulder drops on the catch. The head counterbalances the
+  // spine; the ears, tail and suspended bell follow a fraction later.
+  r.Torso.rotateY(k*side*1.8*sin(a-.2));
+  r.Chest.rotateX(k*2.9*sin(a+.04));
+  r.Neck.rotateX(k*(4.5+3.2*sin(a-.28)));
+  r.Head.rotateX(k*(-3.7-5.2*sin(a-1.08)));
+  r.Tail.rotateX(k*(9.3+8.4*sin(a-.71)));
+  r.Tail.rotateY(k*side*5.7*cos(a-.45));
+  r.Bell.rotateX(k*(8+7.8*sin(a-1.43)+3.2*cos(2*a-1.9)));
+  r.Bell.rotateZ(k*side*4.7*sin(a-.62));
+  // These axes are in the -Z-forward sleigh frame, in world units.
+  return {
+   lift:run*(.24+.086*cos(a+.16)+.052*cos(2*a+.21)),
+   pitch:run*(.045-.086*sin(a+.18)+.019*cos(2*a-.41)),
+   roll:run*side*.032*sin(a-.42)
+  }
+ }
+ // Bell motion end
  const mounts=[],traces=[];
  function reindeer(side){
   const russet=side<0,fur=russet?0xae573e:0xd49457,back=russet?0x894134:0xa56549;
@@ -457,14 +551,49 @@ function buildFrostSleigh(api){
     lower.position.y=-.622;legs.push({s,f,upper,lower})
    }
   }
-  mounts.push({body,tail,head,ears,legs,side})
+  const pet=typeof mountCompanion==='function'&&mountCompanion('BellDeer',body,body.children.slice(),
+   model=>dressBellDeer(model,russet));
+  if(pet){
+   pet.root.rotation.y=PI;pet.root.scale.setScalar(3.04)
+  }
+  mounts.push({body,tail,head,ears,legs,side,pet})
+ }
+ // Build the bridle in bind coordinates and parent it to the chest.
+ // The local rings then drive the six endpoints, even during a bank.
+ function hitch(m){
+  const {pet,side}=m,r=pet.rig;
+  const bridle=group('流星胸帶',r.Chest,0,-.347,-.047);
+  const scarf=side<0?berry:teal;
+  m.rings=[];
+  batch('繫韁星扣',()=>{
+   for(const s of both){
+    const k=-s;
+    const path=[[k*.137,.426,.118],[k*.168,.387,.047],[k*.156,.366,-.018],[k*.159,.348,-.084]];
+    line(path,.018,scarf,lacquer,8,16);
+    for(const j of both)line(path.map(([x,y,z])=>[x+k*.007,y+.015*j,z]),.004,gold,metal,5,14);
+    at(.164*k,.373,.008,half*k,()=>{
+     disk(0,0,0,.047,.019,lemon);disk(0,0,.01,.039,.014,scarf,lacquer);
+     star(0,0,.018,.029)
+    });
+    ring(.168*k,.348,-.096,.024,.006,gold,metal,0,half,0,15);
+    m.rings.push(group('後扣',bridle,.168*k,.348,-.096))
+   }
+   ring(-side*.153,.422,.08,.023,.005,lemon,metal,0,half,0,15)
+  },bridle,false);
+  m.rings.push(group('前扣',bridle,-side*.153,.422,.08));
+  const crown=group('星鈴',r.Head,0,-.516,-.132);
+  for(const [x,y,z] of [[-.126,.969,.158],[-.207,.895,.158],[-.059,.905,.148],[.167,.972,.139],[.104,.908,.147],[.246,.91,.128]]){
+   light(crown,x,y,z,.17,lemon,.42)
+  }
+  m.glow=light(crown,.014,.603,.357,.215,side<0?0xff5533:lemon,0)
  }
  for(const s of both)reindeer(s)
  // The traces are joined to the animated harness rings in local space,
  // so they stay taut through a climb, bank or turn of the whole sleigh.
- for(const {body,side} of mounts){
-  for(const s of both)traces.push({body,anchor:V(side*1.177+s*.478,1.065,-3.423),hook:V(.468*s,1.204,.492),r:.024});
-  traces.push({body,anchor:V(side*1.112,1.627,-1.818),hook:V(.334*side,1.71,-.716),r:.016})
+ for(const m of mounts){
+  const {side}=m;
+  for(const s of both)traces.push({m,anchor:V(side*1.177+s*.478,1.065,-3.423),hook:V(.468*s,1.204,.492),r:.024});
+  traces.push({m,anchor:V(side*1.112,1.627,-1.818),hook:V(.334*side,1.71,-.716),r:.016})
  }
  const cords=9,facets=6;
  const ropeGeo=new T.BufferGeometry(),ropePositions=new T.Float32BufferAttribute(new Float32Array(traces.length*(cords+1)*facets*3),3);
@@ -481,8 +610,9 @@ function buildFrostSleigh(api){
  const reins=new T.Mesh(ropeGeo,metal);reins.frustumCulled=false;root.add(reins);reins.name='雙股金韁';
  const target=V();
  function harness(t,speed){
-  for(const [id,{body,anchor,hook,r}] of traces.entries()){
-   target.copy(hook).applyQuaternion(body.quaternion).add(body.position);
+  for(const [id,{m,anchor,hook,r}] of traces.entries()){
+   if(m.rings)root.worldToLocal(m.rings[id%3].getWorldPosition(target));
+   else target.copy(hook).applyQuaternion(m.body.quaternion).add(m.body.position);
    const sag=(id%3===2?.216:.098)*(1-.557*speed);
    for(let j=0;j<=cords;j++){
     const u=j/cords,x=anchor.x+(target.x-anchor.x)*u,z=anchor.z+(target.z-anchor.z)*u;
@@ -521,9 +651,28 @@ function buildFrostSleigh(api){
   }
   twinkle.instanceMatrix.needsUpdate=true
  }
+ let greeting=-10;
  function animate(t,speed=0){
   const run=clamp(speed,0,1);
-  for(const {body,head,tail,side,ears,legs} of mounts){
+  for(const m of mounts){
+   const {body,head,tail,side,ears,legs,pet}=m;
+   if(pet?.ready){
+    if(!m.rings)hitch(m);
+    pet.pose(t+side*.85);
+    const r=pet.rig,{pitch,roll,lift}=gallop(r,t,side,run);
+    // Rotate about the chest, not the ground under the hooves.
+    body.position.set(1.18*side+sin(roll),.004+lift,-5.53-sin(pitch));
+    body.rotation.set(pitch,0,roll);
+    const hello=clamp((t-greeting-(side>0?.18:0))/1.52,0,1);
+    const nod=(1-run)*sin(PI*hello)**2;
+    r.Neck.rotateX(.145*nod);
+    r.Head.rotateX(.166*nod);
+    r.Head.rotateY(side*(.11+.23*nod)*(1-run));
+    r.EarL.rotateZ(-.24*nod);r.EarR.rotateZ(.24*nod);
+    r.Bell.rotateZ(.21*nod*sin(hello*TAU));
+    m.glow.material.opacity=(side<0?.27:0)+nod*.51+.08*run;
+    continue
+   }
    const p=8.49*t+.617*side;
    body.position.y=.004+run*(.238+.162*sin(p*2-.641));
    body.rotation.x=run*(.062+.09*sin(p*2));
@@ -547,5 +696,5 @@ function buildFrostSleigh(api){
   harness(t,run);sparks(t,run)
  }
  animate(0,0);
- return {root,animate}
+ return {root,animate,greet(t){greeting=t}}
 }

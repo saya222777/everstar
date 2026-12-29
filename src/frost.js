@@ -580,7 +580,7 @@ function winterFireworks(api,game){
  })
 }
 function winterFlight(api){
- const {root,animate}=buildFrostSleigh(api),x=21.175,z=3.711;
+ const {root,animate,greet}=buildFrostSleigh(api),x=21.175,z=3.711;
  const home=()=>{root.position.set(x,0,z);root.rotation.set(0,0,0)};
  home();
  const route=new T.CatmullRomCurve3([
@@ -614,12 +614,18 @@ function winterFlight(api){
     const p=route.getPointAt(rate),d=route.getTangentAt(rate);
     const a=clamp(Math.min(t,duration-t)*.724,0,1),f=a*a*(3-2*a);
     const spin=Math.atan2(-d.x,-d.z);
-    root.position.copy(p);root.rotation.set(clamp(d.y*.665,-.154,.311)*f,spin,-.178*f*(.64+.36*Math.sin(.806*t)),'YXZ');
+    // Level the team progressively near the ice. The lead hooves are
+    // more than six units forward of the runners' pivot.
+    const bank=-.178*f*(.64+.36*Math.sin(.806*t))*clamp(p.y,0,1);
+    root.position.copy(p);root.rotation.set(clamp(d.y*.665,-Math.min(.154,p.y*.092),.311)*f,spin,bank,'YXZ');
     root.updateMatrixWorld();animate(active.elapsed,f);shadowGroup.visible=false;
     lights.visible=f>.13;lights.scale.z=.627+.48*f+.102*Math.sin(t*5.1);
     actor.visible=!showScene&&!first;contact.visible=false;
     actor.position.set(0,.78,-.48).applyMatrix4(root.matrixWorld);actor.quaternion.copy(root.quaternion);
     const heading=yaw-ride.yaw,tilt=pitch-ride.pitch;
+    const portrait=clamp((.93-camera.aspect)/.5,0,1);
+    const fov=first?62+portrait*14:58+portrait*36;
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     if(first){
      camera.position.set(0,2.51,-.757).applyMatrix4(root.matrixWorld);
      camera.rotation.set(-.18-tilt+.164*d.y,spin-heading,0,'YXZ')
@@ -634,14 +640,14 @@ function winterFlight(api){
       camera.position.x*=28/r;camera.position.z*=28/r
      }
      camera.lookAt(p.clone().add(V(0,1.735,-2.456).applyAxisAngle(up,spin)));
-     camera.fov=58;camera.updateProjectionMatrix()
     }
    },end(){home();lights.visible=false;shadowGroup.visible=true;animate(active.elapsed,0)}
   })
  };
  api.action({x:x-1.484,z,y:2.15,r:3.121,label:'搭上鈴鹿飛車',sleigh:true,run:board});
- api.action({x:x-1.749,z:z-5.53,y:2.416,r:2.785,label:'向鈴鹿打招呼',run(){
-  api.burst(x-1.441,2.236,z-6.47,0xffc56a);api.say('鈴鹿用鼻尖頂了頂你的手。想飛一圈的話，到後面的紅雪橇旁按 E。')
+ api.action({x:x-.64,z:z-6.85,y:2.416,r:4.7,label:'向鈴鹿打招呼',run(){
+  greet(active.elapsed);
+  api.burst(x-1.18,1.86,z-6.57,0xffc56a);api.say('鈴鹿紅栗和杏糖一前一後向你點頭。想飛一圈的話，到後面的紅雪橇旁和牠們互動吧。')
  }})
 }
 function penguinParade(api,game){
@@ -735,6 +741,7 @@ function penguinParade(api,game){
 }
 registerZone({
  id:'frost',name:'霜星舞會',spawn:[0,16.11,0,-.089],paths:[[0,0,53.52,53.52,true]],
+ viewpoints:{sleigh:[18.1,3.71,1.571,.06]},
  light:[0xc2d7ff,1.976,0x997ebc,0x9ec9ff,1.164],fog:[0x363c72,.0168],
  skating:(x,z)=>Math.hypot(x,z)<15.42,
  build(api){

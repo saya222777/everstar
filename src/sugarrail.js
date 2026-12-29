@@ -1,5 +1,5 @@
 'use strict';
-function buildSugarRail(api){
+function buildSugarRail(api,ceilingLift=0){
  const {sin,cos}=Math,sides=[-1,1],half=PI/2,level=5.1;
  const cream=0xffefc8,pearl=0xfff8ea,lemon=0xffe08a,apricot=0xf4a94e,gold=0xe99e37,brass=0xb36a2c;
  const red=0xd82a39,jam=0x941f36,raspberry=0xf5617f,rose=0xff9db0,pink=0xffcac6,plum=0x681b38;
@@ -75,17 +75,19 @@ function buildSugarRail(api){
      orb(0,-.358,.415*s,.052,.031,.056,ice,unlit)
     }
     beam(0,-.309,.733,0,.206,1.048,.043,gold,base,6);
-    beam(0,-.284,.943,0,3.824,1.118,.039,brass,base,8);
-    for(const v of [.221,.414,2.87,3.452,3.72]){
-     cyl(0,v,.958+.043*v,.088,.094,.121,v>3.43?teal:gold,base,10)
+    // Lengthen the suspension rods without moving the train or stopping platform.
+    const top=3.824+ceilingLift,depth=v=>.943+.175*(v+.284)/(top+.284);
+    beam(0,-.284,.943,0,top,1.118,.039,brass,base,8);
+    for(const v of [.221,.414,2.87+ceilingLift,3.452+ceilingLift,3.72+ceilingLift]){
+     cyl(0,v,depth(v),.088,.094,.121,v>top-.394?teal:gold,base,10)
     }
     for(const s of sides){
-     beam(0,2.903,1.081,.693*s,3.841,1.124,.031,gold,base,6);
-     orb(.639*s,3.788,1.134,.081,.076,.092,brass)
+     beam(0,top-.921,depth(top-.921),.693*s,top+.017,1.124,.031,gold,base,6);
+     orb(.639*s,top-.036,1.134,.081,.076,.092,brass)
     }
-    cyl(0,3.832,1.121,.314,.133,.134,brass,base,10);
-    cyl(0,3.703,1.121,.161,.129,.134,cream,unlit,10);
-    at(0,3.247,1.104,PI,()=>{
+    cyl(0,top+.008,1.121,.314,.133,.134,brass,base,10);
+    cyl(0,top-.121,1.121,.161,.129,.134,cream,unlit,10);
+    at(0,top-.577,depth(top-.577),PI,()=>{
      disk(0,0,0,.212,.08,j%24?red:teal);
      ring(0,0,.044,.198,.023,lemon,base,0,0,0,18);
      star(0,0,.053,.144);

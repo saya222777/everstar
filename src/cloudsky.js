@@ -613,6 +613,55 @@ function buildCloudSky(api){
    }));
    lamps.frustumCulled=false;lamps.renderOrder=-67;scene.add(lamps)
  }
+ // From the windmill the traveller can see the outside of the house.
+ // Keep the stone shelf and its hanging garden below the bedroom floor.
+ function homeIsland(){
+  const y=-.62;
+  cyl(0,y-1.27,0,15.14,13.42,2.52,0x443668,stoneBlue,16);
+  cyl(0,y-5.87,0,13.58,3.15,7.24,0x48376d,stoneBlue,12);
+  cyl(0,y-.14,0,15.26,15.33,.32,0x225469,stoneBlue,18);
+  for(let i=0;i<26;i++){
+   const a=i*TAU/26,x=c(a),z=s(a),h=4.24+2.19*s(i*2.74);
+   const dx=x*14.24,dz=z*14.24;
+   orb(dx,y-2.39,dz,2.27,2.59,2.53,i%3?0x403660:0x534678,stoneBlue,0,a);
+   orb(dx,y-.26,dz,2.34,.37,2.46,i%3?0x245878:0x398388,stoneBlue,0,a);
+   beam(13.56*x,y-2,13.56*z,12.44*x,y-h-4.16,12.44*z,2.15,0x43335c,stoneBlue,6,.14);
+   beam(dx*1.13,y,dz*1.13,dx*1.13,y-h,dz*1.13,.071,ochre,base,5,.022);
+   orb(dx*1.13,y-h,dz*1.13,.125,.25,.125,i%2?ice:gold,crystal);
+   if(Math.abs(dx)>10.45){
+    pine(dx,y,dz,3.8+1.65*c(i*1.96));
+    pine(dx-.96*x,y,dz+1.25,2.38);
+    lantern(dx-.73*x,.66,dz-.74,1.87,gold)
+   }
+  }
+  for(const d of both){
+   // Brace the cantilevered balcony and frame the lit side windows.
+   beam(5.91*d,-.58,-16.26,5.91*d,-5,-10.17,.296,ink,stoneBlue,6);
+   beam(5.91*d,-.72,-16.54,5.91*d,-.72,-8.21,.201,ochre,base,6);
+   at(9.375*d,0,0,d*PI/2,()=>{
+    for(const x of [-7.87,-2.69,2.69,7.87])box(x,3.263,0,.25,6.82,.32,0x623956);
+    for(const h of [.45,5.94,6.44])box(0,h,0,16.53,.165,.35,h===5.94?gold:ink,h===5.94?crystal:stoneBlue);
+    for(const x of [-5.28,0,5.28]){
+     box(x,2.69,.062,2.446,3.39,.19,ink);
+     cyl(x,4.39,.08,1.225,1.225,.17,ink,base,16,PI/2);
+     cyl(x,4.36,.165,1.023,1.023,.1,amber,crystal,16,PI/2);
+     box(x,2.91,.185,2.046,2.926,.123,gold,crystal);
+     box(x,3.272,.297,.139,4.183,.118,ink);
+     box(x,4.036,.297,2.27,.135,.111,ink);
+     box(x,1.33,.211,2.816,.177,.53,ochre)
+    }
+   });
+   beam(0,11.84,-8.569,d*9.72,6.292,-8.569,.226,ink,stoneBlue,7);
+   beam(0,11.617,-8.74,d*9.61,6.004,-8.74,.069,gold,crystal,6);
+   // A pair of low spires flank the gable, behind the skylights.
+   spire(10.91*d,y,6.87,1.63,d<0?11.4:8.82,0x313362,false)
+  }
+  beam(0,11.86,-8.58,0,11.86,8.64,.182,ochre,base,7);
+  beam(0,11.3,-8.55,0,13.07,-8.55,.092,gold,crystal);
+  ring(0,13.57,-8.55,.84,.079,gold,crystal,0,0,0,24);
+  lantern(0,13.61,-8.55,2.25,gold);
+  glow(0,13.56,-8.63,5.48,gold,.6)
+ }
  function moonBridge(){
    for(let i=0;i<26;i++){
      const p=u=>[-34.292+30.181*u,-6.118-4.343*s(u*PI),-89.619-20.422*u];
@@ -625,7 +674,7 @@ function buildCloudSky(api){
    }
  }
  cumulus();meteors();cascades();parade();
- batch('雲城',()=>{town();flanks();moonBridge()},scene,false);
+ batch('雲城',()=>{town();flanks();moonBridge();homeIsland()},scene,false);
  api.tick((t,dt)=>{clock.value=t;for(const fn of motion)fn(t,dt)})
 }
 

@@ -77,22 +77,52 @@ const sunGarden=(()=>{
     }`
   });
   batch('日影的倒映',()=>plane(0,-1.208,0,245,245,0xffffff,matWater,0,-PI/2),scene,false);
+  // The cleft and gently raised rim are one surface. A separate line on
+  // top of a flat disc shimmered at shallow angles on the bridge.
+  const pad=cached('oasis-pad',()=>{
+   const g=new T.BufferGeometry(),p=[0,0,0],tri=[];
+   for(let i=0;i<=20;i++){
+    const a=.128+(TAU-.256)*i/20,r=.949+.042*cos(3*a)-.207*cos(.5*a)**24;
+    p.push(r*sin(a)*(1+.076*cos(a)),.067+.041*cos(3*a)+.022*sin(2*a),r*cos(a));
+    if(i)tri.push(0,i,i+1)
+   }
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+   g.setIndex(tri);g.computeVertexNormals();return g
+  });
   const flowers=batch('水上睡蓮',()=>{
+   const heart=new T.Color(),bank=[-2.47,2.35,-2.96,.77,-2.31,2.59];
+   const greens=[0x238370,0x397c5d,0x719e56],petals=[0xffb699,0xfe886e,0xf2d2a9];
    for(const s of sides){
+    const pads=[],beds=Array(12).fill(0);
     for(let i=0;i<187;i++){
-     const x=s*(i<100?rand(4.877,15.827):rand(6.173,22.744));
-     const z=i<100?rand(10.888,21.294):rand(-21.73,-9.712);
-     const r=rand(.234,.726);
-     at(x,-1.149,z,i,()=>{
-      cyl(0,0,0,r,r,.036,pick([0x218271,0x317359,0x70a051]),base,11);
-      beam(0,.025,0,0,.025,.87*r,.013,0xb3c877);
-      if(i%5)return;
-      const tone=pick([0xffb699,0xfe886e,0xf2d2a9]);
-      for(let j=0;j<8;j++)at(0,.069,0,j*PI/4,()=>{
-       orb(0,.137,.199,.104,.072,.248,tone,flat,0);
-       orb(0,.171,.129,.081,.164,.093,0xffd08c,flat,0)
-      },r*1.565,-.416);
-      orb(0,.315,0,.084,.113,.081,gleam,unlit)
+     // Sample the full original sequence even for rejected candidates:
+     // paving, palms and the rest of the garden use the same seeded stream.
+     const a=rand(0,TAU),d=Math.sqrt(rand()),r=rand(.296,.715);
+     const leaf=pick(greens),bud=i%5?0:pick(petals);
+     // Open water runs between small beds on alternating banks. Only the
+     // two shores without a ferry have room to extend past the platforms.
+     const shore=i<100?1:-1,j=i%6,id=j+(shore>0?0:6);
+     if(beds[id]>=7)continue;
+     const reach=6.74+3.08*j+(s===shore ? .208*j*j : 0);
+     const x=s*(reach+2.7*d*cos(a));
+     const z=shore*15.62+s*bank[j]+2.09*d*sin(a);
+     if(Math.abs(x)<4.68+r||Math.abs(z)<10.69+r||Math.abs(z)>21.27-r)continue;
+     if(pads.some(p=>(p.x-x)**2+(p.z-z)**2<(r+p.r+.158)**2))continue;
+     pads.push({x,z,r});beds[id]++;
+     const tone=beds[id]===1?bud||petals[i%3]:beds[id]>=4?bud:0;
+     at(x,-1.156,z,i,()=>{
+      b.emit(pad,matrix(0,0,0,r,r,r,0,0,0),leaf,base);
+      const colors=b.parts.get(base).color;
+      heart.copy(tint(leaf)).lerp(tint(0xb1ce69),.38).toArray(colors,colors.length-3*pad.attributes.position.count);
+      if(!tone)return;
+      at(0,.01,0,0,()=>{
+       orb(0,.108,0,.176,.124,.176,tone,flat);
+       for(let j=0;j<8;j++)at(0,0,0,j*PI/4,()=>{
+        orb(0,.131,.199,.104,.072,.248,tone,flat);
+        orb(0,.192,.174,.077,.143,.087,0xffcf94,flat)
+       },1,-.416);
+       orb(0,.301,0,.074,.091,.074,gleam,unlit,1)
+      },r*1.565)
      })
     }
    }
@@ -106,7 +136,71 @@ const sunGarden=(()=>{
    for(let i=0;i<rays;i++)at(0,0,0,0,()=>face([[-.072,.488],[0,i%2?.707:1],[.072,.488]],0,c,unlit,.023),1,0,i*TAU/rays)
   },r)
  }
- function stonework(){
+ // All braziers share one mesh and one clock. The flame roots stay inside
+ // the cup while the tips stretch and curl independently in the breeze.
+ function torchFire(api,lamps){
+  const p=[],uv=[],ink=[],tri=[];
+  function tongue(angle,h,r,n,outer){
+   const start=p.length/3;
+   const colors=outer?[0xff872f,0xffad37,0xff8b29,0xff7228,0xffb641]:[0xffb336,0xfff4b3,0xffdf65,0xffb438,0xff9139];
+   for(let i=0;i<5;i++){
+    const u=i/4,w=r*[.735,1,.648,.29,0][i];
+    const d=outer ? .224+.075*sin(3*u) : .084*u;
+    for(let j=0;j<n;j++){
+     const a=TAU*j/n,k=start+i*n+j,q=start+i*n+(j+1)%n;
+     p.push(d*sin(angle)+w*sin(a),h*u,d*cos(angle)+w*cos(a));
+     uv.push(angle,u);ink.push(...tint(colors[i]).toArray());
+     if(i){
+      tri.push(k-n,q-n,k);
+      if(i<4)tri.push(q-n,q,k)
+     }
+    }
+   }
+  }
+  tongue(0,.958,.309,8,false);
+  for(let i=0;i<4;i++)tongue(.48+PI*i/2,.473+.119*sin(i*2.21),.162,5,true);
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setAttribute('color',new T.Float32BufferAttribute(ink,3));g.setIndex(tri);
+  const fire=new T.ShaderMaterial({
+   vertexColors:true,fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),clock:clockUniform},
+   vertexShader:`
+    #include <fog_pars_vertex>
+    uniform float clock;
+    varying vec3 flame;
+    void main(){
+     float t=clock*7.4+dot(instanceMatrix[3].xz,vec2(2.31,1.77));
+     float u=uv.y,a=uv.x,f=sin(t*1.47+a)+.47*sin(t*2.61-a);
+     vec3 p=position;
+     p.xz+=u*u*vec2(.129*sin(t+3.1*u+a),.086*sin(1.12*t+2.*u-a));
+     p.y*=1.+.128*f*u;
+     flame=color*(1.+.091*f);
+     vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(p,1.);
+     gl_Position=projectionMatrix*mvPosition;
+     #include <fog_vertex>
+    }`,
+   fragmentShader:`
+    #include <fog_pars_fragment>
+    varying vec3 flame;
+    void main(){
+     gl_FragColor=vec4(flame,1.);
+     #include <colorspace_fragment>
+     #include <fog_fragment>
+    }`
+  });
+  const flames=new T.InstancedMesh(g,fire,lamps.length);flames.name='日焰';
+  lamps.forEach(({x,y,z,s},i)=>flames.setMatrixAt(i,matrix(x,y,z,s,s,s,0,0,0)));
+  scene.add(flames);
+  api.tick(()=>{
+   const phase=clockUniform.value*7.4;
+   for(const lamp of lamps){
+    const a=phase+lamp.phase;
+    lamp.halo.material.opacity=.651+.076*sin(a*1.47)+.036*sin(a*2.61)
+   }
+  })
+ }
+ function stonework(addFlame){
   const freeze=mat({map:paint(512,512,(c,w,h)=>{
    c.scale(.5,.5);
    c.fillStyle='#bd956e';c.fillRect(0,0,1024,1024);
@@ -172,12 +266,8 @@ const sunGarden=(()=>{
     for(const [h,r,c] of [[.332,.473,gilt],[.863,.404,navy],[1.052,.395,gilt],[1.443,.672,gilt]])cyl(0,h,0,r,r,.103,c,base,8);
     cyl(0,1.264,0,.657,.314,.351,navy,base,8);
     cyl(0,1.525,0,.548,.551,.034,0xffc65f,unlit,10);
-    for(let i=0;i<8;i++)at(0,0,0,PI*i/4,()=>{
-     beam(0,1.499,.576,0,1.837,.654,.074,gilt,base,6,.011);
-     beam(0,1.512,.346,0,1.676+.241*Math.cos(i*2.314),.27,.147,0xff883c,unlit,6,.002)
-    });
-    beam(0,1.497,0,.118,2.443,.165,.309,0xffd366,unlit,9,.006);
-    glow(0,1.997,0,3.797,0xff9943,.789);
+    for(let i=0;i<8;i++)at(0,0,0,PI*i/4,()=>beam(0,1.499,.576,0,1.837,.654,.074,gilt,base,6,.011));
+    addFlame(1.531,1,glow(0,1.997,0,3.797,0xff9943,.651));
     pool(0,.027,0,3.489,0xff943b)
    },s);
    obstacle(x,z,.568*s,y+2.31*s)
@@ -334,9 +424,15 @@ const sunGarden=(()=>{
  function build(api){
   if(typeof buildRuinSky==='function')buildRuinSky(api);
   const lilies=lotuses();
-  stonework();
+  const lamps=[];
+  function addFlame(height,size,halo){
+   const {x,y,z}=V(0,height,0).applyMatrix4(b.transform);
+   lamps.push({x,y,z,s:size*b.transform.getMaxScaleOnAxis(),phase:x*2.31+z*1.77,halo})
+  }
+  stonework(addFlame);
   ferries(api);
-  const gate=typeof buildSunGate==='function'?buildSunGate(api):null;
+  const gate=typeof buildSunGate==='function'?buildSunGate(api,addFlame):null;
+  torchFire(api,lamps);
   let bridge=api.get('bridge',false),progress=bridge?1:0;
   const mirrorState=[api.get('dawn',0),api.get('dusk',0)],target=[2,1];
   const aligned=()=>mirrorState.every((v,i)=>v===target[i]);

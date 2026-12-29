@@ -32,6 +32,73 @@ const courtDragon=(()=>{
  }
  let dragon,flight=false,joyStart=-10,now=0;
  const face=V(),tangent=V(),right=V(),tgt=V();
+ // A lower row of swept locks on each side of the existing ivory crest.
+ // Build once in a straight spine frame, then map it back into the curled
+ // bind pose. Reuse the silk's draw call, moonlight shader and 45 controls.
+ function layerMane(mesh,rest,bind,size){
+  const frames=bind.map((q,i)=>{
+   const origin=rest[i],m=new T.Matrix4().makeRotationFromQuaternion(q);
+   m.multiply(new T.Matrix4().makeTranslation(-origin.x,-origin.y,-origin.z));
+   m.elements[14]+=i/size;
+   return m
+  });
+  const src=mesh.geometry,locks=new T.BufferGeometry(),vertices=[],triangles=[],rings=[];
+  const across=9,along=12;
+  function lock(a,b,flank){
+   const sweep=sin(a*1.32);
+   for(let k=0;k<=along;k++){
+    const u=k/along,z=a+(b-a)*u,n=Math.floor(z),f=z-n;
+    // Use the same uniform cubic weights as the painted skin, so the
+    // roots stay buried on both the inside and outside of a tight turn.
+    const weights=[(1-f)**3/6,(4-6*f*f+3*f**3)/6,(1+3*f+3*f*f-3*f**3)/6,f**3/6];
+    const matrix=new T.Matrix4();
+    for(let j=0;j<16;j++){
+     let v=0;
+     for(let m=0;m<4;m++)v+=weights[m]*frames[n-1+m].elements[j];
+     matrix.elements[j]=v
+    }
+    const first=vertices.length/3;
+    rings.push({first,n,weights,inv:matrix.invert(),u});
+    const radius=1.59-.14*ease((z-11)/14)-.92*ease((z-24)/17);
+    const bend=flank*(.28+(.31+.073*sweep)*ease(u*1.62)-.13*ease((u-.68)/.32));
+    const height=radius*(.76+.44*ease(u*3.2)+.085*sin(TAU*u)+(.17+.07*sweep)*ease((u-.72)/.28));
+    const thickness=radius*Math.pow(sin(PI*u),.72);
+    for(let i=0;i<across;i++){
+     const angle=TAU*i/across;
+     const w=(.31+.025*sweep)*thickness*cos(angle),h=height+.238*thickness*sin(angle);
+     vertices.push((sin(bend)*h+cos(bend)*w)/size,(cos(bend)*h-sin(bend)*w)/size,z/size);
+     if(!k)continue;
+     const j=first+i,l=first+(i+1)%across;
+     if(k>1)triangles.push(j-across,l-across,j);
+     if(k<along)triangles.push(j,l-across,l)
+    }
+   }
+  }
+  // Keep the saddle at 7.24 clear. Stagger the tips with respect to the
+  // centre crest, filling the two longer gaps with smaller upright wisps.
+  for(const s of [-1,1])for(const [a,b] of [[1.13,4.38],[3.21,6.58],[7.91,12.25],[10.33,14.83],
+   [12.96,18.72],[16.23,21.18],[19.75,25.43],[23.38,27.94],[26.45,31.23],[29.33,34.85],[33.02,37.53],[36.04,40.14]])lock(a,b,s);
+  lock(11.87,16.74,0);lock(29.28,33.62,0);
+  locks.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  locks.setIndex(triangles);locks.computeVertexNormals();
+  const merged=new T.BufferGeometry(),count=src.attributes.position.count;
+  for(const [key,attr] of Object.entries(src.attributes)){
+   const values=new attr.array.constructor((count+vertices.length/3)*attr.itemSize);
+   values.set(attr.array);
+   merged.setAttribute(key,new T.BufferAttribute(values,attr.itemSize,attr.normalized))
+  }
+  const {position,normal,skinIndex,skinWeight,color}=merged.attributes,v=V();
+  for(const {first,n,inv,weights,u} of rings)for(let i=first;i<first+across;i++){
+   const j=count+i;
+   v.fromBufferAttribute(locks.attributes.position,i).applyMatrix4(inv);position.setXYZ(j,v.x,v.y,v.z);
+   v.fromBufferAttribute(locks.attributes.normal,i).transformDirection(inv);normal.setXYZ(j,v.x,v.y,v.z);
+   skinIndex.setXYZW(j,n-1,n,n+1,n+2);skinWeight.setXYZW(j,...weights);
+   // Mint roots fading into the same pearl ivory as the original locks.
+   color.setXYZW(j,(70+122*u+41*u**5)/255,(103+121*u)/255,(72+118*u)/255,1)
+  }
+  merged.setIndex([...src.index.array,...triangles.map(i=>i+count)]);
+  mesh.geometry=merged
+ }
  // The painted GLB starts out curled into an S, with the head in three-quarter
  // view. Match each section's own dorsal axis to the local flight frame.
  // Its 45 spine controls are siblings. The toes, pearl, mane and moustache
@@ -67,6 +134,7 @@ const courtDragon=(()=>{
   const clock={value:0};
   asset.model.traverse(mesh=>{
    if(!mesh.isSkinnedMesh||!['玉色','雲尾'].includes(mesh.material.name))return;
+   if(mesh.material.name==='雲尾')layerMane(mesh,rest,bind,size);
    const m=mesh.material,base=m.onBeforeCompile;
    m.customProgramCacheKey=()=> 'chengxiao-moonlight';
    m.onBeforeCompile=function(shader,...args){

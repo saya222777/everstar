@@ -449,6 +449,7 @@ function buildCloudHome(api){
 }
 registerZone({id:'haven',name:'雲眠小築',spawn:[0,4.36,0,-.084],
  viewpoints:{
+  moonflight:[-2.297,-14.332,-.061,-.175],
   get cotton(){return camera.aspect<.88?[-2.904,.283,-1.442,-.125]:[-3.338,.227,-1.441,-.14]},
   // Meet the rabbit at the bell on a first visit, or at the cushion if invited.
   get yue(){return journal.state['haven/moonRabbit']?[.26,-12.03,-.068,-.092]:[-2.72,-11.06,camera.aspect<.88?.61:.42,-.10]}

@@ -36,6 +36,8 @@ function sugarFront(api){
  }})
 }
 const sugarShop=(()=>{
+ // Leave the shop floor, train and windows at their original level.
+ const lift=1.5,ceiling=9+lift;
  const {sin,cos}=Math,sides=[-1,1],cocoa=0x482537,oak=0x763a35,caramel=0xb3663f,peach=0xffb493,berry=0xb5284c,cream=0xffe6b5;
  const mint=0x80d4c0,malachite=0x23736d,pine=0x133e46,cherry=0xe44455,ivory=0xfff1ce,gold=0xe9ac51,gleam=0xffda84;
  const hand=(v,a,r,c=gold)=>at(0,0,.021,0,()=>{box(0,r*.356,v,.062,r*.967,.05,c);box(0,r*.938,v,.131,.131,.062,c,base,0,0,PI/4)},1,0,a);
@@ -94,6 +96,7 @@ const sugarShop=(()=>{
   // The fanlight is frosted around a clear amber centre.
   const glass=paint(512,256,(c,w,h)=>{
    c.translate(w/2,h);
+   c.beginPath();c.arc(0,0,256,PI,TAU);c.clip();
    const tint=c.createRadialGradient(0,0,22,0,0,266);
    for(const [v,col] of [[0,'#fff1b2'],[.4,'#ffd092'],[.74,'#db7b74'],[1,'#99516c']])tint.addColorStop(v,col);
    c.fillStyle=tint;c.fillRect(-256,-256,512,256);
@@ -109,32 +112,32 @@ const sugarShop=(()=>{
     c.save();c.rotate(i*PI/9);c.strokeStyle='#874455';c.lineWidth=4;c.beginPath();c.moveTo(0,-91);c.lineTo(0,-214);c.stroke();c.restore()
    }
   });
-  const leaded=new T.MeshBasicMaterial({map:glass,vertexColors:true});
+  const leaded=new T.MeshBasicMaterial({map:glass,alphaTest:.5,vertexColors:true});
   function rails(w){
    for(const [y,h,d,c] of [[.716,1.432,.202,malachite],[.153,.242,.327,pine],[1.348,.139,.278,oak],[1.416,.063,.318,gold],[4.568,.126,.243,berry],[4.656,.069,.269,gold],[8.32,.55,.264,malachite],[8.12,.069,.283,gold],[8.585,.157,.37,oak],[8.699,.147,.394,gold],[8.87,.237,.45,cocoa]]){
-    box(0,y,0,w,h,d,c)
+    box(0,y>8?y+lift:y,0,w,h,d,c)
    }
    const count=Math.floor(w/1.41),step=w/count;
    for(let i=0;i<count;i++){
     const x=(i+.5)*step-w/2;
     box(x,.773,.107,step-.126,.878,.053,pine);
     box(x,.773,.142,step-.224,.786,.031,malachite);
-    box(x,8.345,.142,.156,.156,.026,caramel,base,0,0,PI/4)
+    box(x,8.345+lift,.142,.156,.156,.026,caramel,base,0,0,PI/4)
    }
   }
   function capital(x){
-   box(x,4.5,.066,.458,9,.328,oak);
-   box(x,4.5,.185,.241,9,.196,malachite);
-   for(const v of sides)box(x+v*.139,4.5,.263,.037,9,.066,gold);
-   for(const y of [.327,1.251,4.4,4.723,7.879,8.082]){
+   box(x,ceiling/2,.066,.458,ceiling,.328,oak);
+   box(x,ceiling/2,.185,.241,ceiling,.196,malachite);
+   for(const v of sides)box(x+v*.139,ceiling/2,.263,.037,ceiling,.066,gold);
+   for(const y of [.327,1.251,4.4,4.723,7.879+lift,8.082+lift]){
     box(x,y,.128,.617,.104,.437,gold);box(x,y+.119,.129,.546,.127,.38,pine)
    }
    for(const v of sides){
     box(x,4.09+v*.416,.321,.208,.208,.081,gleam,base,0,0,PI/4);
-    beam(x+.218*v,7.104,.169,x+v*1.232,8.101,.169,.086,oak,base,6)
+    beam(x+.218*v,7.104+lift,.169,x+v*1.232,8.101+lift,.169,.086,oak,base,6)
    }
-   box(x,6.36,.286,.232,2.024,.048,berry);
-   for(let i=0;i<4;i++)box(x,5.609+i*.457,.316,.09,.09,.021,cream,base,0,0,PI/4)
+   box(x,6.36+lift/2,.286,.232,2.024+lift,.048,berry);
+   for(let i=0;i<4;i++)box(x,5.609+i*(.457+lift/3),.316,.09,.09,.021,cream,base,0,0,PI/4)
   }
   function city(){
    plane(0,7,-19,72,27,0xffffff,dusk);
@@ -173,7 +176,7 @@ const sugarShop=(()=>{
   }
   function bay(x){
    at(x,0,0,0,()=>{
-    box(0,6.306,-.125,5.5,3.637,.26,0xffedd1,silk);
+    box(0,6.306+lift/2,-.125,5.5,3.637+lift,.26,0xffedd1,silk);
     for(const s of sides)box(s*2.392,2.963,-.116,.724,3.094,.24,cream);
     plane(0,5.673,.083,4.32,2.16,0xffffff,leaded);
     for(let i=0;i<20;i++){
@@ -197,11 +200,11 @@ const sugarShop=(()=>{
   }
   batch('糖坊・鑲金木作與彩窗',()=>{
    box(0,-.143,0,24.33,.285,22.34,0xffffff,tile);
-   box(0,9.159,0,24.5,.32,22.5,0xffd495,silk);
+   box(0,ceiling+.159,0,24.5,.32,22.5,0xffd495,silk);
    plane(0,.017,0,9.01,9.01,0xffffff,rugMat,0,-PI/2);
    for(const s of sides){
     at(0,0,-11*s,s>0?0:PI,()=>{
-     box(0,4.5,-.203,24.25,9,.394,0xffeacf,silk);
+     box(0,ceiling/2,-.203,24.25,ceiling,.394,0xffeacf,silk);
      rails(24);
      for(let i=-2;i<=2;i++)capital(i*5.853)
     });
@@ -211,12 +214,12 @@ const sugarShop=(()=>{
      for(let j=-1.5;j<=1.5;j++)bay(j*5.5);
      city()
     });
-    wall(0,-s*11.026,24.41,.563,9);wall(-s*12.023,0,.551,22.549,9);
+    wall(0,-s*11.026,24.41,.563,ceiling);wall(-s*12.023,0,.551,22.549,ceiling);
     if(s===1)for(let i=-2;i<=2;i++){
      const x=5.33*i;
-     box(x,8.844,0,.23,.337,22.09,oak);
-     box(x,8.664,0,.113,.069,22.09,gold);
-     box(0,8.863,i*4.88,24.1,.246,.232,oak);
+     box(x,8.844+lift,0,.23,.337,22.09,oak);
+     box(x,8.664+lift,0,.113,.069,22.09,gold);
+     box(0,8.863+lift,i*4.88,24.1,.246,.232,oak);
     }
     for(let j=0;j<4;j++){
      const z=(j-1.5)*5.5;
@@ -229,10 +232,10 @@ const sugarShop=(()=>{
     }
    }
    pool(0,.045,0,7.68,0xff943b);
-   for(const r of [2.183,2.303,2.696,3.361])ring(0,8.589,0,r,.073,gold,base,PI/2);
-   cyl(0,8.753,0,3.41,3.382,.235,berry,base,48);
+   for(const r of [2.183,2.303,2.696,3.361])ring(0,8.589+lift,0,r,.073,gold,base,PI/2);
+   cyl(0,8.753+lift,0,3.41,3.382,.235,berry,base,48);
    for(let i=0;i<32;i++)at(0,0,0,i*PI/16,()=>{
-    box(0,8.568,3.013,.264,.108,.264,i%2?cream:gold,base,PI/4)
+    box(0,8.568+lift,3.013,.264,.108,.264,i%2?cream:gold,base,PI/4)
    })
   },scene,false)
  }
@@ -278,7 +281,7 @@ const sugarShop=(()=>{
     }
    })
   }
-  const clockY=6.309;
+  const clockY=6.309+lift/2;
   const hands=[0,1].map(i=>{
    const part=batch('焦糖鐘・時針',()=>hand(.012+i*.071,0,i?.858:1.184,i?berry:pine),scene,false);
    part.position.set(0,clockY,-10.296);return part
@@ -485,7 +488,7 @@ const sugarShop=(()=>{
    });
    wall(0,10.559,4.729,1.218,4.719);
    // Carved ceiling frames for the distant music-box silhouettes.
-   for(const d of [-1,1])for(const s of sides)at(d*8.763,6.302,s*10.68,s===1?PI:0,()=>{
+   for(const d of [-1,1])for(const s of sides)at(d*8.763,6.302+lift/2,s*10.68,s===1?PI:0,()=>{
     box(0,0,0,4.747,2.743,.135,oak);box(0,0,.104,4.546,2.546,.126,malachite);
     for(let i=0;i<7;i++){
      const x=(i-3)*.574,h=.698+.581*cos(i*2.576);
@@ -521,9 +524,9 @@ const sugarShop=(()=>{
    orb(0,-.218,0,.452,.64,.447,0xffcd6e,unlit,1);
    for(let i=0;i<12;i++)at(0,0,0,i*PI/6,()=>beam(0,2.039,.671,0,3.27,0,.041,gold))
   },scene,false);
-  pendant.position.y=5.654;
-  const shine=glow(0,5.148,0,5.867,0xff9746,.716);
-  const starPendant=new T.PointLight(0xffc87c,17,12.13,1.731);starPendant.position.set(0,4.3,1.5);scene.add(starPendant);
+  pendant.position.y=5.654+lift;
+  const shine=glow(0,5.148+lift,0,5.867,0xff9746,.716);
+  const starPendant=new T.PointLight(0xffc87c,24,12.13+lift,1.731);starPendant.position.set(0,4.3+lift,1.5);scene.add(starPendant);
   api.tick(t=>{
    hands[0].rotation.z=-t*.138;hands[1].rotation.z=-t*.0115-PI*.677;
    pendant.rotation.y=t*.146;shine.material.opacity=.584+.124*sin(t*2.117)
@@ -650,7 +653,7 @@ const sugarShop=(()=>{
  }
  function build(api){
   chamber(api);fixtures(api);candySluice(api);
-  const rail=typeof buildSugarRail==='function'?buildSugarRail(api):null;
+  const rail=typeof buildSugarRail==='function'?buildSugarRail(api,lift):null;
   const chef=typeof buildSugarChef==='function'?buildSugarChef(scene):null;
   ticketBooth(api,rail);
   if(typeof buildSugarCase==='function')buildSugarCase(api,0,-8.152,0);
