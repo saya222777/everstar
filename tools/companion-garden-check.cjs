@@ -117,12 +117,23 @@ async function check(browser,phone,id,key){
     active.root.traverse(o=>{if(o.isMesh&&o.name==='眠月芙蕖・花輪')layers.push(o)});
     check(layers.length===4&&layers.every(o=>o.material.map&&o.morphTargetInfluences[0]>.99),'Expected closed lotus');
     check(!moth.visible,'Moth before bloom');
-    interact('收集夜露');interact('收集日蜜');
+    const gems=byName('盛露盤・日蜜與夜露');
+    const verifyGem=(i,side)=>{
+     const pose=new T.Matrix4(),colour=new T.Color();
+     gems.getMatrixAt(i,pose);gems.getColorAt(i,colour);
+     check(pose.elements[12]*side>0&&(colour.b-colour.r)*side>0,'Swapped ingredient crystals')
+    };
+    check(!gems.visible&&gems.count===0,'Crystals before gathering');
+    interact('收集夜露');advance(.1);
+    check(gems.visible&&gems.count===1,'Missing night dew');verifyGem(0,1);
+    interact('收集日蜜');advance(.1);
+    check(gems.count===2,'Missing sun nectar');verifyGem(0,-1);verifyGem(1,1);
     for(let i=0;i<3;i++)interact('將月鏡轉向滿月');
     interact('催開眠月芙蕖');advance(1);
     check(layers[0].morphTargetInfluences[0]<layers[3].morphTargetInfluences[0],'Petals should open from outside in');
     advance(2);
     check(layers.every(o=>o.morphTargetInfluences[0]<.01),'Lotus did not finish opening');
+    check(gems.visible&&gems.count===2,'Crystals lost after flowering');
     check(moth.visible&&moth.scale.x>.9,'Moth did not emerge');
     const angle=part('ForeL').quaternion.clone();
     advance(.187);

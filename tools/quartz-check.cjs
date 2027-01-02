@@ -11,7 +11,16 @@ const views=[['jade','azure'],['jade','peach'],['cave','amethyst'],['forest','st
  for(const phone of [false,true]){
  const errors=[];const p=await b.newPage({viewport:phone?{width:390,height:844}:{width:1180,height:708},deviceScaleFactor:phone?2:1,offline:!live,hasTouch:phone,isMobile:phone});
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))});
- if(!live)await p.route(/^https?:/,route=>route.request().url()===site?route.fulfill({body,contentType:'text/html; charset=utf-8'}):route.abort());
+ if(!live)await p.route(/^https?:/,route=>{
+  const url=new URL(route.request().url());
+  if(url.href===site)return route.fulfill({body,contentType:'text/html; charset=utf-8'});
+  // The Pages build loads the companion rigs and their loader on demand.
+  if(url.origin===new URL(site).origin&&/^\/(?:vendor\/gltf\/(?:GLTFLoader|BufferGeometryUtils)\.js|src\/companions\/[A-Za-z]+\.glb)$/.test(url.pathname)){
+   return route.fulfill({path:path.join(__dirname,'../checks/pages',url.pathname),
+    contentType:url.pathname.endsWith('.js')?'application/javascript':'model/gltf-binary'})
+  }
+  return route.abort()
+ });
  await p.addInitScript(()=>requestAnimationFrame=()=>0);
  // Each fresh document must remember the previous view's UI toggle.
  let expected=!phone;

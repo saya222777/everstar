@@ -907,70 +907,11 @@ function flights(api,power){
  return ()=>{elapsed=0;firstFrame=true;glitter.attributes.position.array.fill(0)}
 }
 
-// The small floating stones share the cave's inclusions. One outward shell
-// gives the four moving cuts a clear waist without a full-screen refraction pass.
 function starQuartz(power){
- const shape=new T.BufferGeometry(),points=[],coords=[],triangles=[];
- const point=(j,r,y)=>[r*sin((j+.5)*PI/4),y,r*cos((j+.5)*PI/4)];
- for(let i=0;i<8;i++){
-  for(const s of sides){
-   // Reverse the lower half to keep the facets facing out. Alternate
-   // the shoulder height as on a tide crystal.
-   const j=s>0?i:i+1,h=j%2?.257:.321,g=.578-h;
-   const k=points.length/3,l=i+.5-.499*s,r=i+.5+.499*s;
-   const a=point(j,.297,0),b=point(j+s,.297,0);
-   const c=point(j+s,.237,g*s),d=point(j,.237,h*s);
-   points.push(...a,...b,...c,...d,...d,...c,0,.542*s,0);
-   const u=.5+h*s/1.084,v=.5+g*s/1.084;
-   coords.push(l,.5,r,.5,r,v,l,u,l,u,r,v,i+.5,.5+.5*s);
-   triangles.push(k,k+1,k+2,k,k+2,k+3,k+4,k+5,k+6)
-  }
- }
- shape.setAttribute('position',new T.Float32BufferAttribute(points,3));
- shape.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
- shape.setIndex(triangles);shape.computeVertexNormals();
- const material=new T.ShaderMaterial({
-  uniforms:{ore:{value:tideQuartz.inclusions(portable)},t:clockUniform,power},transparent:true,
-  vertexShader:`
-   varying vec2 v; varying vec3 ray,n,pigment;
-   void main(){
-    vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
-    n=normalize(mat3(modelMatrix*instanceMatrix)*normal);
-    ray=world.xyz-cameraPosition; v=uv; pigment=instanceColor;
-    gl_Position=projectionMatrix*viewMatrix*world;
-   }`,
-  fragmentShader:`
-   uniform sampler2D ore;
-   uniform float t,power;
-   varying vec2 v; varying vec3 ray,n,pigment;
-   void main(){
-    vec3 eye=normalize(ray),normalDir=normalize(n);
-    float fresnel=1.-abs(dot(eye,normalDir));
-    float light=dot(reflect(eye,normalDir),vec3(.45,.79,-.41));
-    float rim=smoothstep(.474,.5,abs(fract(v.x)-.5));
-    float tip=abs(2.*v.y-1.);
-    float flare=4.*power*(1.-power);
-    vec3 grain=texture2D(ore,vec2(v.x*.25,v.y)).rgb;
-    vec2 slide=vec2(dot(eye.xz,normalDir.zx*vec2(.1,-.1)),.07*eye.y);
-    vec3 inner=texture2D(ore,vec2(.5-v.x*.25,.94*v.y)+slide).rgb;
-    vec3 edge=mix(vec3(.22,.32,.99),vec3(.72,1.,1.),v.y);
-    float flash=pow(max(0.,light),14.);
-    float facet=.5+.5*normalDir.y+.35*light+.33*fresnel;
-    float strike=max(.0,1.-abs(fract(.96*v.y+.18*light+.17*grain.r+.09*sin(.65*t))-.68)*6.);
-    float fire=(facet+grain.r)*(.23+v.y*.64)+.25*strike;
-    vec3 col=vec3(.012,.017,.097)+pigment*fire;
-    col+=edge*(.42*rim+.21*grain.g+.13*inner.g+.21*fresnel*fresnel+.46*flash);
-    col+=vec3(1.,.77,.43)*grain.b*(.66+.39*sin(t*2.2));
-    col+=pow(tip,4.)*vec3(.63,.86,.91)+(.22+pigment)*flare*.67;
-    float alpha=.76+.23*clamp(rim+grain.g+tip+flash+flare,.0,1.);
-    gl_FragColor=vec4(col,alpha);
-    #include <colorspace_fragment>
-   }`
- });
- const gems=new T.InstancedMesh(shape,material,4);
- gems.name='星鶴・雙尖晶';gems.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ const gems=tideQuartz.doublePoints(portable,4,{power});
+ gems.name='星鶴・雙尖晶';
  gems.boundingSphere=new T.Sphere(V(0,high+2,0),1.95);
- gems.setColorAt(0,tint(0x2ebeff));gems.count=0;
+ gems.setColorAt(0,tint(0x2ebeff));
  scene.add(gems);
  const small=V(.49,.49,.49),pose=new T.Matrix4();
  return (spindle,stones)=>{

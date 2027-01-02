@@ -1039,6 +1039,65 @@ function entrance(plants){
  for(const s of sides)wall(s*4.541,19.816,3.451,1.688,2.941);
  wall(0,21.457,3.896,.546,5.449)
 }
+// Each ingredient has a fixed place above the collecting dish, even when
+// night dew is picked first. Put the reflected light on the liquid surface
+// so it stays inside the gold rim at low viewing angles.
+function dewCrystals(z){
+ const gems=tideQuartz.doublePoints(document.documentElement.classList.contains('touch'),2,{taper:.085});
+ gems.name='盛露盤・日蜜與夜露';
+ gems.position.set(0,1.814,z);
+ gems.boundingSphere=new T.Sphere(V(),.72);
+ scene.add(gems);
+ const light=new T.Vector2(),offset=.389;
+ const surface=new T.ShaderMaterial({
+  uniforms:{light:{value:light},centre:{value:z},offset:{value:offset}},
+  vertexShader:`
+   varying vec2 p;
+   uniform float centre;
+   void main(){
+    p=position.xz-vec2(0.,centre);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 p;
+   uniform vec2 light;
+   uniform float offset;
+   float pool(vec2 d){
+    float r=dot(d,d);
+    return .48*exp(-27.*r)+.52*exp(-194.*r);
+   }
+   void main(){
+    float rim=smoothstep(.10,.39,dot(p,p));
+    vec3 colour=mix(vec3(.18,.71,.69),vec3(.051,.394,.43),rim);
+    colour+=vec3(.16,.19,.11)*exp(-13.*dot(p,p));
+    float amber=pool(p+vec2(offset,0.))*light.x;
+    float blue=pool(p-vec2(offset,0.))*light.y;
+    colour=mix(colour,vec3(1.65,1.04,.39),amber);
+    colour=mix(colour,vec3(.37,1.22,1.84),blue);
+    gl_FragColor=vec4(colour,1.);
+    #include <colorspace_fragment>
+   }`
+ });
+ let previous=-1;
+ function update(t,essence){
+  let n=0;
+  for(const s of sides){
+   const channel=s<0?0:1;
+   if(!(essence&(1<<channel))){light.setComponent(channel,0);continue}
+   const wave=sin(t*1.57+s*1.13);
+   light.setComponent(channel,.88-.12*wave);
+   if(previous!==essence)gems.setColorAt(n,tint(s<0?0xffad21:0x14cdff));
+   gems.setMatrixAt(n++,matrix(offset*s,.022*wave,0,.42,.42,.42,0,(.43+t*.31)*s,0))
+  }
+  gems.count=n;gems.visible=n>0;
+  if(n){
+   if(previous!==essence)gems.instanceColor.needsUpdate=true;
+   gems.instanceMatrix.needsUpdate=true
+  }
+  previous=essence
+ }
+ return {surface,update}
+}
 function ampoule(){
  // Rolled glass shoulder, narrow throat and a warm cork.
  const flask=form(20,12,'phial',(u,v)=>{
@@ -1408,29 +1467,31 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
   const chest=glow(0,4.848,0,11.743,0xff9a77,.643);
   const waterLight=poolGlow(0,4.232,1.912,0xff63bc,27,14);
   const light=poolGlow(0,5.438,-16.732,29,10);
-  const ingredient=[];let now=0;
+  const ingredient=[],dishZ=7.387,crystals=dewCrystals(dishZ);let now=0;
   batch('盛露盤',()=>{
-   const z=7.387;
+   const z=dishZ;
    cyl(0,.118,z,.43,.51,.223,ironwork,base,24);
    cyl(0,.261,z,.334,.442,.1,brass,base,24);
    cyl(0,.751,z,.175,.336,.931,verdigris,base,24);
    cyl(0,1.196,z,.297,.181,.132,gold,base,24);
    cyl(0,1.328,z,.544,.302,.17,ironwork,base,32);
    cyl(0,1.429,z,.639,.537,.103,verdigris,base,32);
-   cyl(0,1.49,z,.618,.618,.026,0x73d6d2,unlit,40);
-   band(0,1.488,z,.637,.043,gold,base,40);
-   band(0,1.507,z,.423,.011,pearl,unlit,36);
+   cyl(0,1.49,z,.618,.618,.026,0xffffff,crystals.surface,40);
+   // These two rims frame the crystals at arm's length in first person.
+   const rim=cached('dewDishRim',()=>new T.TorusGeometry(.637,.043,8,64));
+   const inlay=cached('dewDishInlay',()=>new T.TorusGeometry(.423,.011,4,64));
+   b.emit(rim,matrix(0,1.488,z,1,1,1,PI/2,0,0),gold,base);
+   b.emit(inlay,matrix(0,1.507,z,1,1,1,PI/2,0,0),pearl,unlit);
    for(let i=0;i<7;i++)at(0,0,z,i*TAU/7,()=>{
     filament([[0,.261,.389],[0,.534,.308],[0,.882,.265],[0,1.193,.274],[0,1.369,.505],[0,1.481,.653]],.019,brass,base,4,9);
     pin(0,1.409,.607,.052,pearl)
    });
-   glow(0,1.529,z,1.887,0xffc587,.343);
    for(const s of sides){
     plants.fern(.467*s,.682,7.115,.637,1.935*s);
     plants.lotus(.994*s,.711,6.584,.496,s===1?teardrop:mango)
    }
   });
-  obstacle(0,7.387,.526,1.565);
+  obstacle(0,dishZ,.526,1.565);
   const ready=()=>essence===3&&phase===3;
   const next=()=>!(essence&1)?'到橘色巨蘭下採集日蜜。':!(essence&2)?'到藍色巨蘭下接一滴夜露。':phase!==3?
    '沿雙瀑間的石階上樓，把月鏡轉到滿月。':'回入口前的池畔，將月露澆在花心。';
@@ -1451,7 +1512,6 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
    const vial=batch('採集瓶・'+noun,()=>{
     const orbGlass=cached('bottledDew',()=>new T.SphereGeometry(1,20,12));
     b.emit(orbGlass,matrix(x,2.117,2.457,.341,.368,.341,0,0,0),color,unlit);
-    pin(.389*s,1.771,7.385,.128,color)
    },scene,false);
    const drop=batch('凝露・'+noun,()=>{
     const tear=form(12,9,'drop',(u,v)=>{
@@ -1520,7 +1580,7 @@ registerZone({id:'glasshouse',name:'月露溫室',spawn:[0,14.376,0,-.127],paths
   };
   const pollen=specks(324,0xffca77,.262),dust=specks(147,0xffbbcf,.548);
   api.tick((t,dt,player)=>{
-   now=t;animateStreams(t);
+   now=t;animateStreams(t);crystals.update(t,essence);
    for(const update of ingredient)update(t);
    angle+=((phase-3)*PI/6-angle)*(1-Math.exp(-6*dt));
    hand.rotation.z=angle;gleam.material.opacity=.092+phase*.116+.051*cos(t*2.8);

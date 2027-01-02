@@ -427,19 +427,118 @@ function inkpots(x,y,z,c,r=.153){
  cyl(x,y+r*1.834,z,r*1.109,r, r*.327,gold,base,10);
  cyl(x,y+r*2.01,z,r*.909,r*.966,.038,c,base,10)
 }
+// Carved maple. The tilt of the finger hole follows the natural line of the grip.
+function paletteBoard(dabs){
+ const outline=new T.Shape();
+ outline.moveTo(-.956,.465);
+ outline.bezierCurveTo(-.871,.824,-.238,.886,.113,.841);
+ outline.bezierCurveTo(.593,.805,1.025,.553,1.006,.081);
+ outline.bezierCurveTo(.987,-.482,.532,-.777,-.11,-.783);
+ outline.bezierCurveTo(-.523,-.789,-1.008,-.663,-.993,-.316);
+ outline.bezierCurveTo(-.986,-.144,-.769,-.129,-.757,.016);
+ outline.bezierCurveTo(-.74,.191,-1.015,.215,-.956,.465);
+ const hole=new T.Path();
+ hole.absellipse(-.443,.021,.239,.153,0,TAU,false,-.442);
+ outline.holes.push(hole);
+ const slab=new T.ExtrudeGeometry(outline,{curveSegments:14,depth:.058,bevelThickness:.025,bevelSize:.026,bevelSegments:3});
+ const {uv,position,normal}=slab.attributes;
+ // The unused edge of the maple wash gives the bevel and reverse clean wood.
+ for(let i=0;i<uv.count;i++){
+  const x=position.getX(i),y=position.getY(i);
+  uv.setXY(i,normal.getZ(i)>.99 ? .5+x/2.16 : .019,.5+y/1.88)
+ }
+ const grain=paint(512,512,(c,w,h)=>{
+  c.translate(w/2,h/2);c.scale(w/2.16,-h/1.88);
+  c.fillStyle=blend(c,-.26,.909,.16,-.814,['#edb272','#daa062','#c4834f','#af6342']);
+  c.fillRect(-1.09,-.95,2.18,1.9);
+  for(let i=0;i<33;i++){
+   const y=i*.054-.975+.023*sin(2.6*i);
+   c.beginPath();c.moveTo(-1.12,y);
+   c.bezierCurveTo(-.35,y-.239+.056*cos(i),-.07,y+.218*sin(y*4),1.12,y-.093);
+   c.lineWidth=i%3?.004:.021;c.strokeStyle=i%2?'#ffe7a813':'#6520370c';c.stroke()
+  }
+  // A few curved, tapering brush marks blend warm and cool pigments in the well.
+  function swipe(x,y,a,len,wide,colors){
+   c.save();c.translate(x,y);c.rotate(a);c.scale(len,wide);
+   c.fillStyle=blend(c,0,0,1,0,colors);
+   c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-.112,.743,.38,.82,1,.15);
+   c.bezierCurveTo(.691,.156,.301,-.59,.069,-.35);
+   c.quadraticCurveTo(.01,-.315,0,0);c.fill();
+   for(let j=0;j<8;j++){
+    const v=j*.126-.39;
+    c.strokeStyle=j%2?'#fff6d678':'#641c4425';c.lineWidth=.013+.019*(j%3);
+    c.beginPath();c.moveTo(.078+.05*cos(j*5),v);
+    c.bezierCurveTo(.33,v+.17,.56,.159+.649*v,.797+.228*sin(13*j),.184+v*.35);
+    c.stroke()
+   }
+   c.restore()
+  }
+  swipe(.399,.166,2.924,.535,.232,['#d64c65','#fa7261','#ffe393']);
+  swipe(.316,.246,3.097,.345,.098,['#ff9566','#ffe08b','#fff3c4']);
+  swipe(-.053,-.237,.34,.559,.226,['#9f5095','#777bd1','#62e2dc']);
+  swipe(.084,-.268,.271,.331,.103,['#e880af','#af8be6','#acf3e4']);
+  for(const [x,y] of dabs){
+   const wash=c.createRadialGradient(x,y-.023,.046,x,y-.023,.177);
+   wash.addColorStop(0,'#712b3499');wash.addColorStop(.53,'#68234252');wash.addColorStop(1,'#7d313400');
+   c.fillStyle=wash;c.fillRect(x-.209,y-.241,.418,.418)
+  }
+ });
+ const maple=mat({map:grain});
+ b.emit(slab,matrix(0,0,-.054,1,1,1,0,0,0),0xffffff,maple);
+ const part=b.parts.get(maple),rim=[1.36,1.89,2.87],bevel=[1,.92,.72],edge=[.57,.36,.372];
+ part.hdr=true;
+ for(let i=0;i<position.count;i++){
+  const k=Math.abs(normal.getZ(i));
+  if(k>.99)continue;
+  const light=k>.8?rim:k>.4?bevel:edge;
+  for(let j=0;j<3;j++)part.color[3*i+j]=light[j]
+ }
+ slab.dispose()
+}
+// Sweep a palette knife inwards as it lifts. Each mound has an asymmetric
+// footprint, a curled crest and a trailing point, lit as the palette turns.
+function paintDab(x,y,a,hue,i,wet){
+ const n=26,points=[],indices=[],shades=[],angle=2.26-a+.22*cos(i*2.38);
+ const add=(u,v,z,k)=>{points.push(u,v,z);shades.push(k)};
+ add(-.031,.022,.077,[1.14,0]);
+ for(let j=1;j<=7;j++)for(let k=0;k<n;k++){
+  const r=j/7,t=TAU*k/n,w=cos(t),s=sin(t),tail=Math.max(0,w)**6;
+  const curl=sin(t*2+7*r+i*2);
+  const d=.144*r*(1+.057*sin(3*t+i)+.036*cos(5*t-i));
+  const u=d*w-.031*(1-r)+.058*tail*r*r;
+  const v=.94*d*s+.022*(1-r)-.054*tail*r*r;
+  const z=.077*(1-r**2.3)**.64*(1-.573*r*tail)+.008*curl*sin(PI*r);
+  // A broad porcelain reflection on the shoulder, away from the point.
+  const gleam=Math.exp(-((r-.48)**2)*65-23*(1-cos(t-angle)));
+  add(u,v,z,[1.122-.446*r**3+.228*curl*sin(PI*r),gleam]);
+  const p=1+(j-1)*n+k,q=1+(j-1)*n+(k+1)%n;
+  if(j===1)indices.push(0,p,q);
+  else indices.push(p-n,p,q,p-n,q,q-n)
+ }
+ const blob=new T.BufferGeometry();
+ blob.setAttribute('position',new T.Float32BufferAttribute(points,3));blob.setIndex(indices);blob.computeVertexNormals();
+ b.emit(blob,matrix(x,y,.053,1,1,1,0,0,a),hue,wet);
+ const col=b.parts.get(wet).color,start=col.length-3*shades.length,shine=[.93,.87,.71];
+ for(let j=0;j<shades.length;j++){
+  const [shade,glint]=shades[j];
+  for(let k=0;k<3;k++){
+   const index=start+j*3+k;
+   col[index]=col[index]*shade+glint*shine[k]
+  }
+ }
+ blob.dispose()
+}
 function palette(x,y,z,a,s,rx=0,rz=0){
  at(x,y,z,a,()=>{
-  const pts=[[-.787,.564],[-.581,.338],[-.236,.226],[-.041,.043],[-.094,-.081],[-.337,-.094],[-.673,.09],[-.918,.018],[-1.041,-.22],[-.993,-.474],[-.893,-.686],[-.589,-.814],[-.324,-.837],[.233,-.789],[.628,-.653],[.927,-.339],[1.038,.097],[.973,.427],[.719,.69],[.222,.856],[-.311,.885],[-.663,.784]];
-  face(pts,-.058,0xc38a55,dark,.114);
-  for(let i=0;i<8;i++){
-   const v=2.412-i*.676,px=.799*cos(v),py=.641*sin(v);
-   orb(px,py,.117,.14,.137,.076,paints[i],base,1);
-   orb(px-.036,py+.051,.186,.053,.032,.013,ivory,unlit)
-  }
-  for(let i=0;i<17;i++){
-   const v=i*.83;
-   box(.305+.178*cos(v),.385*sin(.41*v),.062+i*.002,.22,.048,.005,pick(paints),base,0,0,v)
-  }
+  const wet=new T.MeshPhongMaterial({vertexColors:true,specular:0x473e42,shininess:59});
+  const dabs=paints.map((_,i)=>{
+   const v=2.464-i*.685;
+   return [.763*cos(v),.58*sin(v),v+PI+.274*cos(i*2.642)]
+  });
+  paletteBoard(dabs);
+  dabs.forEach(([x,y,a],i)=>paintDab(x,y,a,paints[i],i,wet));
+  // Keep the seeded colours of the other props and paper birds.
+  for(let i=0;i<17;i++)rand()
  },s,rx,rz)
 }
 function page(x,y,z,a,s,sealed=true){

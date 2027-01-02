@@ -8,7 +8,7 @@ const locations=[
  ['白鷺船塢',-48.2,-4,-PI/2,-.064],['時漏庭園',0,-64,0,-.193],['曦羽獸舍',48.2,-4,PI/2,-.064],
 ];
 // Named encounters use the normal first-person camera and movement path.
-// Each row gives the resident's position, their height of interest above the
+// Each row gives the subject's position, its height of interest above the
 // ground, then the heading and two viewing distances (landscape, portrait).
 const portraitCounters=new Map();
 for(const [id,key,x,z,h,angle,wide,tall,portraitWidth] of [
@@ -32,6 +32,8 @@ for(const [id,key,x,z,h,angle,wide,tall,portraitWidth] of [
  ['feast','button',4.617,1.048,1.44,1.75,1.615,1.985],
  ['village','yuzu',18.795,-1.832,.139,.58,2.925,3.18],
  ['loft','banban',-6.908,-3.474,2.45,-1.12,2.45,3.23],
+ ['loft','palette',6.716,-3.583,2.65,1.288,2.55,3.28,.69],
+ ['glasshouse','dew',0,7.387,1.671,-.208,1.19,2.58],
  ['village','owls',-4.38,12.616,1.68,-2.03,1.63,2.13],
  ['elixir','cauldron',0,0,1.71,-.35,3.89,7.58],
  ['jade','agui',-18.12,2.53,.84,-1.96,2.11,2.68],
